@@ -16,7 +16,6 @@ import {
   Separator,
   Table,
   Text,
-  Textarea,
   Toolbar,
   type OrcaNode
 } from 'orca'
@@ -32,9 +31,7 @@ import {
   applyBuilder,
   change,
   clearHistory,
-  compactField,
   formatField,
-  isMultiline,
   closeTab,
   collTabs,
   deleteSaved,
@@ -61,6 +58,7 @@ import { runBar, setQueryMode, setShellText, syncFromShell } from './statement-s
 import { StatementOfferView } from './statement-view'
 import { isShellStatement } from '../shared/shell-call'
 import { DocumentView } from './document-view'
+import { QueryCodeInput } from './code-input'
 import { Editors } from './editors-view'
 import { UpdateMany } from './update-view'
 import { ExplainSection } from './explain-view'
@@ -78,25 +76,19 @@ function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: Query
   const error = t.fieldErrors[field]
   const value = t.text[field]
   const box = { label, labelHidden: true, placeholder, value, invalid: Boolean(error), onChange: (v: string) => setText(t.id, field, v), onSubmit: () => void guard(t.id, () => runBar(t.id))() }
-  // Skip and limit are numbers: nothing to format.
-  const formats = field !== 'skip' && field !== 'limit'
-  const multi = formats && isMultiline(t, field)
-  // With the Format buttons turned off in Settings, a one-line field has none; a multi-line one
-  // keeps "one line", so it can always be put back.
-  const button = formats && (multi || settings().formatButtons)
-  const name = label.toLowerCase()
+  // Skip and limit are numbers: one line, nothing to format. The others are always a
+  // multi-line box, where Enter breaks the line and Ctrl/Cmd+Enter runs.
+  const kind = field === 'skip' || field === 'limit' ? undefined : field
+  const input = kind ? <QueryCodeInput box={box} kind={kind} multi fields={sampledFields(t)} error={error} /> : <Input {...box} />
   const statement = field === 'filter' && !t.shell && isShellStatement(value)
-  const input = multi ? <Textarea {...box} rows={Math.min(12, Math.max(3, value.split('\n').length))} /> : <Input {...box} />
+  // Said once, under the first field, rather than under each box.
+  const hint = statement ? { description: 'A shell statement: Run reads it into the query bar, or opens it where it belongs.' } : field === 'filter' ? { description: 'Ctrl+Enter or Cmd+Enter runs the query.' } : {}
   return (
-    <Field label={label} {...(error ? { error } : statement ? { description: 'A shell statement: Run reads it into the query bar, or opens it where it belongs.' } : multi ? { description: 'Ctrl+Enter or Cmd+Enter runs the query.' } : {})}>
-      {button ? (
+    <Field label={label} {...(error ? { error } : hint)}>
+      {kind && settings().formatButtons ? (
         <Box direction="row" gap="xs" align="start">
           <Box grow>{input}</Box>
-          {multi ? (
-            <IconButton icon="collapse" label={`Put the ${name} on one line`} variant="ghost" size="sm" onPress={() => compactField(t.id, field)} />
-          ) : (
-            <IconButton icon="code" label={`Format the ${name} on several lines`} variant="ghost" size="sm" disabled={!value.trim()} onPress={() => formatField(t.id, field)} />
-          )}
+          <IconButton icon="code" label={`Format the ${label.toLowerCase()}`} variant="ghost" size="sm" disabled={!value.trim()} onPress={() => formatField(t.id, field)} />
         </Box>
       ) : (
         input
@@ -112,18 +104,22 @@ const QUERY_MODES = [
 
 /** Shell mode: the query as one statement, `db.getCollection("orders").find({})` to start with. */
 function ShellInput({ t }: { t: CollTab }): OrcaNode {
-  const lines = t.shellText.split('\n').length
   return (
     <Field label="Statement" {...(t.shellError ? { error: t.shellError } : { description: 'find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct. Ctrl+Enter or Cmd+Enter runs it.' })}>
-      <Textarea
-        label="Statement"
-        labelHidden
-        placeholder={`db.getCollection(${JSON.stringify(t.ns.collection)}).find({})`}
-        rows={Math.min(12, Math.max(2, lines))}
-        value={t.shellText}
-        invalid={Boolean(t.shellError)}
-        onChange={(v) => setShellText(t.id, v)}
-        onSubmit={() => void guard(t.id, () => runBar(t.id))()}
+      <QueryCodeInput
+        box={{
+          label: 'Statement',
+          labelHidden: true,
+          placeholder: `db.getCollection(${JSON.stringify(t.ns.collection)}).find({})`,
+          value: t.shellText,
+          invalid: Boolean(t.shellError),
+          onChange: (v) => setShellText(t.id, v),
+          onSubmit: () => void guard(t.id, () => runBar(t.id))()
+        }}
+        kind="statement"
+        multi
+        fields={sampledFields(t)}
+        error={t.shellError}
       />
     </Field>
   )
