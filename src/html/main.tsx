@@ -13,6 +13,8 @@ import { atom, changed, keyedAtoms, load, onPersist, set, setRenderer, toJson, t
 import { PANEL_CSS } from './style'
 
 const LOCAL_PREFIX = 'mongo-studio.html-panel:'
+/** dist/studio.html, the "studio" editor tab, says so in a meta tag; dist/panel.html is the sidebar. */
+const inStudioTab = document.querySelector('meta[name="mongo-studio-surface"]')?.getAttribute('content') === 'studio'
 
 type Stored = { v: number; value: unknown }
 
@@ -76,12 +78,12 @@ async function start(): Promise<void> {
 
   // In the "studio" editor tab the page is a custom editor: Orca waits for it to ask for its
   // document. The tab only uses the file to exist, so the content is read and left alone.
-  if (globalThis.orca.document) void globalThis.orca.document.get().catch(() => {})
+  if (inStudioTab) void globalThis.orca.document?.get().catch(() => {})
   await loadPersisted()
   const controller = new AbortController()
   const visible = atom(document.visibilityState !== 'hidden')
   document.addEventListener('visibilitychange', () => set(visible, document.visibilityState !== 'hidden'))
-  const ctx: PanelContext = { subscriptions: [], signal: controller.signal, visible: visible as never, panel: { id: globalThis.orca.document ? STUDIO_TAB : 'mongo-studio-html' } }
+  const ctx: PanelContext = { subscriptions: [], signal: controller.signal, visible: visible as never, panel: { id: inStudioTab ? STUDIO_TAB : 'mongo-studio-html' } }
   const cleanup: unknown = panel.setup?.(ctx as never)
   // The theme lives in <html>'s class; a switch re-renders what reads `env.theme`.
   let lastScheme = scheme()

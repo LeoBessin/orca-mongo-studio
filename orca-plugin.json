@@ -204,7 +204,7 @@
         "extensions": [
           ".mongostudio"
         ],
-        "entry": "dist/panel.html",
+        "entry": "dist/studio.html",
         "frame": "isolated"
       }
     ],

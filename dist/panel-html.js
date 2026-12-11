@@ -40102,6 +40102,7 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 
 // src/html/main.tsx
 var LOCAL_PREFIX = "mongo-studio.html-panel:";
+var inStudioTab = document.querySelector('meta[name="mongo-studio-surface"]')?.getAttribute("content") === "studio";
 function readLocal(box) {
   try {
     const raw = localStorage.getItem(LOCAL_PREFIX + box.key);
@@ -40151,13 +40152,13 @@ async function start() {
   style.textContent = PANEL_CSS;
   document.head.appendChild(style);
   const root = document.getElementById("root");
-  if (globalThis.orca.document) void globalThis.orca.document.get().catch(() => {
+  if (inStudioTab) void globalThis.orca.document?.get().catch(() => {
   });
   await loadPersisted();
   const controller = new AbortController();
   const visible = atom(document.visibilityState !== "hidden");
   document.addEventListener("visibilitychange", () => set(visible, document.visibilityState !== "hidden"));
-  const ctx = { subscriptions: [], signal: controller.signal, visible, panel: { id: globalThis.orca.document ? STUDIO_TAB : "mongo-studio-html" } };
+  const ctx = { subscriptions: [], signal: controller.signal, visible, panel: { id: inStudioTab ? STUDIO_TAB : "mongo-studio-html" } };
   const cleanup = setup?.(ctx);
   let lastScheme = scheme();
   globalThis.orca.on("theme", () => {
