@@ -197,6 +197,15 @@
         ],
         "entry": "src/editor/main.ts",
         "frame": "isolated"
+      },
+      {
+        "id": "studio",
+        "title": "Mongo Studio",
+        "extensions": [
+          ".mongostudio"
+        ],
+        "entry": "dist/panel.html",
+        "frame": "isolated"
       }
     ],
     "newFiles": [
@@ -217,6 +226,12 @@
     },
     {
       "kind": "settings:own"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
     }
   ],
   "license": "MIT",

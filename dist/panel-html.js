@@ -29852,6 +29852,8 @@ var filter = atom("");
 var confirmDelete = atom(null);
 var renamingGroup = atom(null);
 var notice = atom(null);
+var inTab = atom(false);
+var STUDIO_TAB = "studio";
 var oidc = atom(null);
 var busy = atom(null);
 var formDef = atom(null);
@@ -38229,7 +38231,7 @@ function DocBody({ t: t4, f: f4, doc: doc3 }) {
 function DocumentView({ t: t4 }) {
   const f4 = t4.focus;
   if (!f4) return null;
-  const inTab = Boolean(t4.docTab);
+  const inTab2 = Boolean(t4.docTab);
   const doc3 = f4.doc;
   return /* @__PURE__ */ jsxs(Box2, { gap: "sm", children: [
     /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "center", justify: "between", children: [
@@ -38239,8 +38241,8 @@ function DocumentView({ t: t4 }) {
       ] }),
       /* @__PURE__ */ jsxs(Toolbar2, { label: "Open document", gap: "xs", children: [
         /* @__PURE__ */ jsx2(IconButton2, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f4.loading || f4.deleted, onPress: guard(t4.id, () => loadFocus(t4.id)) }),
-        !inTab ? /* @__PURE__ */ jsx2(IconButton2, { icon: "file-text", label: "Open in a tab", variant: "ghost", size: "sm", disabled: f4.deleted, onPress: guard(t4.id, () => openDocumentTab(t4.id, f4.id)) }) : null,
-        inTab ? /* @__PURE__ */ jsx2(IconButton2, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) }) : /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "close", variant: "ghost", onPress: () => closeDocument(t4.id), children: "Back to results" })
+        !inTab2 ? /* @__PURE__ */ jsx2(IconButton2, { icon: "file-text", label: "Open in a tab", variant: "ghost", size: "sm", disabled: f4.deleted, onPress: guard(t4.id, () => openDocumentTab(t4.id, f4.id)) }) : null,
+        inTab2 ? /* @__PURE__ */ jsx2(IconButton2, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) }) : /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "close", variant: "ghost", onPress: () => closeDocument(t4.id), children: "Back to results" })
       ] })
     ] }),
     f4.deleted ? /* @__PURE__ */ jsx2(EmptyState2, { icon: "delete", title: "Document deleted", description: `${toShellInline(f4.id)} is no longer in ${nsLabel(t4.ns)}.` }) : f4.error ? /* @__PURE__ */ jsx2(Callout2, { tone: "danger", icon: "error", title: "Could not read the document", children: f4.error }) : !doc3 ? /* @__PURE__ */ jsx2(Skeleton2, { lines: 8, label: "Reading the document" }) : /* @__PURE__ */ jsxs(Box2, { gap: "sm", children: [
@@ -39627,6 +39629,7 @@ function TreeView() {
       /* @__PURE__ */ jsx2(IconButton2, { icon: "upload", label: "Export connections", onPress: () => set(view, "transfer") }),
       /* @__PURE__ */ jsx2(IconButton2, { icon: "rocket", label: "Saved tasks", onPress: () => openTasks() }),
       /* @__PURE__ */ jsx2(IconButton2, { icon: "settings", label: "Settings", onPress: () => openSettings() }),
+      read(inTab) ? null : /* @__PURE__ */ jsx2(IconButton2, { icon: "open-external", label: "Open Mongo Studio in a tab", onPress: act(async () => void await plugin.request("studio.openTab")) }),
       /* @__PURE__ */ jsx2(IconButton2, { icon: "refresh", label: "Refresh all", onPress: act(async () => {
         await refreshState();
         for (const key2 of read(expanded)) if (/^conn:[^/]+$/.test(key2)) await refreshNode(key2);
@@ -39757,6 +39760,7 @@ function SettingsView() {
 
 // src/panel.tsx
 function setup(ctx) {
+  set(inTab, ctx.panel.id === STUDIO_TAB);
   resetLayoutRun();
   resetQueryModeRun();
   ctx.subscriptions.push(
@@ -40147,11 +40151,13 @@ async function start() {
   style.textContent = PANEL_CSS;
   document.head.appendChild(style);
   const root = document.getElementById("root");
+  if (globalThis.orca.document) void globalThis.orca.document.get().catch(() => {
+  });
   await loadPersisted();
   const controller = new AbortController();
   const visible = atom(document.visibilityState !== "hidden");
   document.addEventListener("visibilitychange", () => set(visible, document.visibilityState !== "hidden"));
-  const ctx = { subscriptions: [], signal: controller.signal, visible, panel: { id: "mongo-studio-html" } };
+  const ctx = { subscriptions: [], signal: controller.signal, visible, panel: { id: globalThis.orca.document ? STUDIO_TAB : "mongo-studio-html" } };
   const cleanup = setup?.(ctx);
   let lastScheme = scheme();
   globalThis.orca.on("theme", () => {

@@ -653,6 +653,8 @@ declare module 'orca' {
     /** Samples documents and answers a SchemaReport as JSON text (one string is cheap in Orca's
      *  size measure, where a report's many small objects are not). */
     'schema.analyze': { input: { ns: Namespace; size: number; filter?: JsonObject }; output: { report: string } }
+    /** Opens Mongo Studio full size, as a tab of the focused workspace (src/worker/studio-tab.ts). */
+    'studio.openTab': { output: null }
   }
   interface PluginPanelEvents {
     /** Saved connections, favourites or connection states changed. */

@@ -42,6 +42,10 @@ export const filter = atom('')
 export const confirmDelete = atom<{ id: string; name: string } | null>(null)
 export const renamingGroup = atom<{ from: string; to: string } | null>(null)
 export const notice = atom<Notice | null>(null)
+/** The panel runs full size in the "studio" editor tab (the HTML runtime), not in the sidebar. */
+export const inTab = atom(false)
+/** The id the HTML runtime gives its context in the editor tab. */
+export const STUDIO_TAB = 'studio'
 export const oidc = atom<{ connectionId: string; name: string; url: string } | null>(null)
 export const busy = atom<string | null>(null)
 

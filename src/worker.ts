@@ -43,6 +43,7 @@ import { previewImport, runImport } from './worker/import'
 import { Jobs, Uploads } from './worker/jobs'
 import { TaskStore } from './worker/tasks'
 import { systemClipboard } from './worker/clipboard'
+import { openStudioTab } from './worker/studio-tab'
 import { toJsonText } from './shared/ejson-view'
 import { readOnlyMessage, writeStageOf } from './shared/read-only'
 import { resultSummary, type TaskRequest } from './shared/tasks'
@@ -649,6 +650,8 @@ export default function activate(orca: OrcaWorkerApi): void {
     await requireDef(connectionId)
     return shells.complete(connectionId, db, collection)
   })
+
+  orca.panels.handle('studio.openTab', () => openStudioTab(orca))
 
   const navigate = (view: NavigateView): string => {
     orca.panels.post('ui.navigate', { view })

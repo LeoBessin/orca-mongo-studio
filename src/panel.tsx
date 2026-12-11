@@ -12,6 +12,8 @@ import { ConnectionForm } from './panel/connection-form'
 import {
   connections,
   errorText,
+  inTab,
+  STUDIO_TAB,
   expanded,
   formDef,
   formIsNew,
@@ -36,6 +38,7 @@ import { loadSettings, openSettings, SETTINGS_TAB, settingsOpen } from './panel/
 import { SettingsView } from './panel/settings-view'
 
 export function setup(ctx: PanelContext): void {
+  set(inTab, ctx.panel.id === STUDIO_TAB)
   resetLayoutRun()
   resetQueryModeRun()
   ctx.subscriptions.push(

@@ -2,7 +2,7 @@
 
 
 // src/panel.tsx
-import { plugin as plugin19, read as read32, set as set15, Tab, Tabs } from "orca";
+import { plugin as plugin20, read as read32, set as set15, Tab, Tabs } from "orca";
 
 // src/panel/collection-state.ts
 import { atom as atom4, plugin as plugin3, read as read4, set as set4, update as update3 } from "orca";
@@ -3410,6 +3410,8 @@ var filter = atom("");
 var confirmDelete = atom(null);
 var renamingGroup = atom(null);
 var notice = atom(null);
+var inTab = atom(false);
+var STUDIO_TAB = "studio";
 var oidc = atom(null);
 var busy = atom(null);
 var formDef = atom(null);
@@ -12118,7 +12120,7 @@ function DocBody({ t, f, doc: doc2 }) {
 function DocumentView({ t }) {
   const f = t.focus;
   if (!f) return null;
-  const inTab = Boolean(t.docTab);
+  const inTab2 = Boolean(t.docTab);
   const doc2 = f.doc;
   return /* @__PURE__ */ jsxs20(Box19, { gap: "sm", children: [
     /* @__PURE__ */ jsxs20(Row19, { gap: "xs", align: "center", justify: "between", children: [
@@ -12128,8 +12130,8 @@ function DocumentView({ t }) {
       ] }),
       /* @__PURE__ */ jsxs20(Toolbar14, { label: "Open document", gap: "xs", children: [
         /* @__PURE__ */ jsx23(IconButton15, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f.loading || f.deleted, onPress: guard(t.id, () => loadFocus(t.id)) }),
-        !inTab ? /* @__PURE__ */ jsx23(IconButton15, { icon: "file-text", label: "Open in a tab", variant: "ghost", size: "sm", disabled: f.deleted, onPress: guard(t.id, () => openDocumentTab(t.id, f.id)) }) : null,
-        inTab ? /* @__PURE__ */ jsx23(IconButton15, { icon: "close", label: `Close ${t.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t.id) }) : /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "close", variant: "ghost", onPress: () => closeDocument(t.id), children: "Back to results" })
+        !inTab2 ? /* @__PURE__ */ jsx23(IconButton15, { icon: "file-text", label: "Open in a tab", variant: "ghost", size: "sm", disabled: f.deleted, onPress: guard(t.id, () => openDocumentTab(t.id, f.id)) }) : null,
+        inTab2 ? /* @__PURE__ */ jsx23(IconButton15, { icon: "close", label: `Close ${t.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t.id) }) : /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "close", variant: "ghost", onPress: () => closeDocument(t.id), children: "Back to results" })
       ] })
     ] }),
     f.deleted ? /* @__PURE__ */ jsx23(EmptyState3, { icon: "delete", title: "Document deleted", description: `${toShellInline(f.id)} is no longer in ${nsLabel(t.ns)}.` }) : f.error ? /* @__PURE__ */ jsx23(Callout17, { tone: "danger", icon: "error", title: "Could not read the document", children: f.error }) : !doc2 ? /* @__PURE__ */ jsx23(Skeleton12, { lines: 8, label: "Reading the document" }) : /* @__PURE__ */ jsxs20(Box19, { gap: "sm", children: [
@@ -13328,6 +13330,7 @@ import {
   Input as Input16,
   KeyValue as KeyValue11,
   Link,
+  plugin as plugin19,
   read as read30,
   Row as Row25,
   Separator as Separator3,
@@ -13570,6 +13573,7 @@ function TreeView() {
       /* @__PURE__ */ jsx30(IconButton17, { icon: "upload", label: "Export connections", onPress: () => set14(view, "transfer") }),
       /* @__PURE__ */ jsx30(IconButton17, { icon: "rocket", label: "Saved tasks", onPress: () => openTasks() }),
       /* @__PURE__ */ jsx30(IconButton17, { icon: "settings", label: "Settings", onPress: () => openSettings() }),
+      read30(inTab) ? null : /* @__PURE__ */ jsx30(IconButton17, { icon: "open-external", label: "Open Mongo Studio in a tab", onPress: act(async () => void await plugin19.request("studio.openTab")) }),
       /* @__PURE__ */ jsx30(IconButton17, { icon: "refresh", label: "Refresh all", onPress: act(async () => {
         await refreshState();
         for (const key2 of read30(expanded)) if (/^conn:[^/]+$/.test(key2)) await refreshNode(key2);
@@ -13703,11 +13707,12 @@ function SettingsView() {
 // src/panel.tsx
 import { jsx as jsx32, jsxs as jsxs28 } from "orca/jsx-runtime";
 function setup(ctx) {
+  set15(inTab, ctx.panel.id === STUDIO_TAB);
   resetLayoutRun();
   resetQueryModeRun();
   ctx.subscriptions.push(
-    plugin19.on("connections.changed", (state) => setConnections(state)),
-    plugin19.on("ui.navigate", ({ view: target }) => {
+    plugin20.on("connections.changed", (state) => setConnections(state)),
+    plugin20.on("ui.navigate", ({ view: target }) => {
       if (target === "new") openNewConnection();
       else if (target === "tasks") openTasks();
       else if (target === "settings") openSettings();
@@ -13718,10 +13723,10 @@ function setup(ctx) {
         void refreshExport();
       } else set15(view, "tree");
     }),
-    plugin19.on("oidc.signIn", (payload) => set15(oidc, payload)),
-    plugin19.on("oidc.done", () => set15(oidc, null)),
-    plugin19.on("shell.results", (run2) => void showRun(run2, true)),
-    plugin19.on("tasks.changed", (state) => setTasks(state))
+    plugin20.on("oidc.signIn", (payload) => set15(oidc, payload)),
+    plugin20.on("oidc.done", () => set15(oidc, null)),
+    plugin20.on("shell.results", (run2) => void showRun(run2, true)),
+    plugin20.on("tasks.changed", (state) => setTasks(state))
   );
   void loadLatestRun();
   const listening = loadSettings();

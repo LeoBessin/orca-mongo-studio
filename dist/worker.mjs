@@ -32110,7 +32110,7 @@ var require_dist_cjs10 = __commonJS({
     var { createHash: createHash7, createPrivateKey, createPublicKey, sign } = __require("node:crypto");
     var { promises } = __require("node:fs");
     var { homedir: homedir3 } = __require("node:os");
-    var { dirname: dirname2, join: join9 } = __require("node:path");
+    var { dirname: dirname2, join: join10 } = __require("node:path");
     var LoginCredentialsFetcher = class _LoginCredentialsFetcher {
       profileData;
       init;
@@ -32276,10 +32276,10 @@ var require_dist_cjs10 = __commonJS({
         await promises.writeFile(tokenFilePath, JSON.stringify(token, null, 2), "utf8");
       }
       getTokenFilePath() {
-        const directory = process.env.AWS_LOGIN_CACHE_DIRECTORY ?? join9(homedir3(), ".aws", "login", "cache");
+        const directory = process.env.AWS_LOGIN_CACHE_DIRECTORY ?? join10(homedir3(), ".aws", "login", "cache");
         const loginSessionBytes = Buffer.from(this.loginSession, "utf8");
         const loginSessionSha256 = createHash7("sha256").update(loginSessionBytes).digest("hex");
-        return join9(directory, `${loginSessionSha256}.json`);
+        return join10(directory, `${loginSessionSha256}.json`);
       }
       derToRawSignature(derSignature) {
         let offset = 2;
@@ -33445,11 +33445,11 @@ var require_dist_cjs12 = __commonJS({
         throw new TokenProviderError2(`Value not present for '${key}' in SSO Token${forRefresh ? ". Cannot refresh" : ""}. ${REFRESH_MESSAGE}`, false);
       }
     };
-    var { writeFile } = promises;
+    var { writeFile: writeFile2 } = promises;
     var writeSSOTokenToFile = (id, ssoToken) => {
       const tokenFilepath = getSSOTokenFilepath2(id);
       const tokenString = JSON.stringify(ssoToken, null, 2);
-      return writeFile(tokenFilepath, tokenString);
+      return writeFile2(tokenFilepath, tokenString);
     };
     var lastRefreshAttemptTimes = /* @__PURE__ */ new Map();
     var inFlightRefreshes = /* @__PURE__ */ new Map();
@@ -83137,6 +83137,38 @@ async function writeClipboard(text, platform2 = process.platform, env2 = process
 }
 var systemClipboard = { write: (text) => writeClipboard(text) };
 
+// src/worker/studio-tab.ts
+import { mkdir as mkdir2, writeFile } from "node:fs/promises";
+import { join as join9 } from "node:path";
+var STUDIO_DIR = ".mongo-studio";
+var STUDIO_FILE = "studio.mongostudio";
+var coded = (code, message) => Object.assign(new Error(message), { code });
+async function ensureStudioFile(workspacePath) {
+  const dir = join9(workspacePath, STUDIO_DIR);
+  await mkdir2(dir, { recursive: true });
+  const write = (name, text) => writeFile(join9(dir, name), text, { flag: "wx" }).catch((error) => {
+    if (error.code !== "EEXIST") throw error;
+  });
+  await write(".gitignore", "# Written by Mongo Studio: nothing in this folder is committed.\n*\n");
+  await write(STUDIO_FILE, '{ "mongoStudio": "Opens Mongo Studio in an editor tab. Safe to delete." }\n');
+}
+async function openStudioTab(orca) {
+  if (!orca.host.has("editor.open") || !orca.host.has("workspace.list")) {
+    throw coded("unavailable", "This version of Orca cannot open Mongo Studio in a tab. Update Orca to use it.");
+  }
+  const context = await orca.host.call("workspace.readContext");
+  if (!context?.workspaceId) throw coded("unavailable", "Open a workspace in Orca first: Mongo Studio opens as one of its tabs.");
+  const { workspaces } = await orca.host.call("workspace.list");
+  const workspace = workspaces.find((w) => w.id === context.workspaceId);
+  if (!workspace) throw coded("unavailable", "Orca did not list the focused workspace. Focus it again and retry.");
+  if (workspace.hostId && workspace.hostId !== "local") {
+    throw coded("unavailable", `"${workspace.name}" is on another machine. Focus a workspace on this machine to open Mongo Studio in a tab.`);
+  }
+  await ensureStudioFile(workspace.path);
+  await orca.host.call("editor.open", { workspaceId: workspace.id, path: `${STUDIO_DIR}/${STUDIO_FILE}` });
+  return null;
+}
+
 // src/worker.ts
 var pool;
 var queries;
@@ -83680,6 +83712,7 @@ function activate(orca) {
     await requireDef(connectionId);
     return shells.complete(connectionId, db, collection);
   });
+  orca.panels.handle("studio.openTab", () => openStudioTab(orca));
   const navigate = (view) => {
     orca.panels.post("ui.navigate", { view });
     return "Shown in the Mongo Studio panel. If you do not see it, open Mongo Studio from the right sidebar.";

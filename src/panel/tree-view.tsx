@@ -11,6 +11,7 @@ import {
   Input,
   KeyValue,
   Link,
+  plugin,
   read,
   Row,
   Separator,
@@ -61,6 +62,7 @@ import {
   filter,
   nodeIndex,
   notice,
+  inTab,
   oidc,
   openEditConnection,
   openNewConnection,
@@ -365,6 +367,7 @@ export function TreeView(): OrcaNode {
         <IconButton icon="upload" label="Export connections" onPress={() => set(view, 'transfer')} />
         <IconButton icon="rocket" label="Saved tasks" onPress={() => openTasks()} />
         <IconButton icon="settings" label="Settings" onPress={() => openSettings()} />
+        {read(inTab) ? null : <IconButton icon="open-external" label="Open Mongo Studio in a tab" onPress={act(async () => void (await plugin.request('studio.openTab')))} />}
         <IconButton icon="refresh" label="Refresh all" onPress={act(async () => {
           await refreshState()
           for (const key of read(expanded)) if (/^conn:[^/]+$/.test(key)) await refreshNode(key)
