@@ -9,7 +9,7 @@
 //   submitting.
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks'
 import {
-  acceptCompletion, autocompletion, bracketMatching, codeFolding, Compartment, completionKeymap, defaultKeymap,
+  acceptCompletion, autocompletion, c, csharp, java, python, ruby, StreamLanguage, bracketMatching, codeFolding, Compartment, completionKeymap, defaultKeymap,
   drawSelection, EditorState, EditorView, foldAll, foldEffect, foldGutter, foldKeymap, foldable, foldedRanges, highlightSpecialChars,
   history, historyKeymap, insertNewlineAndIndent, javascript, json, keymap, lineNumbers, placeholder as placeholderExt, Prec,
   setDiagnostics, unfoldAll, type Completion, type CompletionContext, type CompletionResult, type Diagnostic, type Extension
@@ -30,6 +30,17 @@ function language(name: string | undefined): Extension[] {
     case 'ts':
     case 'mongo':
       return [javascript({ typescript: name === 'typescript' || name === 'ts' })]
+    case 'python':
+      return [StreamLanguage.define(python)]
+    case 'ruby':
+      return [StreamLanguage.define(ruby)]
+    case 'java':
+      return [StreamLanguage.define(java)]
+    case 'csharp':
+      return [StreamLanguage.define(csharp)]
+    // No PHP mode in CodeMirror's legacy set; C-like keywords, strings and numbers still color.
+    case 'php':
+      return [StreamLanguage.define(c)]
     default:
       return []
   }

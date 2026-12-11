@@ -1,7 +1,9 @@
 // The HTML panel's look: Orca's components panel redrawn from the frame's theme variables
 // (`--orca-*`), so every Orca theme, light or dark, applies. Sizes follow Orca's components
 // (Tailwind's scale: text-sm 14px, text-xs 12px; gaps xs 4, sm 8, md 12, lg 16).
-export const PANEL_CSS = `
+import { SYNTAX_CSS } from '../editor/style'
+
+export const PANEL_CSS = SYNTAX_CSS + `
 :root {
   color-scheme: light dark;
   --ms-success: #15803d;

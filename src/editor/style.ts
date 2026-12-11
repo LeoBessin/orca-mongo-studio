@@ -2,7 +2,23 @@
 // applies. Syntax colours mix the theme's own colours.
 import { EditorView, HighlightStyle, syntaxHighlighting, tags as t, type Extension } from './vendor/codemirror.js'
 
-export const PAGE_CSS = `
+/**
+ * Syntax colours: One Dark's on a dark theme, One Light's on a light one (Orca puts `dark` or
+ * `light` on <html>). Fixed rather than taken from the theme, since many themes set
+ * --orca-primary close to the text colour, and full strength so they stand out from it.
+ */
+export const SYNTAX_CSS = `
+:root {
+  --ms-syn-keyword: #a626a4; --ms-syn-string: #50a14f; --ms-syn-number: #986801;
+  --ms-syn-function: #4078f2; --ms-syn-property: #0184bc; --ms-syn-type: #c18401;
+}
+html.dark {
+  --ms-syn-keyword: #c678dd; --ms-syn-string: #98c379; --ms-syn-number: #d19a66;
+  --ms-syn-function: #61afef; --ms-syn-property: #56b6c2; --ms-syn-type: #e5c07b;
+}
+`
+
+export const PAGE_CSS = SYNTAX_CSS + `
 :root { color-scheme: light dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -109,12 +125,14 @@ export function editorTheme(): Extension[] {
     '.cm-foldPlaceholder': { backgroundColor: 'var(--orca-muted)', border: 'none', color: 'var(--orca-muted-foreground)' }
   })
   const highlight = HighlightStyle.define([
-    { tag: [t.keyword, t.operatorKeyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword], color: 'var(--orca-primary)', fontWeight: '600' },
-    { tag: [t.string, t.special(t.string), t.regexp], color: mix('var(--orca-primary)', 55, 'var(--orca-destructive)') },
-    { tag: [t.number, t.bool, t.null, t.atom], color: mix('var(--orca-destructive)', 70) },
+    { tag: [t.keyword, t.operatorKeyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.self], color: 'var(--ms-syn-keyword)' },
+    { tag: [t.string, t.special(t.string), t.regexp], color: 'var(--ms-syn-string)' },
+    { tag: [t.number, t.bool, t.null, t.atom], color: 'var(--ms-syn-number)' },
     { tag: [t.comment, t.lineComment, t.blockComment], color: 'var(--orca-muted-foreground)', fontStyle: 'italic' },
-    { tag: [t.function(t.variableName), t.function(t.propertyName)], color: mix('var(--orca-primary)', 60) },
-    { tag: [t.propertyName], color: mix('var(--orca-foreground)', 85, 'var(--orca-primary)') },
+    { tag: [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName))], color: 'var(--ms-syn-function)' },
+    // A query field's top-level `{ status: 1 }` parses as a block, its keys as labels.
+    { tag: [t.propertyName, t.attributeName, t.labelName], color: 'var(--ms-syn-property)' },
+    { tag: [t.typeName, t.className, t.namespace], color: 'var(--ms-syn-type)' },
     { tag: [t.variableName, t.definition(t.variableName)], color: 'var(--orca-foreground)' },
     { tag: [t.punctuation, t.bracket, t.operator], color: mix('var(--orca-foreground)', 75, 'var(--orca-muted-foreground)') },
     { tag: t.invalid, color: 'var(--orca-destructive)' }

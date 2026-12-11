@@ -11771,11 +11771,12 @@ function generateCode(op, lang) {
 
 // src/panel/shell-view.tsx
 import { jsx as jsx21, jsxs as jsxs18 } from "orca/jsx-runtime";
+var CODE_HIGHLIGHT = { mongosh: "javascript", node: "javascript", python: "python", java: "java", csharp: "csharp", php: "php", ruby: "ruby" };
 function CodeSection({ op, description, emptyText: emptyText2 }) {
   const lang = read24(codeLanguage);
   return /* @__PURE__ */ jsx21(Collapsible10, { title: "Code", description, children: /* @__PURE__ */ jsxs18(Box17, { gap: GAP.group, children: [
     /* @__PURE__ */ jsx21(Select10, { label: "Language", value: lang, options: CODE_LANGUAGES, onChange: (v) => set10(codeLanguage, v) }),
-    op ? /* @__PURE__ */ jsx21(CodeView11, { code: generateCode(op, lang), label: `${lang} code`, maxHeight: "md" }) : /* @__PURE__ */ jsx21(Text18, { muted: true, size: "xs", children: emptyText2 ?? "Run a query first: its code appears here." })
+    op ? /* @__PURE__ */ jsx21(CodeView11, { code: generateCode(op, lang), label: `${lang} code`, language: CODE_HIGHLIGHT[lang], maxHeight: "md" }) : /* @__PURE__ */ jsx21(Text18, { muted: true, size: "xs", children: emptyText2 ?? "Run a query first: its code appears here." })
   ] }) });
 }
 function tabOperation(t) {

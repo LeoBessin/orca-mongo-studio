@@ -9,6 +9,9 @@ import { Results } from './results-view'
 import { closeShell, codeLanguage, openAsPipeline, openAsQuery, resultOptions, selectResult, SHELL_TAB, shellRun } from './shell-state'
 import { GAP } from './layout'
 
+/** The highlighter's name for each language the code is generated in. */
+const CODE_HIGHLIGHT: Record<CodeLanguage, string> = { mongosh: 'javascript', node: 'javascript', python: 'python', java: 'java', csharp: 'csharp', php: 'php', ruby: 'ruby' }
+
 /** Driver code for an operation, in the language the person last picked. */
 export function CodeSection({ op, description, emptyText }: { op: Operation | undefined; description: string; emptyText?: string }): OrcaNode {
   const lang = read(codeLanguage)
@@ -16,7 +19,7 @@ export function CodeSection({ op, description, emptyText }: { op: Operation | un
     <Collapsible title="Code" description={description}>
       <Box gap={GAP.group}>
         <Select label="Language" value={lang} options={CODE_LANGUAGES} onChange={(v) => set(codeLanguage, v as CodeLanguage)} />
-        {op ? <CodeView code={generateCode(op, lang)} label={`${lang} code`} maxHeight="md" /> : <Text muted size="xs">{emptyText ?? 'Run a query first: its code appears here.'}</Text>}
+        {op ? <CodeView code={generateCode(op, lang)} label={`${lang} code`} language={CODE_HIGHLIGHT[lang]} maxHeight="md" /> : <Text muted size="xs">{emptyText ?? 'Run a query first: its code appears here.'}</Text>}
       </Box>
     </Collapsible>
   )
