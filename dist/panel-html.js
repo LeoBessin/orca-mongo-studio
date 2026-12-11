@@ -992,6 +992,20 @@ var Link = [
  */
 var LoaderCircle = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56" }]];
 
+// node_modules/lucide/dist/esm/icons/maximize.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var Maximize = [
+  ["path", { d: "M8 3H5a2 2 0 0 0-2 2v3" }],
+  ["path", { d: "M21 8V5a2 2 0 0 0-2-2h-3" }],
+  ["path", { d: "M3 16v3a2 2 0 0 0 2 2h3" }],
+  ["path", { d: "M16 21h3a2 2 0 0 0 2-2v-3" }]
+];
+
 // node_modules/lucide/dist/esm/icons/minus.js
 /**
  * @license lucide v0.577.0 - ISC
@@ -1371,6 +1385,7 @@ var GLYPHS = {
   agent: Bot,
   link: Link,
   // The runtime's own glyphs, not in Orca's vocabulary.
+  fullscreen: Maximize,
   "ms-chevron": ChevronRight,
   "ms-sort": ArrowUpDown,
   "ms-sort-asc": ArrowUp,
@@ -1846,23 +1861,26 @@ function Tabs(props) {
   const active = tabs.some((t4) => t4.props.value === value) ? value : first;
   const selected2 = tabs.find((t4) => t4.props.value === active);
   return /* @__PURE__ */ u3("div", { class: "ms-tabs", children: [
-    /* @__PURE__ */ u3("div", { class: "ms-tablist ms-scroll", role: "tablist", "aria-label": props.label, children: tabs.map((t4) => /* @__PURE__ */ u3(
-      "button",
-      {
-        type: "button",
-        role: "tab",
-        class: "ms-tab",
-        "aria-selected": t4.props.value === active,
-        disabled: t4.props.disabled,
-        title: t4.props.label,
-        onClick: () => change4(t4.props.value),
-        children: [
-          t4.props.icon ? /* @__PURE__ */ u3(Icon, { name: t4.props.icon }) : null,
-          /* @__PURE__ */ u3("span", { children: t4.props.label })
-        ]
-      },
-      t4.props.value
-    )) }),
+    /* @__PURE__ */ u3("div", { class: "ms-tabstrip", children: [
+      /* @__PURE__ */ u3("div", { class: "ms-tablist ms-scroll", role: "tablist", "aria-label": props.label, children: tabs.map((t4) => /* @__PURE__ */ u3(
+        "button",
+        {
+          type: "button",
+          role: "tab",
+          class: "ms-tab",
+          "aria-selected": t4.props.value === active,
+          disabled: t4.props.disabled,
+          title: t4.props.label,
+          onClick: () => change4(t4.props.value),
+          children: [
+            t4.props.icon ? /* @__PURE__ */ u3(Icon, { name: t4.props.icon }) : null,
+            /* @__PURE__ */ u3("span", { children: t4.props.label })
+          ]
+        },
+        t4.props.value
+      )) }),
+      props.actions ? /* @__PURE__ */ u3("div", { class: "ms-tabactions", children: props.actions }) : null
+    ] }),
     selected2 ? /* @__PURE__ */ u3("div", { class: "ms-tabpanel", role: "tabpanel", children: selected2.props.children }, selected2.props.value) : null
   ] });
 }
@@ -26430,7 +26448,8 @@ function scheme() {
 }
 var ui = {
   catalog: 5,
-  has: (component) => component in REGISTRY
+  // `Tabs` here also takes `actions` (see components.tsx); any other prop is Orca's.
+  has: (component, prop) => component in REGISTRY && (prop !== "actions" || component === "Tabs")
 };
 var plugin = {
   request: (...args) => frame().plugin.request(...args),
@@ -39397,6 +39416,28 @@ function TransferView() {
   ] });
 }
 
+// src/panel/studio-tab.tsx
+function studioButtonInTabs() {
+  return ui.has("Tabs", "actions");
+}
+function StudioTabButton({ icon }) {
+  if (read(inTab)) return null;
+  return /* @__PURE__ */ jsx2(
+    IconButton2,
+    {
+      icon,
+      label: "Open Mongo Studio in a tab",
+      onPress: async () => {
+        try {
+          await plugin.request("studio.openTab");
+        } catch (error) {
+          set(notice, { tone: "danger", text: error instanceof Error ? error.message : String(error) });
+        }
+      }
+    }
+  );
+}
+
 // src/panel/tree-view.tsx
 var ICONS2 = {
   group: "folder",
@@ -39629,7 +39670,7 @@ function TreeView() {
       /* @__PURE__ */ jsx2(IconButton2, { icon: "upload", label: "Export connections", onPress: () => set(view, "transfer") }),
       /* @__PURE__ */ jsx2(IconButton2, { icon: "rocket", label: "Saved tasks", onPress: () => openTasks() }),
       /* @__PURE__ */ jsx2(IconButton2, { icon: "settings", label: "Settings", onPress: () => openSettings() }),
-      read(inTab) ? null : /* @__PURE__ */ jsx2(IconButton2, { icon: "open-external", label: "Open Mongo Studio in a tab", onPress: act(async () => void await plugin.request("studio.openTab")) }),
+      studioButtonInTabs() ? null : /* @__PURE__ */ jsx2(StudioTabButton, { icon: "open-external" }),
       /* @__PURE__ */ jsx2(IconButton2, { icon: "refresh", label: "Refresh all", onPress: act(async () => {
         await refreshState();
         for (const key2 of read(expanded)) if (/^conn:[^/]+$/.test(key2)) await refreshNode(key2);
@@ -39791,6 +39832,9 @@ function changeView(next) {
   set(view, v3);
   if (v3 === "transfer") void refreshExport();
 }
+function tabActions() {
+  return studioButtonInTabs() ? { actions: /* @__PURE__ */ jsx2(StudioTabButton, { icon: "fullscreen" }) } : {};
+}
 var TAB_ICONS = { view: "filter", timeseries: "activity" };
 function Panel() {
   const current = read(view);
@@ -39799,7 +39843,7 @@ function Panel() {
   read(selected);
   read(connections);
   scheduleLayoutSave();
-  return /* @__PURE__ */ jsxs(Tabs2, { label: "Mongo Studio", value: current, onChange: changeView, children: [
+  return /* @__PURE__ */ jsxs(Tabs2, { label: "Mongo Studio", value: current, onChange: changeView, ...tabActions(), children: [
     /* @__PURE__ */ jsx2(Tab2, { value: "tree", label: "Connections", icon: "database", children: /* @__PURE__ */ jsx2(TreeView, {}) }),
     def ? /* @__PURE__ */ jsx2(Tab2, { value: "form", label: read(formIsNew) ? "New connection" : def.name || "Connection", icon: "edit", children: /* @__PURE__ */ jsx2(ConnectionForm, {}) }) : null,
     current === "transfer" ? /* @__PURE__ */ jsx2(Tab2, { value: "transfer", label: "Import / export", icon: "upload", children: /* @__PURE__ */ jsx2(TransferView, {}) }) : null,
@@ -39992,7 +40036,9 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 
 /* Tabs */
 .ms-tabs { display: flex; flex-direction: column; min-width: 0; gap: 12px; }
-.ms-tablist { display: flex; flex-wrap: wrap; gap: 2px 4px; border-bottom: 1px solid var(--orca-border); }
+.ms-tabstrip { display: flex; align-items: flex-start; gap: 4px; border-bottom: 1px solid var(--orca-border); }
+.ms-tablist { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; gap: 2px 4px; }
+.ms-tabactions { display: flex; align-items: center; gap: 2px; flex: none; height: 32px; }
 .ms-tab {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; margin-bottom: -1px; max-width: 220px;
   border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font-size: 13px; font-weight: 500;

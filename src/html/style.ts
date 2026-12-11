@@ -175,7 +175,9 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 
 /* Tabs */
 .ms-tabs { display: flex; flex-direction: column; min-width: 0; gap: 12px; }
-.ms-tablist { display: flex; flex-wrap: wrap; gap: 2px 4px; border-bottom: 1px solid var(--orca-border); }
+.ms-tabstrip { display: flex; align-items: flex-start; gap: 4px; border-bottom: 1px solid var(--orca-border); }
+.ms-tablist { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; gap: 2px 4px; }
+.ms-tabactions { display: flex; align-items: center; gap: 2px; flex: none; height: 32px; }
 .ms-tab {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; margin-bottom: -1px; max-width: 220px;
   border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font-size: 13px; font-weight: 500;

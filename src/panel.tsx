@@ -29,6 +29,7 @@ import {
 } from './panel/state'
 import { restoreLayout, resetLayoutRun, scheduleLayoutSave } from './panel/layout-state'
 import { TransferView } from './panel/transfer-view'
+import { StudioTabButton, studioButtonInTabs } from './panel/studio-tab'
 import { loadLatestRun, SHELL_TAB, shellRun, showRun } from './panel/shell-state'
 import { ShellTab } from './panel/shell-view'
 import { TreeView } from './panel/tree-view'
@@ -77,6 +78,12 @@ function changeView(next: string): void {
   if (v === 'transfer') void refreshExport()
 }
 
+/** The fullscreen button at the right of the tab strip, where Tabs take `actions` (the HTML
+ *  runtime's own glyph name; Orca's icon set has none). */
+function tabActions(): { actions?: OrcaNode } {
+  return studioButtonInTabs() ? { actions: <StudioTabButton icon={'fullscreen' as IconName} /> } : {}
+}
+
 const TAB_ICONS: Record<string, IconName> = { view: 'filter', timeseries: 'activity' }
 
 export default function Panel(): OrcaNode {
@@ -88,7 +95,7 @@ export default function Panel(): OrcaNode {
   read(connections)
   scheduleLayoutSave()
   return (
-    <Tabs label="Mongo Studio" value={current} onChange={changeView}>
+    <Tabs label="Mongo Studio" value={current} onChange={changeView} {...tabActions()}>
       <Tab value="tree" label="Connections" icon="database">
         <TreeView />
       </Tab>

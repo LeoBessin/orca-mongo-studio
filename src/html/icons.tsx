@@ -5,7 +5,7 @@
 import {
   Activity, ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bell, Blocks, Book, Bot, Bug, Calendar, Check, ChevronDown, ChevronRight,
   ChevronUp, CircleAlert, CircleDashed, Cloud, Code, Copy, Database, Download, Ellipsis, ExternalLink, File, FileText, Filter, Flag,
-  Folder, Gauge, GitBranch, Globe, Hammer, Info, Layers, Lightbulb, Link, LoaderCircle, Minus, Package, Pause, Pencil, Play, Plug,
+  Folder, Gauge, GitBranch, Globe, Hammer, Info, Layers, Lightbulb, Link, LoaderCircle, Maximize, Minus, Package, Pause, Pencil, Play, Plug,
   Plus, Puzzle, RefreshCw, Rocket, Search, Settings, Square, Star, Terminal, Trash2, TriangleAlert, Upload, Wrench, X, Zap,
   type IconNode
 } from 'lucide'
@@ -20,6 +20,7 @@ const GLYPHS: Record<string, IconNode> = {
   more: Ellipsis, expand: ChevronDown, collapse: ChevronUp, next: ChevronRight, filter: Filter, branch: GitBranch, file: File,
   agent: Bot, link: Link,
   // The runtime's own glyphs, not in Orca's vocabulary.
+  fullscreen: Maximize,
   'ms-chevron': ChevronRight, 'ms-sort': ArrowUpDown, 'ms-sort-asc': ArrowUp, 'ms-sort-desc': ArrowDown, 'ms-spinner': LoaderCircle
 }
 

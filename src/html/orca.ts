@@ -82,7 +82,8 @@ export const env = {
 /** Catalog 5: Orca's own catalog 4, plus CodeInput. */
 export const ui = {
   catalog: 5,
-  has: (component: string) => component in REGISTRY
+  // `Tabs` here also takes `actions` (see components.tsx); any other prop is Orca's.
+  has: (component: string, prop?: string) => component in REGISTRY && (prop !== 'actions' || component === 'Tabs')
 }
 
 export const plugin = {

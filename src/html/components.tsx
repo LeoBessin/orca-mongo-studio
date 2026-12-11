@@ -586,7 +586,8 @@ export function Slider(props: SliderProps) {
 type TabElement = { props: TabProps & Kids }
 
 /** Holds only `Tab`; only the selected tab's children are drawn. */
-export function Tabs(props: TabsProps & Kids) {
+/** `actions`: this runtime's addition to Orca's Tabs, controls drawn at the right of the strip. */
+export function Tabs(props: TabsProps & Kids & { actions?: ComponentChildren }) {
   const tabs = flatten(props.children).filter((c): c is TabElement => typeof c === 'object' && c !== null && (c as { type?: unknown }).type === Tab)
   const first = tabs.find((t) => !t.props.disabled)?.props.value ?? ''
   const { value, change } = useHostValue(props.value, props.defaultValue, first, props.onChange)
@@ -594,6 +595,7 @@ export function Tabs(props: TabsProps & Kids) {
   const selected = tabs.find((t) => t.props.value === active)
   return (
     <div class="ms-tabs">
+      <div class="ms-tabstrip">
       <div class="ms-tablist ms-scroll" role="tablist" aria-label={props.label}>
         {tabs.map((t) => (
           <button
@@ -610,6 +612,8 @@ export function Tabs(props: TabsProps & Kids) {
             <span>{t.props.label}</span>
           </button>
         ))}
+      </div>
+      {props.actions ? <div class="ms-tabactions">{props.actions}</div> : null}
       </div>
       {selected ? (
         <div class="ms-tabpanel" role="tabpanel" key={selected.props.value}>
