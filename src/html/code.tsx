@@ -9,7 +9,7 @@
 //   submitting.
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks'
 import {
-  acceptCompletion, autocompletion, c, csharp, javascriptLanguage, LanguageSupport, java, python, ruby, StreamLanguage, bracketMatching, codeFolding, Compartment, completionKeymap, defaultKeymap,
+  acceptCompletion, autocompletion, c, csharp, ensureSyntaxTree, javascriptLanguage, LanguageSupport, java, python, ruby, StreamLanguage, bracketMatching, codeFolding, Compartment, completionKeymap, defaultKeymap,
   drawSelection, EditorState, EditorView, foldAll, foldEffect, foldGutter, foldKeymap, foldable, foldedRanges, highlightSpecialChars,
   history, historyKeymap, insertNewlineAndIndent, javascript, json, keymap, lineNumbers, placeholder as placeholderExt, Prec,
   setDiagnostics, unfoldAll, type Completion, type CompletionContext, type CompletionResult, type Diagnostic, type Extension
@@ -102,7 +102,13 @@ function rangesAtLevel(state: EditorState, level: number): { from: number; to: n
   return out
 }
 
+/** CodeMirror parses as the view scrolls; folding past what it has parsed needs the rest first. */
+function parseAll(view: EditorView): void {
+  ensureSyntaxTree(view.state, view.state.doc.length, 2000)
+}
+
 function foldLevel(view: EditorView, level: number): void {
+  parseAll(view)
   unfoldAll(view)
   const effects = rangesAtLevel(view.state, level).map((r) => foldEffect.of(r))
   if (effects.length) view.dispatch({ effects })
@@ -142,6 +148,8 @@ export function CodeView(props: { code: string; language?: string; label?: strin
     ]
     const v = new EditorView({ parent: host.current!, state: EditorState.create({ doc: props.code, extensions }) })
     view.current = v
+    // For tests and DevTools, as CodeInput's `msInput`.
+    Object.assign(host.current!, { msView: v })
     return () => {
       v.destroy()
       view.current = null
@@ -168,7 +176,11 @@ export function CodeView(props: { code: string; language?: string; label?: strin
           {props.label ? <span class="ms-truncate">{props.label}</span> : null}
           {foldsAny ? (
             <span class="ms-fold-actions">
-              <button type="button" title="Fold every array and object" onClick={() => view.current && foldAll(view.current)}>Fold all</button>
+              <button type="button" title="Fold every array and object" onClick={() => {
+                if (!view.current) return
+                parseAll(view.current)
+                foldAll(view.current)
+              }}>Fold all</button>
               <button type="button" title="Fold what sits two levels in: one line per document in a list of documents" onClick={() => view.current && foldLevel(view.current, 2)}>Level 2</button>
               <button type="button" title="Unfold everything" onClick={() => view.current && unfoldAll(view.current)}>Unfold all</button>
             </span>

@@ -25,6 +25,7 @@ import {
 } from 'orca'
 import { toShell } from '../shared/ejson-view'
 import { arrayText, chunkForHighlight, chunkLabel } from '../shared/code-chunks'
+import { highlightsWhole } from './highlight'
 import { STAGE_OPTIONS, STAGE_TEMPLATES, stageSummary } from '../shared/pipeline'
 import type { PreviewDocs } from '../protocol'
 import {
@@ -112,10 +113,10 @@ function StageList({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
 // ---- The selected stage ----
 
 /** The preview's documents in shell syntax, split where Orca's highlighter would stop colouring
- *  (see code-chunks): usually one view. */
+ *  (see code-chunks): usually one view, and always one where CodeView highlights it all. */
 function PreviewCode({ label, p }: { label: string; p: PreviewDocs }): OrcaNode {
   if (!p.docs.length) return <CodeView label={label} code="[]" language="javascript" maxHeight="md" />
-  const chunks = chunkForHighlight(p.docs.map((d) => toShell(d)))
+  const chunks = chunkForHighlight(p.docs.map((d) => toShell(d)), highlightsWhole())
   return (
     <>
       {chunks.map((c) => (

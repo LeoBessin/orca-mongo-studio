@@ -19063,6 +19063,17 @@ function syntaxTree(state) {
   let field = state.field(Language.state, false);
   return field ? field.tree : Tree2.empty;
 }
+function ensureSyntaxTree(state, upto, timeout = 50) {
+  var _a2;
+  let parse = (_a2 = state.field(Language.state, false)) === null || _a2 === void 0 ? void 0 : _a2.context;
+  if (!parse)
+    return null;
+  let oldVieport = parse.viewport;
+  parse.updateViewport({ from: 0, to: upto });
+  let result = parse.isDone(upto) || parse.work(timeout, upto) ? parse.tree : null;
+  parse.updateViewport(oldVieport);
+  return result;
+}
 var DocInput = class {
   /**
   Create an input object for the given document.
@@ -28196,7 +28207,11 @@ function rangesAtLevel(state, level) {
   }
   return out;
 }
+function parseAll(view2) {
+  ensureSyntaxTree(view2.state, view2.state.doc.length, 2e3);
+}
 function foldLevel(view2, level) {
+  parseAll(view2);
   unfoldAll(view2);
   const effects = rangesAtLevel(view2.state, level).map((r3) => foldEffect.of(r3));
   if (effects.length) view2.dispatch({ effects });
@@ -28232,6 +28247,7 @@ function CodeView(props) {
     ];
     const v3 = new EditorView({ parent: host.current, state: EditorState.create({ doc: props.code, extensions }) });
     view2.current = v3;
+    Object.assign(host.current, { msView: v3 });
     return () => {
       v3.destroy();
       view2.current = null;
@@ -28249,7 +28265,11 @@ function CodeView(props) {
     props.label || foldsAny ? /* @__PURE__ */ u3("figcaption", { children: [
       props.label ? /* @__PURE__ */ u3("span", { class: "ms-truncate", children: props.label }) : null,
       foldsAny ? /* @__PURE__ */ u3("span", { class: "ms-fold-actions", children: [
-        /* @__PURE__ */ u3("button", { type: "button", title: "Fold every array and object", onClick: () => view2.current && foldAll(view2.current), children: "Fold all" }),
+        /* @__PURE__ */ u3("button", { type: "button", title: "Fold every array and object", onClick: () => {
+          if (!view2.current) return;
+          parseAll(view2.current);
+          foldAll(view2.current);
+        }, children: "Fold all" }),
         /* @__PURE__ */ u3("button", { type: "button", title: "Fold what sits two levels in: one line per document in a list of documents", onClick: () => view2.current && foldLevel(view2.current, 2), children: "Level 2" }),
         /* @__PURE__ */ u3("button", { type: "button", title: "Unfold everything", onClick: () => view2.current && unfoldAll(view2.current), children: "Unfold all" })
       ] }) : null
@@ -28575,10 +28595,12 @@ var frame = () => globalThis.orca;
 function scheme() {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
+var EXTRA_PROPS = { actions: "Tabs", highlightAll: "CodeView" };
 var ui = {
   catalog: 5,
-  // `Tabs` here also takes `actions` (see components.tsx); any other prop is Orca's.
-  has: (component, prop) => component in REGISTRY && (prop !== "actions" || component === "Tabs")
+  // This runtime's additions, asked for by name: Tabs `actions` (components.tsx), and CodeView
+  // `highlightAll` (code.tsx: CodeMirror has no size or line-length limit). Any other prop is Orca's.
+  has: (component, prop) => component in REGISTRY && (prop === void 0 || !(prop in EXTRA_PROPS) || EXTRA_PROPS[prop] === component)
 };
 var plugin = {
   request: (...args) => frame().plugin.request(...args),
@@ -37622,7 +37644,8 @@ function arrayCost(text) {
   for (let i4 = text.indexOf("\n"); i4 >= 0; i4 = text.indexOf("\n", i4 + 1)) lines++;
   return text.length + 2 * lines + 2;
 }
-function chunkForHighlight(texts) {
+function chunkForHighlight(texts, whole2 = false) {
+  if (whole2) return texts.length ? [{ from: 0, texts: [...texts] }] : [];
   const chunks = [];
   let current;
   let size = 0;
@@ -37678,6 +37701,11 @@ function shortenLongStrings(v3) {
   };
   const value = walk(v3);
   return { value, count: count2 };
+}
+
+// src/panel/highlight.ts
+function highlightsWhole() {
+  return ui.has("CodeView", "highlightAll");
 }
 
 // src/panel/aggregate-state.ts
@@ -38713,7 +38741,7 @@ function ResultJson({ t: t4 }) {
   const docs2 = pageOrder(t4).map((i4) => page[i4]);
   const short = shortenLongStrings(docs2);
   const shown = t4.fullValues ? docs2 : short.value;
-  const chunks = chunkForHighlight(shown.map((d3) => toJsonText(d3, t4.relaxed)));
+  const chunks = chunkForHighlight(shown.map((d3) => toJsonText(d3, t4.relaxed)), highlightsWhole());
   return /* @__PURE__ */ jsxs(Box2, { gap: "sm", children: [
     /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
       /* @__PURE__ */ jsx2(Switch2, { label: "Relaxed Extended JSON", checked: t4.relaxed, onChange: (relaxed) => change(t4.id, () => ({ relaxed })) }),
@@ -40135,7 +40163,7 @@ function StageList({ t: t4, a: a3 }) {
 }
 function PreviewCode({ label, p: p3 }) {
   if (!p3.docs.length) return /* @__PURE__ */ jsx2(CodeView, { label, code: "[]", language: "javascript", maxHeight: "md" });
-  const chunks = chunkForHighlight(p3.docs.map((d3) => toShell(d3)));
+  const chunks = chunkForHighlight(p3.docs.map((d3) => toShell(d3)), highlightsWhole());
   return /* @__PURE__ */ jsx2(S, { children: chunks.map((c4) => /* @__PURE__ */ jsx2(CodeView, { label: chunkLabel(label, c4, 0, chunks.length), code: arrayText(c4.texts), language: "javascript", maxHeight: "md" }, c4.from)) });
 }
 function countLine(p3, what) {

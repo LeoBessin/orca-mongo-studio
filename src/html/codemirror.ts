@@ -4,7 +4,7 @@
 export { EditorState, EditorSelection, Compartment, StateEffect, StateField, Prec, Transaction } from '@codemirror/state'
 export { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars, placeholder, Decoration, ViewPlugin } from '@codemirror/view'
 export { defaultKeymap, history, historyKeymap, indentWithTab, insertNewlineAndIndent } from '@codemirror/commands'
-export { LanguageSupport, StreamLanguage, syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput, foldGutter, foldKeymap, codeFolding, foldAll, unfoldAll, foldEffect, unfoldEffect, foldable, foldedRanges } from '@codemirror/language'
+export { ensureSyntaxTree, LanguageSupport, StreamLanguage, syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput, foldGutter, foldKeymap, codeFolding, foldAll, unfoldAll, foldEffect, unfoldEffect, foldable, foldedRanges } from '@codemirror/language'
 export { acceptCompletion, autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, startCompletion, completionStatus } from '@codemirror/autocomplete'
 export { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search'
 export { setDiagnostics, lintGutter } from '@codemirror/lint'

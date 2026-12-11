@@ -37,8 +37,10 @@ function arrayCost(text: string): number {
 }
 
 /** Groups the documents' code into chunks, in order, each one fitting in `arrayText` under the
- *  size Orca highlights (the brackets count too). */
-export function chunkForHighlight(texts: readonly string[]): CodeChunk[] {
+ *  size Orca highlights (the brackets count too). `whole`: the highlighter has no such limits
+ *  (the HTML panel's CodeMirror), so every document goes in one chunk. */
+export function chunkForHighlight(texts: readonly string[], whole = false): CodeChunk[] {
+  if (whole) return texts.length ? [{ from: 0, texts: [...texts] }] : []
   const chunks: CodeChunk[] = []
   let current: CodeChunk | undefined
   let size = 0

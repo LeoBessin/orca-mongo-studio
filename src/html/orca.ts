@@ -79,11 +79,15 @@ export const env = {
   client: 'desktop' as const
 }
 
+const EXTRA_PROPS: Record<string, string> = { actions: 'Tabs', highlightAll: 'CodeView' }
+
 /** Catalog 5: Orca's own catalog 4, plus CodeInput. */
 export const ui = {
   catalog: 5,
-  // `Tabs` here also takes `actions` (see components.tsx); any other prop is Orca's.
-  has: (component: string, prop?: string) => component in REGISTRY && (prop !== 'actions' || component === 'Tabs')
+  // This runtime's additions, asked for by name: Tabs `actions` (components.tsx), and CodeView
+  // `highlightAll` (code.tsx: CodeMirror has no size or line-length limit). Any other prop is Orca's.
+  has: (component: string, prop?: string) =>
+    component in REGISTRY && (prop === undefined || !(prop in EXTRA_PROPS) || EXTRA_PROPS[prop] === component)
 }
 
 export const plugin = {

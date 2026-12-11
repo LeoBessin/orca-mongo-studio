@@ -9302,7 +9302,8 @@ function arrayCost(text) {
   for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) lines++;
   return text.length + 2 * lines + 2;
 }
-function chunkForHighlight(texts) {
+function chunkForHighlight(texts, whole2 = false) {
+  if (whole2) return texts.length ? [{ from: 0, texts: [...texts] }] : [];
   const chunks = [];
   let current;
   let size = 0;
@@ -9358,6 +9359,12 @@ function shortenLongStrings(v) {
   };
   const value = walk(v);
   return { value, count: count2 };
+}
+
+// src/panel/highlight.ts
+import { ui as ui3 } from "orca";
+function highlightsWhole() {
+  return ui3.has("CodeView", "highlightAll");
 }
 
 // src/panel/aggregate-state.ts
@@ -10428,7 +10435,7 @@ function ResultJson({ t }) {
   const docs2 = pageOrder(t).map((i) => page[i]);
   const short = shortenLongStrings(docs2);
   const shown = t.fullValues ? docs2 : short.value;
-  const chunks = chunkForHighlight(shown.map((d) => toJsonText(d, t.relaxed)));
+  const chunks = chunkForHighlight(shown.map((d) => toJsonText(d, t.relaxed)), highlightsWhole());
   return /* @__PURE__ */ jsxs17(Box16, { gap: "sm", children: [
     /* @__PURE__ */ jsxs17(Row16, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
       /* @__PURE__ */ jsx20(Switch3, { label: "Relaxed Extended JSON", checked: t.relaxed, onChange: (relaxed) => change(t.id, () => ({ relaxed })) }),
@@ -11855,7 +11862,7 @@ function StageList({ t, a }) {
 }
 function PreviewCode({ label, p }) {
   if (!p.docs.length) return /* @__PURE__ */ jsx22(CodeView12, { label, code: "[]", language: "javascript", maxHeight: "md" });
-  const chunks = chunkForHighlight(p.docs.map((d) => toShell(d)));
+  const chunks = chunkForHighlight(p.docs.map((d) => toShell(d)), highlightsWhole());
   return /* @__PURE__ */ jsx22(Fragment2, { children: chunks.map((c) => /* @__PURE__ */ jsx22(CodeView12, { label: chunkLabel(label, c, 0, chunks.length), code: arrayText(c.texts), language: "javascript", maxHeight: "md" }, c.from)) });
 }
 function countLine(p, what) {
@@ -13321,10 +13328,10 @@ function TransferView() {
 }
 
 // src/panel/studio-tab.tsx
-import { IconButton as IconButton17, plugin as plugin19, read as read30, set as set14, ui as ui3 } from "orca";
+import { IconButton as IconButton17, plugin as plugin19, read as read30, set as set14, ui as ui4 } from "orca";
 import { jsx as jsx30 } from "orca/jsx-runtime";
 function studioButtonInTabs() {
-  return ui3.has("Tabs", "actions");
+  return ui4.has("Tabs", "actions");
 }
 function StudioTabButton({ icon }) {
   if (read30(inTab)) return null;
