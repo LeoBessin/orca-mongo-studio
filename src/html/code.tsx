@@ -273,7 +273,8 @@ export function CodeInput(props: CodeInputProps) {
           // Tab takes a suggestion, as Enter does; with none open it leaves the field.
           { key: 'Tab', run: acceptCompletion },
           { key: 'Shift-Enter', run: insertNewlineAndIndent },
-          { key: 'Enter', run: (v) => (rows === 1 ? submit(v) : insertNewlineAndIndent(v)) }
+          // A one-line field never takes a line break from Enter, with or without a submit.
+          { key: 'Enter', run: (v) => (rows === 1 ? (submit(v), true) : insertNewlineAndIndent(v)) }
         ])
       ),
       keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap]),

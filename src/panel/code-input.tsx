@@ -3,7 +3,7 @@
 // Textarea the panel used before. CodeInput is created by name with `h`, never imported: a named
 // import that an older Orca lacks fails the whole panel module.
 import { h, Input, Textarea, ui, type OrcaNode } from 'orca'
-import { queryCompletions, queryDiagnostics, type CodeCompletion, type CodeDiagnostic, type QueryInputKind } from '../shared/query-completions'
+import { queryCompletions, queryDiagnostics, statementDiagnostics, type CodeCompletion, type CodeDiagnostic, type QueryInputKind } from '../shared/query-completions'
 
 export type CodeBox = {
   label: string
@@ -66,8 +66,8 @@ export function QueryCodeInput({ box, kind, multi, fields = [], error }: { box: 
     ...(kind === 'statement' ? { wordChars: '_$' } : {}),
     // Nothing to suggest inside a string; keys, operators, helpers and booleans everywhere else.
     quotes: `'"\``,
-    // A statement's problem has no position to mark; the message under it says what is wrong.
-    diagnostics: error && kind !== 'statement' ? queryDiagnostics(kind, box.value, error) : [],
+    // A statement marks where its brackets stop matching; its other problems say where in words.
+    diagnostics: !error ? [] : kind === 'statement' ? statementDiagnostics(box.value, error) : queryDiagnostics(kind, box.value, error),
     ...(onSubmit ? { onSubmit: () => onSubmit() } : {})
   }
   return h('CodeInput', props)

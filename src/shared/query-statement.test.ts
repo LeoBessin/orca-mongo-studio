@@ -22,3 +22,20 @@ describe('the query bar as a statement', () => {
     assert.equal(r.kind === 'find' && r.op.skip, 3)
   })
 })
+
+describe('fields that end in a comment', () => {
+  test('a // comment at the end of a field gets a line break, so the statement still reads', () => {
+    const text = { ...empty, filter: "{ status: 'A' } // paid only", sort: '{ at: -1 } // newest', limit: '5' }
+    const statement = queryStatement('orders', text)
+    assert.match(statement, /\/\/ paid only\n\)/)
+    const r = readStatement(statement, 'shop')
+    assert.equal(r.kind, 'find')
+    if (r.kind !== 'find') return
+    assert.deepEqual(r.op.filter, { status: 'A' })
+    assert.equal(r.op.limit, 5)
+  })
+
+  test('a block comment or a // inside a string changes nothing', () => {
+    assert.equal(queryStatement('orders', { ...empty, filter: "{ url: 'http://x' } /* site */" }), `db.getCollection("orders").find({ url: 'http://x' } /* site */)`)
+  })
+})

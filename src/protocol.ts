@@ -558,10 +558,11 @@ declare module 'orca' {
     'tree.details': { input: { key: string }; output: NodeDetails }
     /** Runs a find and answers its first page; `text` is recorded in the query history. */
     'query.run': { input: { ns: Namespace; spec: QuerySpec; pageSize: number; text?: QueryText }; output: QueryPage }
-    /** Another page of a query: read on from its cursor, or re-run with skip when needed. */
     /** Dotted field names from a small random sample of a collection, for the query bar's
-     *  suggestions. Not for views: `$sample` would run the whole view pipeline first. */
+     *  suggestions. None for a view or a time-series collection: `$sample` would run the view's
+     *  whole pipeline, or unpack every bucket, first. */
     'query.fields': { input: { ns: Namespace }; output: { fields: string[] } }
+    /** Another page of a query: read on from its cursor, or re-run with skip when needed. */
     'query.page': { input: { queryId: string; ns: Namespace; spec: QuerySpec; offset: number; pageSize: number }; output: QueryPage }
     /** Counted separately, with a time limit, so the first page never waits for it. */
     'query.count': { input: { ns: Namespace; spec: QuerySpec }; output: CountResult }
@@ -580,9 +581,9 @@ declare module 'orca' {
      *  object, several as an array, in order. Each is copied as the page holds it, unless `reread`
      *  asks for it to be read again whole by its `_id` from `ns` (a collection), for values the
      *  page shortened; one no longer there is copied as the page holds it, and counted in `gone`. */
+    'clipboard.copyDocuments': { input: { ns?: Namespace; items: CopyItem[]; relaxed: boolean }; output: { copied: number; reread: number; gone: number } }
     /** Copies text to the system clipboard: a statement to paste into the Mongo Shell. */
     'clipboard.copyText': { input: { text: string }; output: null }
-    'clipboard.copyDocuments': { input: { ns?: Namespace; items: CopyItem[]; relaxed: boolean }; output: { copied: number; reread: number; gone: number } }
     /** Counts what an update many reaches and tries it on one document, saving nothing. */
     'doc.updatePreview': { input: { ns: Namespace; scope: UpdateScope; update: UpdateSpec }; output: UpdatePreview }
     /** Starts `updateMany` on the documents of a scope (these `_id`s, a filter, or the whole
@@ -653,6 +654,9 @@ declare module 'orca' {
     /** Samples documents and answers a SchemaReport as JSON text (one string is cheap in Orca's
      *  size measure, where a report's many small objects are not). */
     'schema.analyze': { input: { ns: Namespace; size: number; filter?: JsonObject }; output: { report: string } }
+    /** What the components panel kept (its `plugin` atoms, and its `workspace` ones for this
+     *  workspace id), for the HTML panel's first run (src/worker/panel-state.ts). */
+    'panel.legacyState': { input: { workspace: string }; output: { plugin: Record<string, { version: number; value: JsonValue }>; workspace: Record<string, { version: number; value: JsonValue }> } }
     /** Opens Mongo Studio full size, as a tab of the focused workspace (src/worker/studio-tab.ts). */
     'studio.openTab': { output: null }
   }

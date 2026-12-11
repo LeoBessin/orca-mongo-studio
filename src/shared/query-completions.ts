@@ -1,6 +1,7 @@
 // What a query field (filter, projection, sort, collation) suggests as you type, and where its
 // problem sits, in the shape Orca's CodeInput takes. Pure; tested in query-completions.test.ts.
 import { shellProblem } from './shell-parse'
+import { bracketProblem } from './shell-call'
 import { COLLECTION_METHODS, FIND_CURSOR_METHODS, GLOBALS, PROJECTION_OPERATORS, QUERY_OPERATORS, STAGES, type VocabItem } from './shell-vocab'
 
 export type QueryInputKind = 'filter' | 'projection' | 'sort' | 'collation' | 'statement'
@@ -58,6 +59,14 @@ export function queryCompletions(kind: QueryInputKind, fields: readonly string[]
 export function queryDiagnostics(what: string, text: string, message: string, now = Date.now()): CodeDiagnostic[] {
   if (!text.trim()) return []
   const problem = shellProblem(text, what, { now })
+  if (!problem) return []
+  const from = Math.min(problem.offset, Math.max(0, text.length - 1))
+  return [{ from, to: from + 1, message }]
+}
+
+/** A statement's brackets that stop matching, as one marked character, or none. */
+export function statementDiagnostics(text: string, message: string): CodeDiagnostic[] {
+  const problem = bracketProblem(text)
   if (!problem) return []
   const from = Math.min(problem.offset, Math.max(0, text.length - 1))
   return [{ from, to: from + 1, message }]

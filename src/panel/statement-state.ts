@@ -7,13 +7,13 @@
 import { plugin, read } from 'orca'
 import type { Namespace, QueryText } from '../protocol'
 import { toShell, toShellInline, type JsonObject, type JsonValue } from '../shared/ejson-view'
-import { isShellStatement, readStatement, ShellCallError, type StatementRead } from '../shared/shell-call'
+import { bracketProblem, isShellStatement, readStatement, ShellCallError, type StatementRead } from '../shared/shell-call'
 import { newStage, stagesFromPipeline } from '../shared/pipeline'
 import { openAggregation } from './aggregate-state'
-import { canUpdateMany, change, chooseQueryMode, hasShellMode, nsLabel, openNamespace, openUpdateMany, runQuery, say, setBulk, tab, type CollTab, type QueryMode } from './collection-state'
+import { canUpdateMany, change, chooseQueryMode, hasShellMode, nsLabel, openNamespace, openUpdateMany, queryTabFor, runQuery, say, setBulk, tab, type CollTab, type QueryMode } from './collection-state'
 import { queryStatement } from '../shared/query-statement'
 import { queryTextOf } from './shell-state'
-import { connections, errorText, view } from './state'
+import { connections, errorText } from './state'
 
 /** Distinct values a notice lists before saying how many more there are. */
 const DISTINCT_SHOWN = 100
@@ -35,6 +35,12 @@ export async function runBar(id: string): Promise<void> {
     change(id, () => ({ shellError: `Write a statement on db, such as db.getCollection(${JSON.stringify(t.ns.collection)}).find({}).`, statement: undefined }))
     return
   }
+  // A typo is an error where it is, not something to run in the Mongo Shell: brackets that don't
+  // match. Valid code the bar can't read (a variable, a method it doesn't run) is still offered.
+  const problem = bracketProblem(text)
+  const fail = (message: string) =>
+    change(id, (x) => (shell ? { shellError: message, statement: undefined } : { fieldErrors: { ...x.fieldErrors, filter: message }, statement: undefined }))
+  if (problem) return fail(`Column ${problem.offset + 1}: ${problem.message}`)
   let r: StatementRead
   try {
     r = readStatement(text, t.ns.db)
@@ -94,8 +100,10 @@ async function useRead(id: string, r: Exclude<StatementRead, { kind: 'shell' }>,
  *  Shell mode gets the statement as typed, which names that collection. */
 async function openRead(ns: Namespace, r: Exclude<StatementRead, { kind: 'shell' | 'aggregate' }>, statement: string): Promise<void> {
   await openNamespace(ns, 'coll', barText(r))
-  const id = read(view)
-  if (!tab(id)) return
+  // That collection's tab, not whichever is showing now: opening waits for the first page, and the
+  // person may have moved on meanwhile.
+  const id = queryTabFor(ns)
+  if (!id) return
   change(id, (t) => ({ shellText: statement, shellRead: t.text, shellError: undefined }))
   await report(id, r)
 }

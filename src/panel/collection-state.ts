@@ -278,7 +278,7 @@ function withSeenFields(t: CollTab, docs: readonly JsonValue[]): CollTab {
  *  ones the first page lacks. Views would run their whole pipeline for it, and time-series
  *  collections unpack their buckets, so neither is sampled. A failure only means fewer
  *  suggestions, so it is not reported. */
-async function sampleTabFields(id: string): Promise<void> {
+export async function sampleTabFields(id: string): Promise<void> {
   const t = tab(id)
   if (!t || t.kind !== 'coll' || !settings().sampleFields) return
   try {
@@ -338,11 +338,16 @@ export async function openCollection(nodeKey: string): Promise<void> {
 }
 
 /** Opens (or shows) a collection's tab; with `text`, puts that query in its bar and runs it. */
-export async function openNamespace(ns: Namespace, kind: NodeKind, text?: QueryText): Promise<void> {
-  const existing = read(tabOrder).find((id) => {
+/** The query tab open on `ns`, if any (not its aggregations or documents). */
+export function queryTabFor(ns: Namespace): string | undefined {
+  return read(tabOrder).find((id) => {
     const t = tab(id)
     return t && !t.docTab && !t.agg && t.ns.connectionId === ns.connectionId && t.ns.db === ns.db && t.ns.collection === ns.collection
   })
+}
+
+export async function openNamespace(ns: Namespace, kind: NodeKind, text?: QueryText): Promise<void> {
+  const existing = queryTabFor(ns)
   if (existing) {
     set(view, existing)
     if (text) {
@@ -595,7 +600,11 @@ export async function runQuery(id: string, record = true): Promise<void> {
   if (t.shell) return goToPage(id, 0)
   const { spec, errors } = specFromText(t.text)
   if (!spec) {
-    patch(id, { fieldErrors: errors })
+    // Shell mode hides the fields: what stops them (a header sort, Reset, history on a field left
+    // broken in Fields mode) shows under the statement instead.
+    const field = (Object.keys(errors) as QueryField[])[0]
+    const shellError = hasShellMode(t) && t.queryMode === 'shell' && field ? `The ${field} doesn't run: ${errors[field]} Switch to Filter, projection, sort to fix it.` : undefined
+    patch(id, { fieldErrors: errors, ...(shellError ? { shellError } : {}) })
     return
   }
   if (t.queryId) void plugin.request('query.close', { queryId: t.queryId }).catch(() => undefined)

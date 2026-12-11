@@ -10,7 +10,7 @@ import type { PanelContext } from 'orca'
 import * as panel from '../panel'
 import { STUDIO_TAB } from '../panel/state'
 import { ErrorBoundary } from './components'
-import { host, mountedComponent, scheme, storage } from './orca'
+import { host, mountedComponent, plugin, scheme, storage } from './orca'
 import { atom, changed, keyedAtoms, load, onPersist, set, setRenderer, toJson, type Box } from './store'
 import { PANEL_CSS } from './style'
 
@@ -42,7 +42,15 @@ function unwrap(box: Box, stored: unknown): unknown {
   return box.options?.migrate ? box.options.migrate(value as never, v) : undefined
 }
 
-async function readStored(box: Box, workspace: string): Promise<void> {
+type Legacy = { plugin: Record<string, unknown>; workspace: Record<string, unknown> }
+
+/**
+ * Reads an atom. A `plugin` or `workspace` one this page has never kept is brought over once from
+ * where it was: what the components panel kept (`legacy`, read by the worker from Orca's
+ * panel-state.json), or else the page's own storage, where the HTML preview panel kept it. Its
+ * first save then keeps it here.
+ */
+async function readStored(box: Box, workspace: string, legacy: () => Promise<Legacy>): Promise<void> {
   try {
     const stored = await storage.get(storageKey(box, workspace))
     if (box.options?.persist === 'storage') {
@@ -50,8 +58,11 @@ async function readStored(box: Box, workspace: string): Promise<void> {
       return
     }
     let value = stored === null ? undefined : unwrap(box, stored)
-    // Brought over once from the page's own storage, where the preview panel kept it.
     if (stored === null) {
+      const old = (await legacy())[box.options?.persist === 'workspace' ? 'workspace' : 'plugin'][box.key!] as { version?: unknown; value?: unknown } | undefined
+      if (old && typeof old.version === 'number') value = unwrap(box, { v: old.version, value: old.value })
+    }
+    if (stored === null && value === undefined) {
       try {
         const raw = localStorage.getItem(LOCAL_PREFIX + box.key)
         if (raw !== null) value = unwrap(box, JSON.parse(raw))
@@ -59,7 +70,10 @@ async function readStored(box: Box, workspace: string): Promise<void> {
         // Nothing to bring over.
       }
     }
-    if (value !== undefined) load(box, value)
+    if (value !== undefined) {
+      load(box, value)
+      if (stored === null) void storage.set(storageKey(box, workspace), { v: box.options?.version ?? 0, value: toJson(value) ?? null }).catch(() => {})
+    }
   } catch {
     // The store is unreachable: the atom keeps its initial value.
   }
@@ -75,11 +89,15 @@ async function focusedWorkspace(): Promise<string> {
   }
 }
 
-/** Persisted atoms load before the first render, as in a components panel. */
-async function loadPersisted(): Promise<void> {
+/** Persisted atoms load before the first render, as in a components panel. Answers the workspace
+ *  its `workspace` atoms were read for. */
+async function loadPersisted(): Promise<string> {
   const boxes = keyedAtoms().filter((b) => b.options?.persist && b.options.persist !== 'memory')
-  const workspace = boxes.some((b) => b.options?.persist === 'workspace') ? await focusedWorkspace() : 'none'
-  await Promise.all(boxes.map((b) => readStored(b, workspace)))
+  const workspace = await focusedWorkspace()
+  let legacy: Promise<Legacy> | undefined
+  const askLegacy = (): Promise<Legacy> =>
+    (legacy ??= (plugin.request('panel.legacyState', { workspace }) as Promise<Legacy>).catch(() => ({ plugin: {}, workspace: {} })))
+  await Promise.all(boxes.map((b) => readStored(b, workspace, askLegacy)))
   onPersist((box) => {
     const scope = box.options?.persist
     if (!scope || scope === 'memory') return
@@ -88,11 +106,16 @@ async function loadPersisted(): Promise<void> {
     const stored = scope === 'storage' ? value : { v: box.options?.version ?? 0, value }
     void storage.set(storageKey(box, workspace), stored).catch(() => {})
   })
-  // Atoms stay current when the worker, another panel or the editor tab changes their key.
+  // `storage` atoms stay current when the worker, another panel or the editor tab changes their
+  // key, as in a components panel. `plugin` and `workspace` ones are each page's own snapshot (the
+  // layout of the tabs it shows): reloading another page's would make the two pages save their
+  // own back and forth.
+  const none = (): Promise<Legacy> => Promise.resolve({ plugin: {}, workspace: {} })
   storage.onDidChange(({ key }) => {
-    const box = boxes.find((b) => storageKey(b, workspace) === key)
-    if (box) void readStored(box, workspace)
+    const box = boxes.find((b) => b.options?.persist === 'storage' && b.key === key)
+    if (box) void readStored(box, workspace, none)
   })
+  return workspace
 }
 
 function Root() {
@@ -109,7 +132,15 @@ async function start(): Promise<void> {
   // In the "studio" editor tab the page is a custom editor: Orca waits for it to ask for its
   // document. The tab only uses the file to exist, so the content is read and left alone.
   if (inStudioTab) void globalThis.orca.document?.get().catch(() => {})
-  await loadPersisted()
+  const workspace = await loadPersisted()
+  // The sidebar panel follows the focused workspace, whose layout it shows: when another is
+  // focused, the page starts again with that one's (a moment later, so this one's last save
+  // lands). The editor tab stays with the workspace it opened in.
+  if (!inStudioTab) {
+    globalThis.orca.on('workspace.changed', ({ context }) => {
+      if ((context?.workspaceId ?? 'none') !== workspace) setTimeout(() => location.reload(), 400)
+    })
+  }
   const controller = new AbortController()
   const visible = atom(document.visibilityState !== 'hidden')
   document.addEventListener('visibilitychange', () => set(visible, document.visibilityState !== 'hidden'))

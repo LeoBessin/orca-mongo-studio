@@ -23,6 +23,20 @@ export async function ensureStudioFile(workspacePath: string): Promise<void> {
   await write(STUDIO_FILE, '{ "mongoStudio": "Opens Mongo Studio in an editor tab. Safe to delete." }\n')
 }
 
+type ListedWorkspace = { id: string; name: string; path: string; branch: string | null; hostId: string | null }
+
+/**
+ * The `workspace.list` row of the focused workspace. The context's `workspaceId` was a list id
+ * when tested, but Orca's events name a separate `workspaceListId`, so the two aren't promised to
+ * match. Failing that: Orca's workspace ids end in the folder's path (`<repo id>::<path>`), and
+ * failing that, the one row with the focused workspace's name and branch.
+ */
+export function focusedRow<W extends ListedWorkspace>(workspaces: readonly W[], context: { workspaceId?: string; displayName: string; branch: string }): W | undefined {
+  const id = context.workspaceId
+  const byName = workspaces.filter((w) => w.name === context.displayName && (w.branch ?? '') === context.branch)
+  return workspaces.find((w) => w.id === id) ?? workspaces.find((w) => w.path === id || Boolean(id?.endsWith(`::${w.path}`))) ?? (byName.length === 1 ? byName[0] : undefined)
+}
+
 /** Opens Mongo Studio as a tab of the focused workspace. */
 export async function openStudioTab(orca: OrcaWorkerApi): Promise<null> {
   if (!orca.host.has('editor.open') || !orca.host.has('workspace.list')) {
@@ -31,7 +45,7 @@ export async function openStudioTab(orca: OrcaWorkerApi): Promise<null> {
   const context = await orca.host.call('workspace.readContext')
   if (!context?.workspaceId) throw coded('unavailable', 'Open a workspace in Orca first: Mongo Studio opens as one of its tabs.')
   const { workspaces } = await orca.host.call('workspace.list')
-  const workspace = workspaces.find((w) => w.id === context.workspaceId)
+  const workspace = focusedRow(workspaces, context)
   if (!workspace) throw coded('unavailable', 'Orca did not list the focused workspace. Focus it again and retry.')
   if (workspace.hostId && workspace.hostId !== 'local') {
     throw coded('unavailable', `"${workspace.name}" is on another machine. Focus a workspace on this machine to open Mongo Studio in a tab.`)

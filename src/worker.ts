@@ -37,13 +37,14 @@ import { ConnectionStore } from './worker/store'
 import { treeChildren, treeDetails, type TreeContext } from './worker/tree'
 import { dropRole, dropUser, listUsers, saveRole, saveUser } from './worker/users'
 import { diffPair, runCompare, runSync } from './worker/compare'
-import { runExport, sampleFields } from './worker/export'
+import { runExport, sampleCollectionFields, sampleFields } from './worker/export'
 import { deleteFile, downloadFile, listFiles, previewFile, renameFile, uploadFile } from './worker/gridfs'
 import { previewImport, runImport } from './worker/import'
 import { Jobs, Uploads } from './worker/jobs'
 import { TaskStore } from './worker/tasks'
 import { systemClipboard } from './worker/clipboard'
 import { openStudioTab } from './worker/studio-tab'
+import { readLegacyPanelState } from './worker/panel-state'
 import { toJsonText } from './shared/ejson-view'
 import { readOnlyMessage, writeStageOf } from './shared/read-only'
 import { resultSummary, type TaskRequest } from './shared/tasks'
@@ -516,7 +517,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('export.start', async ({ source, options, destination }) => ({ jobId: await startExport(source, options, destination) }))
   orca.panels.handle('export.fields', async ({ ns, filter }) => ({ fields: await sampleFields(await nsOf(ns), ns, filter) }))
   // Fewer than export's 200: it only feeds suggestions, and runs on every collection opened.
-  orca.panels.handle('query.fields', async ({ ns }) => ({ fields: await sampleFields(await nsOf(ns), ns, undefined, 100) }))
+  orca.panels.handle('query.fields', async ({ ns }) => ({ fields: await sampleCollectionFields(await nsOf(ns), ns, 100) }))
   orca.panels.handle('data.count', async ({ ns }) => {
     const client = await nsOf(ns)
     const db = client.db(ns.db)
@@ -652,6 +653,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   })
 
   orca.panels.handle('studio.openTab', () => openStudioTab(orca))
+  orca.panels.handle('panel.legacyState', ({ workspace }) => readLegacyPanelState(orca, workspace))
 
   const navigate = (view: NavigateView): string => {
     orca.panels.post('ui.navigate', { view })

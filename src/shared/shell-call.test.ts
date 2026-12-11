@@ -1,7 +1,7 @@
 // Shell statements read without running them: each method group, the ways of naming the
 // collection, options, and what is refused.
 import { assert, describe, test } from 'orca/testing'
-import { isShellStatement, readStatement, type StatementRead } from './shell-call'
+import { bracketProblem, isShellStatement, operationFromStatement, readStatement, type StatementRead } from './shell-call'
 import { parseShell } from './shell-parse'
 import type { JsonObject } from './ejson-view'
 
@@ -150,5 +150,23 @@ describe('statements: refused', () => {
     assert.throws(() => readStatement('print(1)', 'x'), /find\(\.\.\.\)/)
     assert.throws(() => readStatement('db.a.find().explain()', 'x'), /explain/)
     assert.throws(() => readStatement('db.a.find().limit(n)', 'x'), /whole number/)
+  })
+})
+
+describe('code generation and typos', () => {
+  test('code generation leaves out .itcount() and options that are not literals, as it always did', () => {
+    assert.equal(operationFromStatement('db.orders.find({ a: 1 }).itcount()', 'shop').kind, 'find')
+    assert.equal(operationFromStatement('db.orders.aggregate([{ $match: {} }], opts)', 'shop').kind, 'aggregate')
+    assert.deepEqual(operationFromStatement('db.orders.find({ a: 1 }, {}, opts)', 'shop'), { kind: 'find', db: 'shop', collection: 'orders', filter: { a: f('1') } })
+    // The query bar still reads them strictly.
+    assert.equal(readStatement('db.orders.find({ a: 1 }).itcount()', 'shop').kind, 'count')
+    assert.throws(() => readStatement('db.orders.aggregate([], opts)', 'shop'), /literal/)
+  })
+
+  test('brackets that stop matching are found where they stop', () => {
+    assert.deepEqual(bracketProblem('db.orders.find({ a: 1 ]'), { offset: 22, message: "this ] doesn't close the { from column 16." })
+    assert.deepEqual(bracketProblem('db.orders.find({ a: 1 }'), { offset: 14, message: 'this ( is never closed.' })
+    assert.deepEqual(bracketProblem("db.orders.find({ a: 'x })"), { offset: 20, message: 'this string is never closed.' })
+    assert.equal(bracketProblem('db.orders.find({ a: [1, 2] }).sort({ b: -1 })'), undefined)
   })
 })

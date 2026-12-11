@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { assert, describe, test } from 'orca/testing'
-import { ensureStudioFile, openStudioTab, STUDIO_DIR, STUDIO_FILE } from './studio-tab'
+import { ensureStudioFile, focusedRow, openStudioTab, STUDIO_DIR, STUDIO_FILE } from './studio-tab'
 
 type Workspace = { id: string; name: string; path: string; hostId: string | null }
 
@@ -58,5 +58,18 @@ describe('Mongo Studio in a tab', () => {
     await assert.rejects(openStudioTab(fakeOrca(null, [], calls)), /Open a workspace in Orca first/)
     await assert.rejects(openStudioTab(fakeOrca('w1', [{ id: 'w1', name: 'remote', path: '/srv', hostId: 'ssh:box' }], calls)), /"remote" is on another machine/)
     assert.equal(calls.some(([m]) => m === 'editor.open'), false)
+  })
+})
+
+describe("the focused workspace's row", () => {
+  const rows = [
+    { id: 'r::/a', name: 'a', path: '/a', branch: 'main', hostId: 'local' },
+    { id: 'r::/b', name: 'b', path: '/b', branch: 'dev', hostId: 'local' }
+  ]
+  test('by id, then by the path the id ends in, then by name and branch', () => {
+    assert.equal(focusedRow(rows, { workspaceId: 'r::/b', displayName: 'x', branch: 'x' })?.path, '/b')
+    assert.equal(focusedRow(rows, { workspaceId: 'other::/a', displayName: 'x', branch: 'x' })?.path, '/a')
+    assert.equal(focusedRow(rows, { workspaceId: 'zzz', displayName: 'b', branch: 'dev' })?.path, '/b')
+    assert.equal(focusedRow(rows, { workspaceId: 'zzz', displayName: 'c', branch: 'dev' }), undefined)
   })
 })

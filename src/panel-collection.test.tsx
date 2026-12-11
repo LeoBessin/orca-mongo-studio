@@ -4,7 +4,7 @@ import { assert, describe, mockHost, mount, test, type MockRequests, type MountO
 import type { ConnectionsState, JobState, QueryLibrary, QueryPage, QuerySpec, QueryText } from './protocol'
 import type { JsonObject, JsonValue } from './shared/ejson-view'
 import * as panel from './panel'
-import { docTabIdFor, tabIdFor } from './panel/collection-state'
+import { change, docTabIdFor, runQuery, tabIdFor } from './panel/collection-state'
 import { AGGREGATION_PLACES, COLLECTION_PLACES, noticePlace } from './panel/notice-view'
 
 const state: ConnectionsState = {
@@ -1238,5 +1238,315 @@ describe('settings: deleting without asking', () => {
     await view.settled()
     assert.equal(calls.deletes!.length, 1)
     assert.ok(view.find({ text: 'Deleted 1 document from shop.orders.' }))
+  })
+})
+
+// ---- Shell statements and Shell mode: a host with two connections and three collections ----
+
+const barState: ConnectionsState = {
+  connections: [
+    { id: 'c1', name: 'Local dev', group: '', subtitle: 'localhost', topology: 'replicaSet', connected: true, readOnly: false },
+    { id: 'c2', name: 'Staging', group: '', subtitle: 'staging', topology: 'replicaSet', connected: true, readOnly: false }
+  ],
+  favourites: [],
+  secretsProtection: 'os-keyring'
+}
+const barNs = { connectionId: 'c1', db: 'shop', collection: 'orders' }
+const barInt = (n: number) => ({ $numberInt: String(n) })
+const barTree = { type: 'Tree', label: 'Connections' }
+
+function barSetup(extra: MockRequests = {}, mode: 'shell' | 'fields' = 'fields') {
+  const calls: Record<string, unknown[]> = {}
+  const log = (name: string, input: unknown) => {
+    ;(calls[name] ??= []).push(input)
+  }
+  const host = mockHost({
+    // Filled-in fields unless a test starts in Shell mode, the default.
+    storage: { 'mongo-studio.queryMode': mode },
+    requests: {
+      'connections.state': barState,
+      'tree.children': ({ key }) =>
+        key === 'conn:c1' || key === 'conn:c2'
+          ? { nodes: [{ key: `${key}/db:shop`, kind: 'db', label: 'shop', hasChildren: true }] }
+          : {
+              nodes: [
+                { key: `${key}/bucket:attachments`, kind: 'bucket', label: 'attachments', hasChildren: true },
+                { key: `${key}/coll:orders`, kind: 'coll', label: 'orders', hasChildren: true },
+                { key: `${key}/coll:archive`, kind: 'coll', label: 'archive', hasChildren: true }
+              ]
+            },
+      'tree.details': { title: 'x', subtitle: 'Collection', items: [] },
+      'query.run': (input) => {
+        log('queryRun', input)
+        return { queryId: 'q1', offset: 0, docs: [{ _id: barInt(1), a: 1 }, { _id: barInt(2), a: 2 }], truncated: [], hasMore: false, stoppedForSize: false, ms: 1 }
+      },
+      'query.count': { count: 2, approximate: false, ms: 1 },
+      'history.list': { history: [], saved: [] },
+      'data.count': (input) => {
+        log('count', input)
+        return { exists: true, count: 1234, kind: 'collection' }
+      },
+      ...extra
+    }
+  })
+  return { host, calls }
+}
+
+async function barAt(host: ReturnType<typeof barSetup>['host'], key: string) {
+  const view = await mount(panel, { host })
+  await view.expand(barTree, 'conn:c1')
+  await view.expand(barTree, 'conn:c1/db:shop')
+  await view.selectItem(barTree, key)
+  return view
+}
+
+describe('shell statements in the query bar', () => {
+  /** The statement from issue #32, as pasted from Compass. */
+  const productsAggregate = `db.getCollection("products").aggregate([
+  { "$match": { "category": "books", "status": "active",
+      "$or": [ { "options.featured": { "$exists": true } }, { "options.on_sale": true } ] } },
+  { "$project": { "_id": 0, "title": 1,
+      "len": { "$strLenCP": { "$trim": { "input": { "$ifNull": ["$title", ""] } } } } } },
+  { "$match": { "len": { "$gt": 40 } } },
+  { "$sort": { "len": -1 } }
+])`
+  const filter = { label: 'Filter' }
+  const stages = { type: 'Table', label: 'Stages' }
+
+  function statements(extra: MockRequests = {}) {
+    const s = barSetup({
+      'agg.preview': { input: { docs: [], truncated: [], more: false, stoppedForSize: false }, output: { docs: [], truncated: [], more: false, stoppedForSize: false }, ms: 1 },
+      'agg.run': { queryId: 'a1', offset: 0, docs: [], truncated: [], hasMore: false, stoppedForSize: false, ms: 1 },
+      'agg.count': { count: 0, approximate: false, ms: 1 },
+      'pipelines.list': { saved: [] },
+      'query.distinct': (input) => {
+        ;(s.calls.distinct ??= []).push(input)
+        return { values: ['A', 'B'], total: 2, cut: false, ms: 1 }
+      },
+      'clipboard.copyText': (input) => {
+        ;(s.calls.copy ??= []).push(input)
+        return null
+      },
+      ...extra
+    })
+    return s
+  }
+
+  async function orders(host: ReturnType<typeof barSetup>['host']) {
+    const view = await barAt(host, 'conn:c1/db:shop/coll:orders')
+    await view.press({ text: 'Open' })
+    return view
+  }
+
+  test('find on db.getCollection(...) fills the query bar and runs', async () => {
+    const { host, calls } = statements()
+    const view = await orders(host)
+    await view.type(filter, `db.getCollection("orders").find({ status: 'A' }, { total: 1 }).sort({ at: -1 }).limit(5);`)
+    assert.equal(view.find({ type: 'Field', label: 'Filter' })!.props.error, undefined)
+    await view.press({ text: 'Run' })
+    const run = calls.queryRun!.at(-1) as { ns: unknown; spec: unknown }
+    assert.deepEqual(run.ns, barNs)
+    assert.deepEqual(run.spec, { filter: { status: 'A' }, projection: { total: barInt(1) }, sort: { at: barInt(-1) }, skip: 0, limit: 5 })
+    assert.equal(view.valueOf(filter), "{ status: 'A' }")
+    assert.equal(view.valueOf({ label: 'Limit' }), '5')
+    assert.deepEqual(view.refusals, [])
+  })
+
+  test('an aggregate on another collection asks, then opens its aggregation with every stage', async () => {
+    const { host, calls } = statements()
+    const view = await orders(host)
+    const before = calls.queryRun!.length
+    await view.type(filter, productsAggregate)
+    await view.press({ text: 'Run' })
+    assert.equal(calls.queryRun!.length, before)
+    assert.ok(view.find({ text: /It runs an aggregation on shop\.products, and this tab is shop\.orders/ }))
+    await view.press({ text: 'Open shop.products' })
+    assert.equal(view.rowsOf(stages).length, 4)
+    assert.equal(view.find({ text: /The pipeline failed|Unknown name/ }), null)
+  })
+
+  test('a statement on another database runs here when asked', async () => {
+    const { host, calls } = statements()
+    const view = await orders(host)
+    await view.type(filter, "db.getSiblingDB('blog').orders.find({ a: 1 })")
+    await view.press({ text: 'Run' })
+    assert.ok(view.find({ text: /It runs a find on blog\.orders, and this tab is shop\.orders/ }))
+    await view.press({ text: 'Use orders' })
+    assert.deepEqual((calls.queryRun!.at(-1) as { ns: unknown; spec: { filter: unknown } }).spec.filter, { a: barInt(1) })
+    assert.deepEqual((calls.queryRun!.at(-1) as { ns: unknown }).ns, barNs)
+    assert.equal(view.find({ text: /It runs a find on blog\.orders/ }), null)
+  })
+
+  test('counts and distinct run and say what they found', async () => {
+    const { host, calls } = statements()
+    const view = await orders(host)
+    await view.type(filter, "db.orders.countDocuments({ status: 'A' })", { replace: true, submit: true })
+    assert.ok(view.find({ text: 'countDocuments: 2 documents.' }))
+    assert.equal(view.valueOf(filter), "{ status: 'A' }")
+    await view.type(filter, 'db.orders.estimatedDocumentCount()', { replace: true, submit: true })
+    assert.ok(view.find({ text: /estimatedDocumentCount: about 1,234 documents/ }))
+    await view.type(filter, "db.orders.distinct('status', { total: { $gt: 5 } })", { replace: true, submit: true })
+    assert.deepEqual(calls.distinct!.at(-1), { ns: barNs, field: 'status', filter: { total: { $gt: barInt(5) } } })
+    assert.ok(view.find({ text: "distinct('status'): 2 values: 'A', 'B'." }))
+  })
+
+  test('writes never run from the query bar: copied for the shell, or an updateMany to Update many', async () => {
+    const { host, calls } = statements()
+    const view = await orders(host)
+    const before = calls.queryRun!.length
+    await view.type(filter, 'db.orders.deleteMany({})', { submit: true })
+    assert.equal(calls.queryRun!.length, before)
+    assert.ok(view.find({ text: 'deleteMany() changes data, so the query bar doesn\'t run it.' }))
+    assert.equal(view.find({ type: 'Button', text: 'Open in Update many' }), null)
+    await view.press({ text: 'Copy for the Mongo Shell' })
+    assert.deepEqual(calls.copy, [{ text: 'db.orders.deleteMany({})' }])
+    await view.type(filter, "db.orders.updateMany({ status: 'A' }, { $set: { status: 'B' } })", { replace: true, submit: true })
+    await view.press({ text: 'Open in Update many' })
+    assert.deepEqual((calls.queryRun!.at(-1) as { spec: { filter: unknown } }).spec.filter, { status: 'A' })
+    assert.equal(view.valueOf({ type: 'Textarea', label: 'Update' }), "{\n  $set: {\n    status: 'B'\n  }\n}")
+    assert.equal(host.callsOf('doc.updateMany' as never).length, 0)
+  })
+
+  test('on a read-only connection a write is not even copied for the shell', async () => {
+    const readOnly: ConnectionsState = { ...barState, connections: barState.connections.map((c) => (c.id === 'c1' ? { ...c, readOnly: true } : c)) }
+    const { host } = statements({ 'connections.state': readOnly })
+    const view = await orders(host)
+    await view.type(filter, "db.orders.updateMany({}, { $set: { a: 1 } })", { submit: true })
+    assert.equal(view.find({ type: 'Button', text: 'Copy for the Mongo Shell' })!.props.disabled, true)
+    assert.equal(view.find({ type: 'Button', text: 'Open in Update many' }), null)
+    assert.ok(view.find({ text: /read-only/ }))
+  })
+
+  test('a statement that uses variables is refused, and offered to the shell', async () => {
+    const { host, calls } = statements()
+    const view = await orders(host)
+    const before = calls.queryRun!.length
+    await view.type(filter, 'db.orders.find({ total: { $gt: minTotal } })', { submit: true })
+    assert.equal(calls.queryRun!.length, before)
+    assert.ok(view.find({ text: /must be written as a literal value/ }))
+    await view.press({ text: 'Copy for the Mongo Shell' })
+    assert.deepEqual(calls.copy, [{ text: 'db.orders.find({ total: { $gt: minTotal } })' }])
+  })
+
+  test("the aggregation editor's text takes an aggregate statement, and asks before another collection's", async () => {
+    const { host } = statements()
+    const view = await barAt(host, 'conn:c1/db:shop/coll:orders')
+    await view.press({ text: 'Aggregate' })
+    await view.press({ text: 'Edit as text' })
+    const text = { type: 'Textarea', label: 'Pipeline' }
+    await view.type(text, "db.orders.aggregate([{ $match: { a: 1 } }, { $count: 'n' }], { allowDiskUse: true, maxTimeMS: 10 })", { replace: true, submit: true })
+    assert.equal(view.rowsOf(stages).length, 2)
+    assert.equal(view.valueOf({ label: 'Allow disk use (for big $group and $sort stages)' }), true)
+    assert.ok(view.find({ text: /Left out what the aggregation editor doesn't take: maxTimeMS/ }))
+    await view.press({ text: 'Edit as text' })
+    await view.type(text, productsAggregate, { replace: true, submit: true })
+    assert.ok(view.find({ text: /It runs an aggregation on shop\.products/ }))
+    await view.press({ text: 'Use orders' })
+    assert.equal(view.rowsOf(stages).length, 4)
+    assert.equal(view.find(text), null)
+  })
+})
+
+describe('Shell mode', () => {
+  const statement = { type: 'Textarea', label: 'Statement' }
+  // The Shell / Filter, projection, sort switch: the chosen segment is the filled button.
+  const MODE_LABELS = { shell: 'Shell', fields: 'Filter, projection, sort' } as const
+  const modeOf = (view: { find(q: object): { props: Record<string, unknown> } | null }) =>
+    view.find({ type: 'Button', text: MODE_LABELS.shell })?.props.variant === 'solid' ? 'shell' : 'fields'
+  const pickMode = (view: { press(q: object): Promise<unknown> }, mode: keyof typeof MODE_LABELS) => view.press({ type: 'Button', text: MODE_LABELS[mode] })
+
+  async function shellTab(host: ReturnType<typeof barSetup>['host'], collection = 'orders') {
+    const view = await barAt(host, `conn:c1/db:shop/coll:${collection}`)
+    await view.press({ text: 'Open' })
+    return view
+  }
+
+  test('a typo in the statement is an error where it is, not something to run in the Mongo Shell', async () => {
+    const { host, calls } = barSetup({}, 'shell')
+    const view = await shellTab(host)
+    const before = calls.queryRun!.length
+    await view.type(statement, 'db.getCollection("orders").find({ a: 1 ]', { replace: true, submit: true })
+    assert.equal(calls.queryRun!.length, before)
+    assert.ok(view.find({ text: "Column 40: this ] doesn't close the { from column 33." }))
+    assert.equal(view.find({ text: 'Copy for the Mongo Shell' }), null)
+  })
+
+  test("in Shell mode, the hidden fields' problem shows under the statement", async () => {
+    const { host, calls } = barSetup({}, 'shell')
+    const view = await shellTab(host)
+    const id = tabIdFor(barNs)
+    const before = calls.queryRun!.length
+    // A sort left broken in Fields mode, run from Shell mode by an action that runs the fields.
+    change(id, (t) => ({ text: { ...t.text, sort: '{ at: ' } }))
+    await runQuery(id)
+    await view.settled()
+    assert.equal(calls.queryRun!.length, before)
+    assert.ok(view.find({ text: /^The sort doesn't run: .* Switch to Filter, projection, sort to fix it\.$/ }))
+  })
+
+  test('a collection tab starts in Shell mode with a find of everything, and runs what is typed', async () => {
+    const { host, calls } = barSetup({}, 'shell')
+    const view = await shellTab(host)
+    assert.equal(modeOf(view), 'shell')
+    assert.equal(view.valueOf(statement), 'db.getCollection("orders").find({})')
+    assert.equal(view.find({ label: 'Filter' }), null)
+    assert.deepEqual((calls.queryRun!.at(-1) as { spec: unknown }).spec, { filter: {}, skip: 0, limit: 0 })
+    await view.type(statement, `db.getCollection("orders").find({ status: 'A' }).sort({ at: -1 }).limit(5)`, { replace: true, submit: true })
+    assert.deepEqual((calls.queryRun!.at(-1) as { spec: unknown }).spec, { filter: { status: 'A' }, sort: { at: barInt(-1) }, skip: 0, limit: 5 })
+    assert.equal(view.valueOf(statement), `db.getCollection("orders").find({ status: 'A' }).sort({ at: -1 }).limit(5)`, 'kept as typed')
+    assert.deepEqual(view.refusals, [])
+  })
+
+  test('the mode is chosen per tab and remembered for new tabs; the query goes across', async () => {
+    const { host, calls } = barSetup({}, 'shell')
+    const view = await shellTab(host)
+    // Typed but not run: switching takes it to the fields all the same.
+    await view.type(statement, `db.getCollection("orders").find({ a: 1 }, { b: 1 })`, { replace: true })
+    await pickMode(view, 'fields')
+    assert.equal(host.data().storage['mongo-studio.queryMode'], 'fields')
+    assert.equal(view.valueOf({ label: 'Filter' }), '{ a: 1 }')
+    assert.equal(view.valueOf({ label: 'Projection' }), '{ b: 1 }')
+    await view.type({ label: 'Filter' }, '{ a: 2 }', { replace: true })
+    await view.type({ label: 'Sort' }, '{ n: -1 }', { submit: true })
+    assert.deepEqual((calls.queryRun!.at(-1) as { spec: { filter: unknown } }).spec.filter, { a: barInt(2) })
+    await pickMode(view, 'shell')
+    assert.equal(view.valueOf(statement), 'db.getCollection("orders").find({ a: 2 }, { b: 1 }).sort({ n: -1 })')
+    await pickMode(view, 'fields')
+    await view.select({ type: 'Tabs' }, 'tree')
+    await view.selectItem(barTree, 'conn:c1/db:shop/coll:archive')
+    await view.press({ text: 'Open' })
+    assert.equal(modeOf(view), 'fields', 'a new tab starts in the mode last chosen')
+  })
+
+  test('a count stays as typed after it runs; a statement that is no find leaves the fields as run', async () => {
+    const { host } = barSetup({}, 'shell')
+    const view = await shellTab(host)
+    await view.type(statement, "db.getCollection('orders').countDocuments({ status: 'A' })", { replace: true, submit: true })
+    assert.ok(view.find({ text: 'countDocuments: 2 documents.' }))
+    assert.equal(view.valueOf(statement), "db.getCollection('orders').countDocuments({ status: 'A' })")
+    await pickMode(view, 'fields')
+    assert.equal(view.valueOf({ label: 'Filter' }), "{ status: 'A' }")
+    await pickMode(view, 'shell')
+    await view.type(statement, 'db.orders.getIndexes()', { replace: true })
+    await pickMode(view, 'fields')
+    assert.ok(view.find({ text: /isn't a find on this collection, so the fields keep the query as last run/ }))
+    assert.equal(view.valueOf({ label: 'Filter' }), "{ status: 'A' }")
+  })
+
+  test('text that is not a statement says what to write, and runs nothing', async () => {
+    const { host, calls } = barSetup({}, 'shell')
+    const view = await shellTab(host)
+    const before = calls.queryRun!.length
+    await view.type(statement, "{ status: 'A' }", { replace: true, submit: true })
+    assert.equal(calls.queryRun!.length, before)
+    assert.match(String(view.find({ type: 'Field', label: 'Statement' })!.props.error), /Write a statement on db, such as db\.getCollection\("orders"\)\.find\(\{\}\)/)
+  })
+
+  test('history and Reset write the statement again', async () => {
+    const { host } = barSetup({ 'history.list': { history: [{ at: 1, query: { filter: '{ x: 1 }', projection: '', sort: '', collation: '', skip: '', limit: '3' } }], saved: [] } }, 'shell')
+    const view = await shellTab(host)
+    await view.type(statement, 'db.orders.find({ y: 2 })', { replace: true, submit: true })
+    await view.press({ label: 'Reset the query' })
+    assert.equal(view.valueOf(statement), 'db.getCollection("orders").find({})')
   })
 })

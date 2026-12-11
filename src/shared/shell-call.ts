@@ -107,8 +107,10 @@ export function isShellStatement(text: string): boolean {
   return tokens[0]?.type === 'ident' && tokens[0].value === 'db' && next?.type === 'punct' && (next.value === '.' || next.value === '?.' || next.value === '[')
 }
 
-/** What one statement does, on `db` unless it names another with getSiblingDB. */
-export function readStatement(statement: string, db: string, now?: number): StatementRead {
+/** What one statement does, on `db` unless it names another with getSiblingDB. `lenient`, for
+ *  code generation: `.itcount()` after a find is left out, and options that aren't literals are
+ *  ignored rather than refused, as code generation always did. */
+export function readStatement(statement: string, db: string, now?: number, lenient = false): StatementRead {
   const statements = splitStatements(statement)
   if (statements.length > 1) throw new ShellCallError(`This holds ${statements.length} statements. Give one statement at a time.`)
   const text = statement.trim().replace(/;\s*$/, '')
@@ -130,10 +132,10 @@ export function readStatement(statement: string, db: string, now?: number): Stat
   const args = argTexts(text, tokens, first)
   switch (first.name) {
     case 'aggregate':
-      return readAggregate(text, tokens, args, rest, db, collection, now)
+      return readAggregate(text, tokens, args, rest, db, collection, now, lenient)
     case 'find':
     case 'findOne':
-      return readFind(text, tokens, first.name, args, rest, db, collection, now)
+      return readFind(text, tokens, first.name, args, rest, db, collection, now, lenient)
     case 'countDocuments':
     case 'count':
     case 'estimatedDocumentCount': {
@@ -177,12 +179,39 @@ export function readStatement(statement: string, db: string, now?: number): Stat
   }
 }
 
+/** An options argument: a literal document, or with `lenient` none when it isn't one. */
+function optionsArg(text: string | undefined, now: number | undefined, lenient: boolean): JsonObject | undefined {
+  if (!lenient) return doc(text, 'options', now)
+  const v = maybe(text, now)
+  return isObject(v) ? v : undefined
+}
+
+/** Where a statement's brackets stop matching (a `]` closing a `{`, or one left open), and what is
+ *  wrong there, to follow "Column n: ". For a typo
+ *  to read as an error where it is rather than as something only the Mongo Shell runs. */
+export function bracketProblem(statement: string): { offset: number; message: string } | undefined {
+  const pairs: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
+  const open: Token[] = []
+  for (const t of tokenize(statement)) {
+    if (t.open) return { offset: t.start, message: `this ${t.type} is never closed.` }
+    if (t.type !== 'punct') continue
+    if (t.value === '(' || t.value === '[' || t.value === '{') open.push(t)
+    else if (t.value in pairs) {
+      const o = open.pop()
+      if (!o) return { offset: t.start, message: `this ${t.value} closes nothing.` }
+      if (o.value !== pairs[t.value]) return { offset: t.start, message: `this ${t.value} doesn't close the ${o.value} from column ${o.start + 1}.` }
+    }
+  }
+  const left = open.at(-1)
+  return left ? { offset: left.start, message: `this ${left.value} is never closed.` } : undefined
+}
+
 function noMore(rest: ChainPart[], method: string): void {
   const extra = rest.find((m) => !CURSOR_NOOPS.has(m.name))
   if (extra) throw new ShellCallError(`.${extra.name}() after ${method}() can't be read without running it.`)
 }
 
-function readAggregate(text: string, tokens: Token[], args: string[], rest: ChainPart[], db: string, collection: string, now: number | undefined): StatementRead {
+function readAggregate(text: string, tokens: Token[], args: string[], rest: ChainPart[], db: string, collection: string, now: number | undefined, lenient: boolean): StatementRead {
   const value = args[0] === undefined ? [] : literal(args[0], 'pipeline', now)
   // The shell also takes the stages as separate arguments: aggregate({ $match: … }, { $group: … }).
   const spread = !Array.isArray(value) && isObject(value) && Object.keys(value).length === 1 && Object.keys(value)[0]!.startsWith('$')
@@ -190,7 +219,7 @@ function readAggregate(text: string, tokens: Token[], args: string[], rest: Chai
   if (!Array.isArray(pipeline) || !pipeline.every(isObject)) throw new ShellCallError('The pipeline must be an array of stage documents.')
   const options: AggregateReadOptions = {}
   const ignored: string[] = []
-  for (const [k, v] of Object.entries((spread ? undefined : doc(args[1], 'options', now)) ?? {})) {
+  for (const [k, v] of Object.entries((spread ? undefined : optionsArg(args[1], now, lenient)) ?? {})) {
     if (k === 'allowDiskUse' && typeof v === 'boolean') options.allowDiskUse = v
     else if (k === 'collation' && isObject(v)) options.collation = v
     else ignored.push(k)
@@ -204,13 +233,13 @@ function readAggregate(text: string, tokens: Token[], args: string[], rest: Chai
   return { kind: 'aggregate', op: { kind: 'aggregate', db, collection, pipeline: pipeline as JsonObject[] }, options, ignored }
 }
 
-function readFind(text: string, tokens: Token[], method: 'find' | 'findOne', args: string[], rest: ChainPart[], db: string, collection: string, now: number | undefined): StatementRead {
+function readFind(text: string, tokens: Token[], method: 'find' | 'findOne', args: string[], rest: ChainPart[], db: string, collection: string, now: number | undefined, lenient: boolean): StatementRead {
   const op: FindOperation = { kind: 'find', db, collection, filter: doc(args[0], 'filter', now) ?? {} }
   const ignored: string[] = []
   const projection = doc(args[1], 'projection', now)
   if (projection && Object.keys(projection).length) op.projection = projection
   // mongosh's third argument: the options of the find command.
-  for (const [k, v] of Object.entries(doc(args[2], 'options', now) ?? {})) {
+  for (const [k, v] of Object.entries(optionsArg(args[2], now, lenient) ?? {})) {
     if ((k === 'projection' || k === 'sort' || k === 'collation') && isObject(v)) op[k] = v
     else if (k === 'skip' || k === 'limit') op[k] = count(v, k === 'skip' ? 'Skip' : 'Limit')
     else ignored.push(k)
@@ -239,6 +268,7 @@ function readFind(text: string, tokens: Token[], method: 'find' | 'findOne', arg
       case 'count':
       case 'itcount':
       case 'size': {
+        if (lenient && m.name === 'itcount') break
         if (method === 'findOne') throw new ShellCallError(`findOne() returns a document, not a cursor: .${m.name}() can't follow it.`)
         const after = rest.slice(rest.indexOf(m) + 1)
         noMore(after, m.name)
@@ -259,7 +289,7 @@ function readFind(text: string, tokens: Token[], method: 'find' | 'findOne', arg
 
 /** The find or aggregate a statement runs, for code generation. */
 export function operationFromStatement(statement: string, db: string, now?: number): Operation {
-  const r = readStatement(statement, db, now)
+  const r = readStatement(statement, db, now, true)
   if (r.kind === 'find' || r.kind === 'aggregate') return r.op
   const method = r.kind === 'shell' || r.kind === 'count' ? r.method : r.kind
   throw new ShellCallError(`Code generation covers find and aggregate; this statement runs ${method}().`)

@@ -28332,7 +28332,8 @@ function CodeInput(props) {
           // Tab takes a suggestion, as Enter does; with none open it leaves the field.
           { key: "Tab", run: acceptCompletion },
           { key: "Shift-Enter", run: insertNewlineAndIndent },
-          { key: "Enter", run: (v4) => rows === 1 ? submit(v4) : insertNewlineAndIndent(v4) }
+          // A one-line field never takes a line break from Enter, with or without a submit.
+          { key: "Enter", run: (v4) => rows === 1 ? (submit(v4), true) : insertNewlineAndIndent(v4) }
         ])
       ),
       keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap]),
@@ -30026,7 +30027,7 @@ function isShellStatement(text) {
   const next = tokens[1];
   return tokens[0]?.type === "ident" && tokens[0].value === "db" && next?.type === "punct" && (next.value === "." || next.value === "?." || next.value === "[");
 }
-function readStatement(statement, db, now) {
+function readStatement(statement, db, now, lenient = false) {
   const statements = splitStatements(statement);
   if (statements.length > 1) throw new ShellCallError(`This holds ${statements.length} statements. Give one statement at a time.`);
   const text = statement.trim().replace(/;\s*$/, "");
@@ -30048,10 +30049,10 @@ function readStatement(statement, db, now) {
   const args = argTexts(text, tokens, first);
   switch (first.name) {
     case "aggregate":
-      return readAggregate(text, tokens, args, rest, db, collection, now);
+      return readAggregate(text, tokens, args, rest, db, collection, now, lenient);
     case "find":
     case "findOne":
-      return readFind(text, tokens, first.name, args, rest, db, collection, now);
+      return readFind(text, tokens, first.name, args, rest, db, collection, now, lenient);
     case "countDocuments":
     case "count":
     case "estimatedDocumentCount": {
@@ -30092,18 +30093,39 @@ function readStatement(statement, db, now) {
     }
   }
 }
+function optionsArg(text, now, lenient) {
+  if (!lenient) return doc2(text, "options", now);
+  const v3 = maybe(text, now);
+  return isObject(v3) ? v3 : void 0;
+}
+function bracketProblem(statement) {
+  const pairs = { ")": "(", "]": "[", "}": "{" };
+  const open = [];
+  for (const t4 of tokenize(statement)) {
+    if (t4.open) return { offset: t4.start, message: `this ${t4.type} is never closed.` };
+    if (t4.type !== "punct") continue;
+    if (t4.value === "(" || t4.value === "[" || t4.value === "{") open.push(t4);
+    else if (t4.value in pairs) {
+      const o3 = open.pop();
+      if (!o3) return { offset: t4.start, message: `this ${t4.value} closes nothing.` };
+      if (o3.value !== pairs[t4.value]) return { offset: t4.start, message: `this ${t4.value} doesn't close the ${o3.value} from column ${o3.start + 1}.` };
+    }
+  }
+  const left = open.at(-1);
+  return left ? { offset: left.start, message: `this ${left.value} is never closed.` } : void 0;
+}
 function noMore(rest, method) {
   const extra = rest.find((m4) => !CURSOR_NOOPS.has(m4.name));
   if (extra) throw new ShellCallError(`.${extra.name}() after ${method}() can't be read without running it.`);
 }
-function readAggregate(text, tokens, args, rest, db, collection, now) {
+function readAggregate(text, tokens, args, rest, db, collection, now, lenient) {
   const value = args[0] === void 0 ? [] : literal2(args[0], "pipeline", now);
   const spread = !Array.isArray(value) && isObject(value) && Object.keys(value).length === 1 && Object.keys(value)[0].startsWith("$");
   const pipeline = spread ? args.map((a3) => literal2(a3, "pipeline", now)) : value;
   if (!Array.isArray(pipeline) || !pipeline.every(isObject)) throw new ShellCallError("The pipeline must be an array of stage documents.");
   const options4 = {};
   const ignored = [];
-  for (const [k3, v3] of Object.entries((spread ? void 0 : doc2(args[1], "options", now)) ?? {})) {
+  for (const [k3, v3] of Object.entries((spread ? void 0 : optionsArg(args[1], now, lenient)) ?? {})) {
     if (k3 === "allowDiskUse" && typeof v3 === "boolean") options4.allowDiskUse = v3;
     else if (k3 === "collation" && isObject(v3)) options4.collation = v3;
     else ignored.push(k3);
@@ -30116,12 +30138,12 @@ function readAggregate(text, tokens, args, rest, db, collection, now) {
   }
   return { kind: "aggregate", op: { kind: "aggregate", db, collection, pipeline }, options: options4, ignored };
 }
-function readFind(text, tokens, method, args, rest, db, collection, now) {
+function readFind(text, tokens, method, args, rest, db, collection, now, lenient) {
   const op = { kind: "find", db, collection, filter: doc2(args[0], "filter", now) ?? {} };
   const ignored = [];
   const projection = doc2(args[1], "projection", now);
   if (projection && Object.keys(projection).length) op.projection = projection;
-  for (const [k3, v3] of Object.entries(doc2(args[2], "options", now) ?? {})) {
+  for (const [k3, v3] of Object.entries(optionsArg(args[2], now, lenient) ?? {})) {
     if ((k3 === "projection" || k3 === "sort" || k3 === "collation") && isObject(v3)) op[k3] = v3;
     else if (k3 === "skip" || k3 === "limit") op[k3] = count(v3, k3 === "skip" ? "Skip" : "Limit");
     else ignored.push(k3);
@@ -30150,6 +30172,7 @@ function readFind(text, tokens, method, args, rest, db, collection, now) {
       case "count":
       case "itcount":
       case "size": {
+        if (lenient && m4.name === "itcount") break;
         if (method === "findOne") throw new ShellCallError(`findOne() returns a document, not a cursor: .${m4.name}() can't follow it.`);
         const after = rest.slice(rest.indexOf(m4) + 1);
         noMore(after, m4.name);
@@ -30837,11 +30860,17 @@ function formatBytes(bytes) {
 
 // src/shared/query-statement.ts
 var ONE_LINE_MAX = 80;
+function argument(text) {
+  const trimmed = text.trim();
+  const last2 = tokenize(trimmed, { comments: true }).at(-1);
+  return last2?.type === "comment" && last2.value.startsWith("//") ? `${trimmed}
+` : trimmed;
+}
 function queryStatement(collection, text) {
-  const filter2 = text.filter.trim() || "{}";
-  const projection = text.projection.trim();
+  const filter2 = argument(text.filter) || "{}";
+  const projection = argument(text.projection);
   const head = `db.getCollection(${JSON.stringify(collection)}).find(${filter2}${projection ? `, ${projection}` : ""})`;
-  const chain2 = ["sort", "collation", "skip", "limit"].filter((k3) => text[k3].trim()).map((k3) => `.${k3}(${text[k3].trim()})`);
+  const chain2 = ["sort", "collation", "skip", "limit"].filter((k3) => text[k3].trim()).map((k3) => `.${k3}(${argument(text[k3])})`);
   const flat = head + chain2.join("");
   if (chain2.length === 0 || flat.length <= ONE_LINE_MAX && !flat.includes("\n")) return flat;
   return [head, ...chain2.map((c4) => `  ${c4}`)].join("\n");
@@ -32553,11 +32582,14 @@ async function openCollection(nodeKey2) {
   const meta2 = read(nodeIndex)[nodeKey2];
   await openNamespace(ns, meta2?.kind ?? target.kind);
 }
-async function openNamespace(ns, kind, text) {
-  const existing = read(tabOrder).find((id3) => {
-    const t5 = tab(id3);
-    return t5 && !t5.docTab && !t5.agg && t5.ns.connectionId === ns.connectionId && t5.ns.db === ns.db && t5.ns.collection === ns.collection;
+function queryTabFor(ns) {
+  return read(tabOrder).find((id2) => {
+    const t4 = tab(id2);
+    return t4 && !t4.docTab && !t4.agg && t4.ns.connectionId === ns.connectionId && t4.ns.db === ns.db && t4.ns.collection === ns.collection;
   });
+}
+async function openNamespace(ns, kind, text) {
+  const existing = queryTabFor(ns);
   if (existing) {
     set(view, existing);
     if (text) {
@@ -32761,7 +32793,9 @@ async function runQuery(id2, record = true) {
   if (t4.shell) return goToPage(id2, 0);
   const { spec, errors } = specFromText(t4.text);
   if (!spec) {
-    patch(id2, { fieldErrors: errors });
+    const field = Object.keys(errors)[0];
+    const shellError = hasShellMode(t4) && t4.queryMode === "shell" && field ? `The ${field} doesn't run: ${errors[field]} Switch to Filter, projection, sort to fix it.` : void 0;
+    patch(id2, { fieldErrors: errors, ...shellError ? { shellError } : {} });
     return;
   }
   if (t4.queryId) void plugin.request("query.close", { queryId: t4.queryId }).catch(() => void 0);
@@ -35280,6 +35314,12 @@ function queryDiagnostics(what, text, message, now = Date.now()) {
   const from = Math.min(problem.offset, Math.max(0, text.length - 1));
   return [{ from, to: from + 1, message }];
 }
+function statementDiagnostics(text, message) {
+  const problem = bracketProblem(text);
+  if (!problem) return [];
+  const from = Math.min(problem.offset, Math.max(0, text.length - 1));
+  return [{ from, to: from + 1, message }];
+}
 
 // src/panel/code-input.tsx
 function hasCodeInput() {
@@ -35311,8 +35351,8 @@ function QueryCodeInput({ box, kind, multi, fields = [], error }) {
     ...kind === "statement" ? { wordChars: "_$" } : {},
     // Nothing to suggest inside a string; keys, operators, helpers and booleans everywhere else.
     quotes: `'"\``,
-    // A statement's problem has no position to mark; the message under it says what is wrong.
-    diagnostics: error && kind !== "statement" ? queryDiagnostics(kind, box.value, error) : [],
+    // A statement marks where its brackets stop matching; its other problems say where in words.
+    diagnostics: !error ? [] : kind === "statement" ? statementDiagnostics(box.value, error) : queryDiagnostics(kind, box.value, error),
     ...onSubmit ? { onSubmit: () => onSubmit() } : {}
   };
   return h3("CodeInput", props);
@@ -38342,6 +38382,9 @@ async function runBar(id2) {
     change(id2, () => ({ shellError: `Write a statement on db, such as db.getCollection(${JSON.stringify(t4.ns.collection)}).find({}).`, statement: void 0 }));
     return;
   }
+  const problem = bracketProblem(text);
+  const fail2 = (message) => change(id2, (x2) => shell ? { shellError: message, statement: void 0 } : { fieldErrors: { ...x2.fieldErrors, filter: message }, statement: void 0 });
+  if (problem) return fail2(`Column ${problem.offset + 1}: ${problem.message}`);
   let r3;
   try {
     r3 = readStatement(text, t4.ns.db);
@@ -38389,8 +38432,8 @@ async function useRead(id2, r3, keepShell = false) {
 }
 async function openRead(ns, r3, statement) {
   await openNamespace(ns, "coll", barText(r3));
-  const id2 = read(view);
-  if (!tab(id2)) return;
+  const id2 = queryTabFor(ns);
+  if (!id2) return;
   change(id2, (t4) => ({ shellText: statement, shellRead: t4.text, shellError: void 0 }));
   await report(id2, r3);
 }
@@ -41413,7 +41456,7 @@ function restoreColl(t4, open) {
   update(collTabs, (prev) => ({ ...prev, [t4.id]: tab2 }));
   update(tabOrder, (prev) => [...prev, t4.id]);
   if (!open) return Promise.resolve();
-  if (t4.type === "query") return Promise.all([runQuery(t4.id, false), loadLibrary(t4.id)]);
+  if (t4.type === "query") return Promise.all([runQuery(t4.id, false), loadLibrary(t4.id), void sampleTabFields(t4.id)]);
   if (t4.type === "document") return loadFocus(t4.id);
   const { pipeline } = pipelineOf(tab2.agg.stages);
   const rerun = t4.ran && pipeline !== void 0 && !hasWriteStage(pipeline);
@@ -42323,7 +42366,7 @@ function unwrap(box, stored) {
   if (v3 === version) return value;
   return box.options?.migrate ? box.options.migrate(value, v3) : void 0;
 }
-async function readStored(box, workspace) {
+async function readStored(box, workspace, legacy) {
   try {
     const stored = await storage.get(storageKey(box, workspace));
     if (box.options?.persist === "storage") {
@@ -42332,13 +42375,21 @@ async function readStored(box, workspace) {
     }
     let value = stored === null ? void 0 : unwrap(box, stored);
     if (stored === null) {
+      const old = (await legacy())[box.options?.persist === "workspace" ? "workspace" : "plugin"][box.key];
+      if (old && typeof old.version === "number") value = unwrap(box, { v: old.version, value: old.value });
+    }
+    if (stored === null && value === void 0) {
       try {
         const raw = localStorage.getItem(LOCAL_PREFIX + box.key);
         if (raw !== null) value = unwrap(box, JSON.parse(raw));
       } catch {
       }
     }
-    if (value !== void 0) load(box, value);
+    if (value !== void 0) {
+      load(box, value);
+      if (stored === null) void storage.set(storageKey(box, workspace), { v: box.options?.version ?? 0, value: toJson(value) ?? null }).catch(() => {
+      });
+    }
   } catch {
   }
 }
@@ -42352,8 +42403,10 @@ async function focusedWorkspace() {
 }
 async function loadPersisted() {
   const boxes = keyedAtoms().filter((b2) => b2.options?.persist && b2.options.persist !== "memory");
-  const workspace = boxes.some((b2) => b2.options?.persist === "workspace") ? await focusedWorkspace() : "none";
-  await Promise.all(boxes.map((b2) => readStored(b2, workspace)));
+  const workspace = await focusedWorkspace();
+  let legacy;
+  const askLegacy = () => legacy ??= plugin.request("panel.legacyState", { workspace }).catch(() => ({ plugin: {}, workspace: {} }));
+  await Promise.all(boxes.map((b2) => readStored(b2, workspace, askLegacy)));
   onPersist((box) => {
     const scope = box.options?.persist;
     if (!scope || scope === "memory") return;
@@ -42363,10 +42416,12 @@ async function loadPersisted() {
     void storage.set(storageKey(box, workspace), stored).catch(() => {
     });
   });
+  const none4 = () => Promise.resolve({ plugin: {}, workspace: {} });
   storage.onDidChange(({ key: key2 }) => {
-    const box = boxes.find((b2) => storageKey(b2, workspace) === key2);
-    if (box) void readStored(box, workspace);
+    const box = boxes.find((b2) => b2.options?.persist === "storage" && b2.key === key2);
+    if (box) void readStored(box, workspace, none4);
   });
+  return workspace;
 }
 function Root() {
   const component = mountedComponent() ?? Panel;
@@ -42379,7 +42434,12 @@ async function start() {
   const root = document.getElementById("root");
   if (inStudioTab) void globalThis.orca.document?.get().catch(() => {
   });
-  await loadPersisted();
+  const workspace = await loadPersisted();
+  if (!inStudioTab) {
+    globalThis.orca.on("workspace.changed", ({ context }) => {
+      if ((context?.workspaceId ?? "none") !== workspace) setTimeout(() => location.reload(), 400);
+    });
+  }
   const controller = new AbortController();
   const visible = atom(document.visibilityState !== "hidden");
   document.addEventListener("visibilitychange", () => set(visible, document.visibilityState !== "hidden"));

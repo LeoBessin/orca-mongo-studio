@@ -32107,10 +32107,10 @@ var require_dist_cjs10 = __commonJS({
     var { setCredentialFeature: setCredentialFeature2 } = (init_client3(), __toCommonJS(client_exports2));
     var { CredentialsProviderError: CredentialsProviderError2, parseKnownFiles: parseKnownFiles2, getProfileName: getProfileName2 } = (init_config2(), __toCommonJS(config_exports));
     var { HttpRequest: HttpRequest2 } = (init_protocols(), __toCommonJS(protocols_exports));
-    var { createHash: createHash7, createPrivateKey, createPublicKey, sign } = __require("node:crypto");
+    var { createHash: createHash8, createPrivateKey, createPublicKey, sign } = __require("node:crypto");
     var { promises } = __require("node:fs");
     var { homedir: homedir3 } = __require("node:os");
-    var { dirname: dirname2, join: join10 } = __require("node:path");
+    var { dirname: dirname2, join: join11 } = __require("node:path");
     var LoginCredentialsFetcher = class _LoginCredentialsFetcher {
       profileData;
       init;
@@ -32276,10 +32276,10 @@ var require_dist_cjs10 = __commonJS({
         await promises.writeFile(tokenFilePath, JSON.stringify(token, null, 2), "utf8");
       }
       getTokenFilePath() {
-        const directory = process.env.AWS_LOGIN_CACHE_DIRECTORY ?? join10(homedir3(), ".aws", "login", "cache");
+        const directory = process.env.AWS_LOGIN_CACHE_DIRECTORY ?? join11(homedir3(), ".aws", "login", "cache");
         const loginSessionBytes = Buffer.from(this.loginSession, "utf8");
-        const loginSessionSha256 = createHash7("sha256").update(loginSessionBytes).digest("hex");
-        return join10(directory, `${loginSessionSha256}.json`);
+        const loginSessionSha256 = createHash8("sha256").update(loginSessionBytes).digest("hex");
+        return join11(directory, `${loginSessionSha256}.json`);
       }
       derToRawSignature(derSignature) {
         let offset = 2;
@@ -61606,7 +61606,7 @@ var require_keyParser = __commonJS({
     var {
       createDecipheriv,
       createECDH,
-      createHash: createHash7,
+      createHash: createHash8,
       createHmac: createHmac3,
       createSign,
       createVerify,
@@ -62294,11 +62294,11 @@ ${formatted}-----END ${type} KEY-----`;
                 );
               }
               const ivSlice = bufferSlice(cipherIV, 0, 8);
-              let cipherKey = createHash7("md5").update(passphrase).update(ivSlice).digest();
+              let cipherKey = createHash8("md5").update(passphrase).update(ivSlice).digest();
               while (cipherKey.length < encInfo.keyLen) {
                 cipherKey = combineBuffers(
                   cipherKey,
-                  createHash7("md5").update(cipherKey).update(passphrase).update(ivSlice).digest()
+                  createHash8("md5").update(cipherKey).update(passphrase).update(ivSlice).digest()
                 );
               }
               if (cipherKey.length > encInfo.keyLen)
@@ -62463,8 +62463,8 @@ ${formatted}-----END ${type} KEY-----`;
         if (encrypted) {
           const encInfo = CIPHER_INFO[cipherName];
           let cipherKey = combineBuffers(
-            createHash7("sha1").update(PPK_PP1).update(passphrase).digest(),
-            createHash7("sha1").update(PPK_PP2).update(passphrase).digest()
+            createHash8("sha1").update(PPK_PP1).update(passphrase).digest(),
+            createHash8("sha1").update(PPK_PP2).update(passphrase).digest()
           );
           if (cipherKey.length > encInfo.keyLen)
             cipherKey = bufferSlice(cipherKey, 0, encInfo.keyLen);
@@ -62504,7 +62504,7 @@ ${formatted}-----END ${type} KEY-----`;
           passphrase = EMPTY_PASSPHRASE;
         const calcMAC = createHmac3(
           "sha1",
-          createHash7("sha1").update("putty-private-key-file-mac-key").update(passphrase).digest()
+          createHash8("sha1").update("putty-private-key-file-mac-key").update(passphrase).digest()
         ).update(macData).digest("hex");
         if (calcMAC !== mac) {
           if (encrypted) {
@@ -62847,7 +62847,7 @@ var require_agent = __commonJS({
     var { Socket } = __require("net");
     var { Duplex } = __require("stream");
     var { resolve } = __require("path");
-    var { readFile: readFile5 } = __require("fs");
+    var { readFile: readFile6 } = __require("fs");
     var { execFile, spawn: spawn2 } = __require("child_process");
     var { isParsedKey, parseKey } = require_keyParser();
     var {
@@ -63065,7 +63065,7 @@ var require_agent = __commonJS({
           cb = once(cb);
           let socketPath = this.socketPath;
           let triedCygpath = false;
-          readFile5(socketPath, function readCygsocket(err, data) {
+          readFile6(socketPath, function readCygsocket(err, data) {
             if (err) {
               if (triedCygpath)
                 return cb(new Error("Invalid cygwin unix socket path"));
@@ -63074,7 +63074,7 @@ var require_agent = __commonJS({
                   return cb(new Error("Invalid cygwin unix socket path"));
                 triedCygpath = true;
                 socketPath = stdout.toString().replace(/[\r\n]/g, "");
-                readFile5(socketPath, readCygsocket);
+                readFile6(socketPath, readCygsocket);
               });
               return;
             }
@@ -64826,7 +64826,7 @@ var require_kex = __commonJS({
       createDiffieHellman,
       createDiffieHellmanGroup,
       createECDH,
-      createHash: createHash7,
+      createHash: createHash8,
       createPublicKey,
       diffieHellman,
       generateKeyPairSync,
@@ -65252,7 +65252,7 @@ var require_kex = __commonJS({
               DISCONNECT_REASON.KEY_EXCHANGE_FAILED
             );
           }
-          const hash = createHash7(this.hashName);
+          const hash = createHash8(this.hashName);
           hashString(hash, isServer ? this._remoteIdentRaw : this._identRaw);
           hashString(hash, isServer ? this._identRaw : this._remoteIdentRaw);
           hashString(hash, isServer ? this._remoteKexinit : this._kexinit);
@@ -66260,9 +66260,9 @@ var require_kex = __commonJS({
     function generateKEXVal(len, hashName, secret, exchangeHash, sessionID, char) {
       let ret;
       if (len) {
-        let digest = createHash7(hashName).update(secret).update(exchangeHash).update(char).update(sessionID).digest();
+        let digest = createHash8(hashName).update(secret).update(exchangeHash).update(char).update(sessionID).digest();
         while (digest.length < len) {
-          const chunk = createHash7(hashName).update(secret).update(exchangeHash).update(digest).digest();
+          const chunk = createHash8(hashName).update(secret).update(exchangeHash).update(digest).digest();
           const extended = Buffer.allocUnsafe(digest.length + chunk.length);
           extended.set(digest, 0);
           extended.set(chunk, digest.length);
@@ -71697,7 +71697,7 @@ var require_client = __commonJS({
   "node_modules/ssh2/lib/client.js"(exports, module) {
     "use strict";
     var {
-      createHash: createHash7,
+      createHash: createHash8,
       getHashes,
       randomFillSync
     } = __require("crypto");
@@ -71919,7 +71919,7 @@ var require_client = __commonJS({
           }
           hostVerifier = (key, verify) => {
             if (hashAlgo)
-              key = createHash7(hashAlgo).update(key).digest("hex");
+              key = createHash8(hashAlgo).update(key).digest("hex");
             const ret = hashCb(key, verify);
             if (ret !== void 0)
               verify(ret);
@@ -75220,7 +75220,7 @@ var require_lib4 = __commonJS({
 });
 
 // src/worker.ts
-import { randomUUID as randomUUID4 } from "node:crypto";
+import { randomUUID as randomUUID5 } from "node:crypto";
 
 // src/shared/model.ts
 var SECRET_KEYS = [
@@ -82763,6 +82763,11 @@ async function copyParts(source, target, from, parts, db, options, job, result) 
   if (failed) throw firstError;
   return result;
 }
+async function sampleCollectionFields(client, ns, size = 100) {
+  const [info] = await client.db(ns.db).listCollections({ name: ns.collection }, { nameOnly: false, authorizedCollections: true }).toArray();
+  if (!info || info.type !== void 0 && info.type !== "collection") return [];
+  return sampleFields(client, ns, void 0, size);
+}
 async function sampleFields(client, ns, filter, size = 200) {
   const pipeline = [];
   if (filter && Object.keys(filter).length) pipeline.push({ $match: toBson(filter) });
@@ -83152,6 +83157,11 @@ async function ensureStudioFile(workspacePath) {
   await write(".gitignore", "# Written by Mongo Studio: nothing in this folder is committed.\n*\n");
   await write(STUDIO_FILE, '{ "mongoStudio": "Opens Mongo Studio in an editor tab. Safe to delete." }\n');
 }
+function focusedRow(workspaces, context) {
+  const id = context.workspaceId;
+  const byName = workspaces.filter((w) => w.name === context.displayName && (w.branch ?? "") === context.branch);
+  return workspaces.find((w) => w.id === id) ?? workspaces.find((w) => w.path === id || Boolean(id?.endsWith(`::${w.path}`))) ?? (byName.length === 1 ? byName[0] : void 0);
+}
 async function openStudioTab(orca) {
   if (!orca.host.has("editor.open") || !orca.host.has("workspace.list")) {
     throw coded("unavailable", "This version of Orca cannot open Mongo Studio in a tab. Update Orca to use it.");
@@ -83159,7 +83169,7 @@ async function openStudioTab(orca) {
   const context = await orca.host.call("workspace.readContext");
   if (!context?.workspaceId) throw coded("unavailable", "Open a workspace in Orca first: Mongo Studio opens as one of its tabs.");
   const { workspaces } = await orca.host.call("workspace.list");
-  const workspace = workspaces.find((w) => w.id === context.workspaceId);
+  const workspace = focusedRow(workspaces, context);
   if (!workspace) throw coded("unavailable", "Orca did not list the focused workspace. Focus it again and retry.");
   if (workspace.hostId && workspace.hostId !== "local") {
     throw coded("unavailable", `"${workspace.name}" is on another machine. Focus a workspace on this machine to open Mongo Studio in a tab.`);
@@ -83167,6 +83177,55 @@ async function openStudioTab(orca) {
   await ensureStudioFile(workspace.path);
   await orca.host.call("editor.open", { workspaceId: workspace.id, path: `${STUDIO_DIR}/${STUDIO_FILE}` });
   return null;
+}
+
+// src/worker/panel-state.ts
+import { createHash as createHash7, randomUUID as randomUUID4 } from "node:crypto";
+import { readdir as readdir2, readFile as readFile5 } from "node:fs/promises";
+import { join as join10 } from "node:path";
+var NONE = { plugin: {}, workspace: {} };
+var PROBE = "html-panel.probe";
+function isStored(v) {
+  return typeof v === "object" && v !== null && typeof v.version === "number" && "value" in v;
+}
+function legacyAtoms(all, workspace) {
+  if (typeof all !== "object" || all === null) return NONE;
+  const prefix = `workspace/${createHash7("sha256").update(workspace).digest("hex").slice(0, 16)}/`;
+  const out = { plugin: {}, workspace: {} };
+  for (const [key, value] of Object.entries(all)) {
+    if (!isStored(value)) continue;
+    if (key.startsWith("plugin/")) out.plugin[key.slice("plugin/".length)] = value;
+    else if (workspace && key.startsWith(prefix)) out.workspace[key.slice(prefix.length)] = value;
+  }
+  return out;
+}
+async function ownDataFolder(orca, dataRoot) {
+  const root6 = join10(dataRoot, "plugins-data");
+  const nonce = randomUUID4();
+  await orca.storage.set(PROBE, nonce);
+  try {
+    for (const name of await readdir2(root6)) {
+      const text = await readFile5(join10(root6, name, "storage.json"), "utf8").catch(() => "");
+      if (text.includes(nonce)) return join10(root6, name);
+    }
+    return null;
+  } finally {
+    await orca.storage.delete(PROBE);
+  }
+}
+var folders = /* @__PURE__ */ new Map();
+async function readLegacyPanelState(orca, workspace, dataRoot = process.env.ORCA_USER_DATA_PATH) {
+  if (!dataRoot) return NONE;
+  try {
+    let found = folders.get(dataRoot);
+    if (!found) folders.set(dataRoot, found = ownDataFolder(orca, dataRoot));
+    const dir = await found;
+    if (!dir) return NONE;
+    const text = await readFile5(join10(dir, "panel-state.json"), "utf8").catch(() => null);
+    return text === null ? NONE : legacyAtoms(JSON.parse(text), workspace);
+  } catch {
+    return NONE;
+  }
 }
 
 // src/worker.ts
@@ -83259,7 +83318,7 @@ function activate(orca) {
     const next = cloneDef(def);
     const now = Date.now();
     if (!existing) {
-      next.id = def.id || randomUUID4();
+      next.id = def.id || randomUUID5();
       next.createdAt = now;
     }
     next.updatedAt = now;
@@ -83277,7 +83336,7 @@ function activate(orca) {
   orca.panels.handle("connections.clone", async ({ id }) => {
     const source = await requireDef(id);
     const copy = cloneDef(source);
-    copy.id = randomUUID4();
+    copy.id = randomUUID5();
     copy.name = `${source.name} (copy)`;
     copy.createdAt = copy.updatedAt = Date.now();
     await store.put(copy);
@@ -83305,7 +83364,7 @@ function activate(orca) {
   });
   orca.panels.handle("connections.import", async ({ text }) => {
     const now = Date.now();
-    const result = importConnections(text, () => randomUUID4(), now, (id) => emptyConnection(id, now));
+    const result = importConnections(text, () => randomUUID5(), now, (id) => emptyConnection(id, now));
     const report = { imported: [], errors: result.errors };
     const saved = await store.list();
     const groups = existingGroups(saved);
@@ -83364,7 +83423,7 @@ function activate(orca) {
   };
   orca.panels.handle("query.run", async ({ ns, spec, pageSize, text }) => {
     await requireDef(ns.connectionId);
-    const page = await sessions.page(randomUUID4(), ns, spec, 0, pageSize);
+    const page = await sessions.page(randomUUID5(), ns, spec, 0, pageSize);
     if (text) await library.record(ns, text, Date.now()).catch((error) => orca.log(`Could not record query history: ${String(error)}`));
     return page;
   });
@@ -83446,7 +83505,7 @@ function activate(orca) {
   orca.panels.handle("agg.run", async ({ ns, pipeline, options, pageSize }) => {
     await requireDef(ns.connectionId);
     await pipelineWritable(ns, pipeline);
-    return sessions.pageAggregate(randomUUID4(), ns, pipeline, options ?? {}, 0, pageSize, true);
+    return sessions.pageAggregate(randomUUID5(), ns, pipeline, options ?? {}, 0, pageSize, true);
   });
   orca.panels.handle("agg.page", async ({ queryId, ns, pipeline, options, offset, pageSize }) => {
     await requireDef(ns.connectionId);
@@ -83589,7 +83648,7 @@ function activate(orca) {
   orca.panels.handle("import.start", async ({ source, options, ns }) => ({ jobId: await startImport(source, options, ns) }));
   orca.panels.handle("export.start", async ({ source, options, destination }) => ({ jobId: await startExport(source, options, destination) }));
   orca.panels.handle("export.fields", async ({ ns, filter }) => ({ fields: await sampleFields(await nsOf(ns), ns, filter) }));
-  orca.panels.handle("query.fields", async ({ ns }) => ({ fields: await sampleFields(await nsOf(ns), ns, void 0, 100) }));
+  orca.panels.handle("query.fields", async ({ ns }) => ({ fields: await sampleCollectionFields(await nsOf(ns), ns, 100) }));
   orca.panels.handle("data.count", async ({ ns }) => {
     const client = await nsOf(ns);
     const db = client.db(ns.db);
@@ -83713,6 +83772,7 @@ function activate(orca) {
     return shells.complete(connectionId, db, collection);
   });
   orca.panels.handle("studio.openTab", () => openStudioTab(orca));
+  orca.panels.handle("panel.legacyState", ({ workspace }) => readLegacyPanelState(orca, workspace));
   const navigate = (view) => {
     orca.panels.post("ui.navigate", { view });
     return "Shown in the Mongo Studio panel. If you do not see it, open Mongo Studio from the right sidebar.";

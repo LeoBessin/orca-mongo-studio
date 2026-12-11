@@ -18,7 +18,7 @@ import { queryStatement } from '../shared/query-statement'
 import { parseShellDocument } from '../shared/shell-parse'
 import { adminTabs, type AdminTab } from './admin-state'
 import { loadSavedPipelines, newAgg, refreshPreview, runPipeline } from './aggregate-state'
-import { collTabs, loadFocus, loadLibrary, newFocus, newTab, runQuery, tabOrder, type CollTab, type DocView, type QueryMode, type ResultView } from './collection-state'
+import { collTabs, loadFocus, loadLibrary, newFocus, newTab, runQuery, sampleTabFields, tabOrder, type CollTab, type DocView, type QueryMode, type ResultView } from './collection-state'
 import { openDatabase } from './database-state'
 import { openGridfs } from './gridfs-state'
 import { openManage } from './manage-state'
@@ -209,7 +209,8 @@ function restoreColl(t: SavedTab & { type: 'query' | 'pipeline' | 'document' }, 
   update(collTabs, (prev) => ({ ...prev, [t.id]: tab }))
   update(tabOrder, (prev) => [...prev, t.id])
   if (!open) return Promise.resolve()
-  if (t.type === 'query') return Promise.all([runQuery(t.id, false), loadLibrary(t.id)])
+  // The sample's fields aren't kept in the layout: take them again, in the background.
+  if (t.type === 'query') return Promise.all([runQuery(t.id, false), loadLibrary(t.id), void sampleTabFields(t.id)])
   if (t.type === 'document') return loadFocus(t.id)
   const { pipeline } = pipelineOf(tab.agg!.stages)
   // A pipeline with $out or $merge never runs again by itself.
