@@ -69,6 +69,7 @@ import { guardAt } from './guard'
 import { arrayText, chunkForHighlight, chunkLabel, shortenLongStrings } from '../shared/code-chunks'
 import { LongValues } from './long-values-view'
 import { GAP } from './layout'
+import { Segmented } from './segmented'
 
 // Errors from acting on results show under the results, where the action was pressed.
 const guard = guardAt('results')
@@ -489,14 +490,10 @@ export function Results({ t }: { t: CollTab }): OrcaNode {
   const cols = t.resultView === 'table' ? tableColumns(t) : undefined
   return (
     <Box gap={GAP.section}>
-      <Row gap="xs" align="center" justify="between" wrap>
-        <Toolbar label="Show results as" gap="xs">
-          {VIEWS.map((v) => (
-            <Button key={v.value} size="sm" variant={t.resultView === v.value ? 'solid' : 'ghost'} tone={t.resultView === v.value ? 'accent' : 'neutral'} onPress={() => setResultView(t.id, v.value)}>
-              {v.label}
-            </Button>
-          ))}
-        </Toolbar>
+      <Row gap="sm" align="center">
+        <Box grow>
+          <Segmented label="Show results as" value={t.resultView} options={VIEWS} onChange={(v) => setResultView(t.id, v)} />
+        </Box>
         <Text size="xs" muted>{`${p.ms.toLocaleString('en-US')} ms`}</Text>
       </Row>
       <Pager t={t} />

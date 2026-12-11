@@ -36376,6 +36376,12 @@ function LongValues({ count: count2, full, onChange }) {
   ] });
 }
 
+// src/panel/segmented.tsx
+function Segmented({ label, value, options: options4, onChange }) {
+  const columns = Math.min(6, Math.max(1, options4.length));
+  return /* @__PURE__ */ jsx2(Toolbar2, { label, gap: "none", children: /* @__PURE__ */ jsx2(Box2, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o3) => /* @__PURE__ */ jsx2(Button2, { size: "sm", variant: o3.value === value ? "solid" : "ghost", onPress: () => o3.value !== value && onChange(o3.value), children: o3.label }, o3.value)) }) });
+}
+
 // src/panel/results-view.tsx
 var guard2 = guardAt("results");
 var MAX_COLUMNS = 32;
@@ -36697,8 +36703,8 @@ function Results2({ t: t4 }) {
   const p3 = t4.page;
   const cols = t4.resultView === "table" ? tableColumns(t4) : void 0;
   return /* @__PURE__ */ jsxs(Box2, { gap: GAP.section, children: [
-    /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-      /* @__PURE__ */ jsx2(Toolbar2, { label: "Show results as", gap: "xs", children: VIEWS.map((v3) => /* @__PURE__ */ jsx2(Button2, { size: "sm", variant: t4.resultView === v3.value ? "solid" : "ghost", tone: t4.resultView === v3.value ? "accent" : "neutral", onPress: () => setResultView(t4.id, v3.value), children: v3.label }, v3.value)) }),
+    /* @__PURE__ */ jsxs(Row2, { gap: "sm", align: "center", children: [
+      /* @__PURE__ */ jsx2(Box2, { grow: true, children: /* @__PURE__ */ jsx2(Segmented, { label: "Show results as", value: t4.resultView, options: VIEWS, onChange: (v3) => setResultView(t4.id, v3) }) }),
       /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: `${p3.ms.toLocaleString("en-US")} ms` })
     ] }),
     /* @__PURE__ */ jsx2(Pager, { t: t4 }),
@@ -38260,12 +38266,6 @@ function DocumentView({ t: t4 }) {
       ] }) : null
     ] })
   ] });
-}
-
-// src/panel/segmented.tsx
-function Segmented({ label, value, options: options4, onChange }) {
-  const columns = Math.min(6, Math.max(1, options4.length));
-  return /* @__PURE__ */ jsx2(Toolbar2, { label, gap: "none", children: /* @__PURE__ */ jsx2(Box2, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o3) => /* @__PURE__ */ jsx2(Button2, { size: "sm", variant: o3.value === value ? "solid" : "ghost", onPress: () => o3.value !== value && onChange(o3.value), children: o3.label }, o3.value)) }) });
 }
 
 // src/panel/editors-view.tsx
