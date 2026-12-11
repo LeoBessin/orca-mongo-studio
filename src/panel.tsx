@@ -1,7 +1,7 @@
 // Mongo Studio's right-sidebar panel. Connections, the connection editor, import/export and each
 // open collection are tabs, and so is each administration view (collection, database, users,
-// server, schema). Everything is drawn with Orca's
-// own components, so every Orca theme applies.
+// server, schema). Written for Orca's components panel; the HTML runtime in src/html/ draws it
+// until Orca's components offer what it needs, from Orca's theme, so every Orca theme applies.
 import { Box, plugin, read, set, Tab, Tabs, type IconName, type OrcaNode, type PanelContext } from 'orca'
 import { collTabs, resetQueryModeRun, tabOrder } from './panel/collection-state'
 import { adminTabs } from './panel/admin-state'

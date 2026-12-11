@@ -73,5 +73,6 @@ screenshots 1280×800, WebP); how they are made is in `CONTRIBUTING.md` (Directo
 
 ## Panel checks without Orca's window
 
-`npm run check` renders the panel headlessly with the scenarios in `src/panel.check.ts`
-(`dist/panel.check.ts` points at it) and validates the manifest.
+`npm run check` builds and validates the manifest. The panel is an HTML panel for now (`src/html/`),
+which `orca plugin check` doesn't render, so the views are covered by `npm test` (the panel tests
+run them as a components panel) and by looking at them in Orca.

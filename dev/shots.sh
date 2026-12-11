@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Screenshots of every panel view, in light and dark, into .orca/shots/p1, p2, p4, p5, p6 and p7.
 #
+# For a components panel only: while the panel is an HTML panel (src/html/), Orca refuses --act and
+# has no --scenario for it, so this script doesn't work until the panel goes back to components.
+#
 # `orca plugin shot --act/--scenario/--theme` only works while Orca's window is hidden or
 # minimized. Hide it (or switch to a session whose compositor can minimize it), run this, and keep
 # the window hidden until it ends (about two minutes). Needs the dev replica set seeded and a saved

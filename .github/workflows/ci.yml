@@ -66,7 +66,7 @@ jobs:
             exit 1
           fi
 
-      # Renders the panel's check scenarios and the shell editor, and validates the manifest.
+      # Renders the shell editor and validates the manifest.
       - run: npm run check
 
       # `npm test` points the manifest's main at src/worker.ts for the run; a crash could leave it.

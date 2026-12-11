@@ -2,8 +2,8 @@
 
 A full MongoDB client inside [Orca](https://orca.dev). Browse your databases, query and edit
 documents, build aggregation pipelines stage by stage, run mongo shell scripts and administer
-servers, all from Orca's sidebar. It is built from Orca's own components, so it looks at home
-in every Orca theme, light or dark.
+servers, all from Orca's sidebar or full size in a tab. It is drawn from Orca's theme, so it looks
+at home in every Orca theme, light or dark.
 
 ![Mongo Studio](media/cover.webp)
 

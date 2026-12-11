@@ -1,67 +1,97 @@
 /** @jsxImportSource preact */
-// Mongo Studio's panel as an HTML panel (`"ui": "html"`): the same views as the components panel
-// (src/panel.tsx), drawn in the page by this runtime instead of by Orca, so the panel can have what
-// Orca's components don't offer yet: code fields with highlighting and suggestions, folding JSON
-// and a table header that scrolls with its cells. Bundled to dist/panel-html.js by dev/build.mjs.
+// Mongo Studio's panel, an HTML panel (`"ui": "html"`) until Orca's components catch up: the views
+// in src/panel/ are written for a components panel, and this runtime draws them in the page instead
+// of Orca, so the panel can have what Orca's components don't offer yet: code fields with
+// highlighting and suggestions (stablyai/orca#47702), folding JSON and a table header that scrolls
+// with its cells (stablyai/orca#45304). The sidebar loads dist/panel.html, the full-size "studio"
+// editor tab dist/studio.html; both run dist/panel-html.js, bundled by dev/build.mjs.
 import { render, type ComponentChildren } from 'preact'
 import type { PanelContext } from 'orca'
 import * as panel from '../panel'
 import { STUDIO_TAB } from '../panel/state'
 import { ErrorBoundary } from './components'
-import { mountedComponent, scheme, storage } from './orca'
+import { host, mountedComponent, scheme, storage } from './orca'
 import { atom, changed, keyedAtoms, load, onPersist, set, setRenderer, toJson, type Box } from './store'
 import { PANEL_CSS } from './style'
 
+/** Where `plugin` and `workspace` atoms were kept before they moved to the plugin's storage. */
 const LOCAL_PREFIX = 'mongo-studio.html-panel:'
 /** dist/studio.html, the "studio" editor tab, says so in a meta tag; dist/panel.html is the sidebar. */
 const inStudioTab = document.querySelector('meta[name="mongo-studio-surface"]')?.getAttribute('content') === 'studio'
 
 type Stored = { v: number; value: unknown }
 
-function readLocal(box: Box): void {
+/**
+ * Where a keyed atom is kept. Orca keeps a components panel's `plugin` and `workspace` atoms
+ * itself; here they go in the plugin's own storage (`storage:own`), which outlives the page and
+ * Orca restarts, under their own prefix: `workspace` ones per focused workspace. `storage` atoms
+ * use their key as they are, shared with the worker, as in a components panel.
+ */
+function storageKey(box: Box, workspace: string): string {
+  const scope = box.options?.persist
+  if (scope === 'storage') return box.key!
+  return scope === 'workspace' ? `html-panel.workspace:${workspace}:${box.key}` : `html-panel.plugin:${box.key}`
+}
+
+/** A stored `{ v, value }`, migrated when its version is older; undefined when unusable. */
+function unwrap(box: Box, stored: unknown): unknown {
+  if (!stored || typeof stored !== 'object' || !('v' in stored)) return undefined
+  const { v, value } = stored as Stored
+  const version = box.options?.version ?? 0
+  if (v === version) return value
+  return box.options?.migrate ? box.options.migrate(value as never, v) : undefined
+}
+
+async function readStored(box: Box, workspace: string): Promise<void> {
   try {
-    const raw = localStorage.getItem(LOCAL_PREFIX + box.key)
-    if (raw === null) return
-    const stored = JSON.parse(raw) as Stored
-    const version = box.options?.version ?? 0
-    if (stored.v === version) load(box, stored.value)
-    else if (box.options?.migrate) load(box, box.options.migrate(stored.value as never, stored.v))
+    const stored = await storage.get(storageKey(box, workspace))
+    if (box.options?.persist === 'storage') {
+      if (stored !== null) load(box, stored)
+      return
+    }
+    let value = stored === null ? undefined : unwrap(box, stored)
+    // Brought over once from the page's own storage, where the preview panel kept it.
+    if (stored === null) {
+      try {
+        const raw = localStorage.getItem(LOCAL_PREFIX + box.key)
+        if (raw !== null) value = unwrap(box, JSON.parse(raw))
+      } catch {
+        // Nothing to bring over.
+      }
+    }
+    if (value !== undefined) load(box, value)
   } catch {
-    // Unreadable or blocked storage: the atom keeps its initial value.
+    // The store is unreachable: the atom keeps its initial value.
   }
 }
 
-async function readStorage(box: Box): Promise<void> {
+/** The focused workspace, which `workspace` atoms are kept for. */
+async function focusedWorkspace(): Promise<string> {
   try {
-    const value = await storage.get(box.key!)
-    if (value !== null) load(box, value)
+    const context = (await host.call('workspace.readContext')) as { workspaceId?: string } | null
+    return context?.workspaceId ?? 'none'
   } catch {
-    // The worker's store is unreachable: the atom keeps its initial value.
+    return 'none'
   }
 }
 
 /** Persisted atoms load before the first render, as in a components panel. */
 async function loadPersisted(): Promise<void> {
   const boxes = keyedAtoms().filter((b) => b.options?.persist && b.options.persist !== 'memory')
-  await Promise.all(boxes.map((b) => (b.options!.persist === 'storage' ? readStorage(b) : (readLocal(b), Promise.resolve()))))
+  const workspace = boxes.some((b) => b.options?.persist === 'workspace') ? await focusedWorkspace() : 'none'
+  await Promise.all(boxes.map((b) => readStored(b, workspace)))
   onPersist((box) => {
     const scope = box.options?.persist
     if (!scope || scope === 'memory') return
     const value = toJson(box.value)
     if (value === undefined) return
-    if (scope === 'storage') void storage.set(box.key!, value).catch(() => {})
-    else {
-      try {
-        localStorage.setItem(LOCAL_PREFIX + box.key, JSON.stringify({ v: box.options?.version ?? 0, value }))
-      } catch {
-        // Not kept past this page.
-      }
-    }
+    const stored = scope === 'storage' ? value : { v: box.options?.version ?? 0, value }
+    void storage.set(storageKey(box, workspace), stored).catch(() => {})
   })
-  // `storage` atoms stay current when the worker or another panel changes their key.
+  // Atoms stay current when the worker, another panel or the editor tab changes their key.
   storage.onDidChange(({ key }) => {
-    const box = boxes.find((b) => b.key === key && b.options?.persist === 'storage')
-    if (box) void readStorage(box)
+    const box = boxes.find((b) => storageKey(b, workspace) === key)
+    if (box) void readStored(box, workspace)
   })
 }
 
@@ -83,7 +113,7 @@ async function start(): Promise<void> {
   const controller = new AbortController()
   const visible = atom(document.visibilityState !== 'hidden')
   document.addEventListener('visibilitychange', () => set(visible, document.visibilityState !== 'hidden'))
-  const ctx: PanelContext = { subscriptions: [], signal: controller.signal, visible: visible as never, panel: { id: inStudioTab ? STUDIO_TAB : 'mongo-studio-html' } }
+  const ctx: PanelContext = { subscriptions: [], signal: controller.signal, visible: visible as never, panel: { id: inStudioTab ? STUDIO_TAB : 'mongo-studio' } }
   const cleanup: unknown = panel.setup?.(ctx as never)
   // The theme lives in <html>'s class; a switch re-renders what reads `env.theme`.
   let lastScheme = scheme()

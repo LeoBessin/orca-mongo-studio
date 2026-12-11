@@ -54,7 +54,8 @@ dev/test-env/setup-enterprise.sh
 
 | Path | What |
 |---|---|
-| `src/panel.tsx`, `src/panel/` | The sidebar panel, built from Orca components |
+| `src/panel.tsx`, `src/panel/` | The sidebar panel's views, written for Orca's components panel |
+| `src/html/` | Draws those views in an HTML panel, with CodeMirror for code, until Orca's components offer what they need |
 | `src/worker.ts`, `src/worker/` | The worker: connections, secrets, the driver, SSH tunnels, jobs and the shell |
 | `src/editor/` | The Mongo Shell editor (CodeMirror), with its Output, Code and SQL tabs |
 | `src/shared/` | Code both sides use: connection model, URI parser, shell parser, Extended JSON, codegen, SQL translation |

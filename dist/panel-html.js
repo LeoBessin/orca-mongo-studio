@@ -28224,7 +28224,7 @@ function foldedLines(state) {
   return lines;
 }
 function CodeView(props) {
-  const host = A2(null);
+  const host2 = A2(null);
   const view2 = A2(null);
   const config = `${props.language ?? ""}|${props.lineNumbers ?? false}|${props.wrap ?? false}`;
   const lines = props.code.split("\n").length;
@@ -28245,9 +28245,9 @@ function CodeView(props) {
       ...props.lineNumbers && !props.wrap ? [lineNumbers()] : [],
       ...props.wrap ? [EditorView.lineWrapping] : []
     ];
-    const v3 = new EditorView({ parent: host.current, state: EditorState.create({ doc: props.code, extensions }) });
+    const v3 = new EditorView({ parent: host2.current, state: EditorState.create({ doc: props.code, extensions }) });
     view2.current = v3;
-    Object.assign(host.current, { msView: v3 });
+    Object.assign(host2.current, { msView: v3 });
     return () => {
       v3.destroy();
       view2.current = null;
@@ -28274,14 +28274,14 @@ function CodeView(props) {
         /* @__PURE__ */ u3("button", { type: "button", title: "Unfold everything", onClick: () => view2.current && unfoldAll(view2.current), children: "Unfold all" })
       ] }) : null
     ] }) : null,
-    /* @__PURE__ */ u3("div", { ref: host, class: "ms-cm", "data-max-height": props.maxHeight ?? "md" })
+    /* @__PURE__ */ u3("div", { ref: host2, class: "ms-cm", "data-max-height": props.maxHeight ?? "md" })
   ] });
 }
 var KIND_TYPE = { field: "property", operator: "keyword", function: "function", keyword: "keyword", value: "constant" };
 var LINE_HEIGHT = 20;
 function CodeInput(props) {
   const id2 = g2();
-  const host = A2(null);
+  const host2 = A2(null);
   const view2 = A2(null);
   const latest = A2(props);
   latest.current = props;
@@ -28348,11 +28348,11 @@ function CodeInput(props) {
       })
     ];
     const v3 = new EditorView({
-      parent: host.current,
+      parent: host2.current,
       state: EditorState.create({ doc: props.value ?? props.defaultValue ?? "", extensions })
     });
     view2.current = v3;
-    Object.assign(host.current, { msInput: { view: v3, props: () => latest.current } });
+    Object.assign(host2.current, { msInput: { view: v3, props: () => latest.current } });
     return () => {
       v3.destroy();
       view2.current = null;
@@ -28388,7 +28388,7 @@ function CodeInput(props) {
     /* @__PURE__ */ u3(
       "div",
       {
-        ref: host,
+        ref: host2,
         class: "ms-codeinput",
         "aria-invalid": props.invalid || void 0,
         style: { "--ms-min-h": `${rows * LINE_HEIGHT + 10}px`, "--ms-max-h": `${maxRows * LINE_HEIGHT + 10}px` }
@@ -28592,6 +28592,10 @@ function mountedComponent() {
   return mounted;
 }
 var frame = () => globalThis.orca;
+var host = {
+  call: (method, params, options4) => frame().host.call(method, params, options4),
+  has: (method) => frame().host.has(method)
+};
 function scheme() {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
@@ -31765,27 +31769,27 @@ function parseMs(value, key2, warnings) {
 function parseHost(raw, srv) {
   const text = decode(raw, "host");
   if (!text) throw new ConnectionStringError("A host is empty (check for a stray comma).");
-  let host = text;
+  let host2 = text;
   let portText;
   if (text.startsWith("[")) {
     const end = text.indexOf("]");
     if (end < 0) throw new ConnectionStringError(`The IPv6 host "${text}" is missing "]".`);
-    host = text.slice(1, end);
+    host2 = text.slice(1, end);
     const rest = text.slice(end + 1);
     if (rest.startsWith(":")) portText = rest.slice(1);
     else if (rest) throw new ConnectionStringError(`Unexpected "${rest}" after the IPv6 host.`);
   } else if (text.includes(":")) {
     const at = text.lastIndexOf(":");
-    host = text.slice(0, at);
+    host2 = text.slice(0, at);
     portText = text.slice(at + 1);
   }
-  if (portText === void 0) return { host };
+  if (portText === void 0) return { host: host2 };
   if (srv) throw new ConnectionStringError("A mongodb+srv host must not have a port.");
   const port = Number(portText);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new ConnectionStringError(`The port "${portText}" must be a number from 1 to 65535.`);
   }
-  return { host, port };
+  return { host: host2, port };
 }
 function parseProperties(value) {
   const out = {};
@@ -31943,8 +31947,8 @@ function parseConnectionString(uri, id2, now) {
   return { def, secrets, warnings };
 }
 function formatHost(h4) {
-  const host = h4.host.includes(":") ? `[${h4.host}]` : h4.host;
-  return h4.port !== void 0 ? `${host}:${h4.port}` : host;
+  const host2 = h4.host.includes(":") ? `[${h4.host}]` : h4.host;
+  return h4.port !== void 0 ? `${host2}:${h4.port}` : host2;
 }
 var enc = encodeURIComponent;
 function buildConnectionString(def, options4 = {}) {
@@ -41035,9 +41039,9 @@ function serverSection(def) {
       }
     ),
     t4 === "standalone" ? /* @__PURE__ */ jsxs(Row2, { gap: "sm", align: "start", children: [
-      /* @__PURE__ */ jsx2(Box2, { grow: true, children: textInput("Host", first.host, (host) => edit((d3) => d3.hosts = [{ ...first, host }]), { field: "hosts" }) }),
+      /* @__PURE__ */ jsx2(Box2, { grow: true, children: textInput("Host", first.host, (host2) => edit((d3) => d3.hosts = [{ ...first, host: host2 }]), { field: "hosts" }) }),
       /* @__PURE__ */ jsx2(Box2, { width: 110, children: numberInput("Port", first.port ?? null, (port) => edit((d3) => d3.hosts = port === null ? [{ host: first.host }] : [{ host: first.host, port }]), String(DEFAULT_PORT), "hosts") })
-    ] }) : t4 === "srv" ? textInput("Cluster host name", first.host, (host) => edit((d3) => d3.hosts = [{ host: host.replace(/^mongodb\+srv:\/\//, "") }]), { placeholder: "cluster0.abcde.mongodb.net", field: "hosts" }) : /* @__PURE__ */ jsx2(Field2, { label: "Hosts", description: "One host:port per line.", ...errorFor("hosts") ? { error: errorFor("hosts") } : {}, children: /* @__PURE__ */ jsx2(Textarea2, { label: "Hosts", labelHidden: true, rows: 3, defaultValue: hostsText(def.hosts), onChange: (v3) => edit((d3) => d3.hosts = parseHosts(v3)) }) }),
+    ] }) : t4 === "srv" ? textInput("Cluster host name", first.host, (host2) => edit((d3) => d3.hosts = [{ host: host2.replace(/^mongodb\+srv:\/\//, "") }]), { placeholder: "cluster0.abcde.mongodb.net", field: "hosts" }) : /* @__PURE__ */ jsx2(Field2, { label: "Hosts", description: "One host:port per line.", ...errorFor("hosts") ? { error: errorFor("hosts") } : {}, children: /* @__PURE__ */ jsx2(Textarea2, { label: "Hosts", labelHidden: true, rows: 3, defaultValue: hostsText(def.hosts), onChange: (v3) => edit((d3) => d3.hosts = parseHosts(v3)) }) }),
     t4 === "replicaSet" ? textInput("Replica set name", def.replicaSet, (v3) => edit((d3) => d3.replicaSet = v3), { placeholder: "rs0", field: "replicaSet" }) : null,
     t4 === "standalone" ? /* @__PURE__ */ jsx2(
       Checkbox2,
@@ -42307,44 +42311,61 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 // src/html/main.tsx
 var LOCAL_PREFIX = "mongo-studio.html-panel:";
 var inStudioTab = document.querySelector('meta[name="mongo-studio-surface"]')?.getAttribute("content") === "studio";
-function readLocal(box) {
+function storageKey(box, workspace) {
+  const scope = box.options?.persist;
+  if (scope === "storage") return box.key;
+  return scope === "workspace" ? `html-panel.workspace:${workspace}:${box.key}` : `html-panel.plugin:${box.key}`;
+}
+function unwrap(box, stored) {
+  if (!stored || typeof stored !== "object" || !("v" in stored)) return void 0;
+  const { v: v3, value } = stored;
+  const version = box.options?.version ?? 0;
+  if (v3 === version) return value;
+  return box.options?.migrate ? box.options.migrate(value, v3) : void 0;
+}
+async function readStored(box, workspace) {
   try {
-    const raw = localStorage.getItem(LOCAL_PREFIX + box.key);
-    if (raw === null) return;
-    const stored = JSON.parse(raw);
-    const version = box.options?.version ?? 0;
-    if (stored.v === version) load(box, stored.value);
-    else if (box.options?.migrate) load(box, box.options.migrate(stored.value, stored.v));
+    const stored = await storage.get(storageKey(box, workspace));
+    if (box.options?.persist === "storage") {
+      if (stored !== null) load(box, stored);
+      return;
+    }
+    let value = stored === null ? void 0 : unwrap(box, stored);
+    if (stored === null) {
+      try {
+        const raw = localStorage.getItem(LOCAL_PREFIX + box.key);
+        if (raw !== null) value = unwrap(box, JSON.parse(raw));
+      } catch {
+      }
+    }
+    if (value !== void 0) load(box, value);
   } catch {
   }
 }
-async function readStorage(box) {
+async function focusedWorkspace() {
   try {
-    const value = await storage.get(box.key);
-    if (value !== null) load(box, value);
+    const context = await host.call("workspace.readContext");
+    return context?.workspaceId ?? "none";
   } catch {
+    return "none";
   }
 }
 async function loadPersisted() {
   const boxes = keyedAtoms().filter((b2) => b2.options?.persist && b2.options.persist !== "memory");
-  await Promise.all(boxes.map((b2) => b2.options.persist === "storage" ? readStorage(b2) : (readLocal(b2), Promise.resolve())));
+  const workspace = boxes.some((b2) => b2.options?.persist === "workspace") ? await focusedWorkspace() : "none";
+  await Promise.all(boxes.map((b2) => readStored(b2, workspace)));
   onPersist((box) => {
     const scope = box.options?.persist;
     if (!scope || scope === "memory") return;
     const value = toJson(box.value);
     if (value === void 0) return;
-    if (scope === "storage") void storage.set(box.key, value).catch(() => {
+    const stored = scope === "storage" ? value : { v: box.options?.version ?? 0, value };
+    void storage.set(storageKey(box, workspace), stored).catch(() => {
     });
-    else {
-      try {
-        localStorage.setItem(LOCAL_PREFIX + box.key, JSON.stringify({ v: box.options?.version ?? 0, value }));
-      } catch {
-      }
-    }
   });
   storage.onDidChange(({ key: key2 }) => {
-    const box = boxes.find((b2) => b2.key === key2 && b2.options?.persist === "storage");
-    if (box) void readStorage(box);
+    const box = boxes.find((b2) => storageKey(b2, workspace) === key2);
+    if (box) void readStored(box, workspace);
   });
 }
 function Root() {
@@ -42362,7 +42383,7 @@ async function start() {
   const controller = new AbortController();
   const visible = atom(document.visibilityState !== "hidden");
   document.addEventListener("visibilitychange", () => set(visible, document.visibilityState !== "hidden"));
-  const ctx = { subscriptions: [], signal: controller.signal, visible, panel: { id: inStudioTab ? STUDIO_TAB : "mongo-studio-html" } };
+  const ctx = { subscriptions: [], signal: controller.signal, visible, panel: { id: inStudioTab ? STUDIO_TAB : "mongo-studio" } };
   const cleanup = setup?.(ctx);
   let lastScheme = scheme();
   globalThis.orca.on("theme", () => {

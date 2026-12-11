@@ -9,13 +9,13 @@
 //   `cpu-features` and `sshcrypto.node`) and the driver's optional peers it loads only when a
 //   connection asks for them. The driver reports each one as missing; Kerberos gets its own
 //   message (src/worker/client.ts).
-// - dist/panel.js, the panel's entry. Orca serves an installed plugin's frame at most 32 requests
-//   at a time and answers 503 past that, which fails a module graph as wide as the panel's (about
-//   60 files loaded at once), so the panel ships as one module. `orca` stays external.
-//   dist/panel.check.ts hands the panel's check scenarios (src/panel.check.ts) to the bundle.
-// - dist/panel-html.js and dist/panel.html, the same panel as an HTML panel: src/html/ re-implements
-//   the `orca` module (state, components) over Preact in the page, so the views in src/panel/ run
-//   unchanged, with CodeMirror for the code components. One module too, for the same 32 requests.
+// - dist/panel-html.js, with dist/panel.html (the sidebar panel's page) and dist/studio.html (the
+//   "studio" editor tab's). The panel's views (src/panel/) are written for an Orca components
+//   panel; until Orca's components offer what they need (CodeInput, folding, a Table header that
+//   scrolls), src/html/ re-implements the `orca` module over Preact and draws them in the page,
+//   with CodeMirror for the code components. Orca serves an installed plugin's frame at most 32
+//   requests at a time and answers 503 past that, which fails a module graph as wide as the
+//   panel's (about 60 files loaded at once), so it ships as one module.
 import { build, context } from 'esbuild'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -93,18 +93,7 @@ const worker = {
   }
 }
 
-const panel = {
-  ...common,
-  entryPoints: { panel: 'src/panel.tsx' },
-  platform: 'browser',
-  target: 'es2022',
-  jsx: 'automatic',
-  jsxImportSource: 'orca',
-  external: ['orca', 'orca/*'],
-  banner: { js: generated('src/panel.tsx') }
-}
-
-// In the HTML panel, `orca` is src/html/ and the shell editor's pre-bundled CodeMirror is the npm
+// In the panel, `orca` is src/html/ and the shell editor's pre-bundled CodeMirror is the npm
 // packages, so the panel and `editorTheme` share one copy of @codemirror/state.
 const htmlRuntime = {
   name: 'html-runtime',
@@ -146,12 +135,10 @@ const pageHtml = (surface) => `<!doctype html>
 
 rmSync(outdir, { recursive: true, force: true })
 mkdirSync(outdir, { recursive: true })
-// `orca plugin check` and `shot --scenario` read `<entry>.check.ts`: point it at the source's.
 writeFileSync(join(outdir, 'panel.html'), pageHtml('panel'))
 writeFileSync(join(outdir, 'studio.html'), pageHtml('studio'))
-writeFileSync(join(outdir, 'panel.check.ts'), generated('src/panel.check.ts') + "export { default } from '../src/panel.check.ts'\n")
 if (watch) {
-  for (const options of [worker, panel, htmlPanel]) await (await context(options)).watch()
+  for (const options of [worker, htmlPanel]) await (await context(options)).watch()
 } else {
-  await Promise.all([build(worker), build(panel), build(htmlPanel)])
+  await Promise.all([build(worker), build(htmlPanel)])
 }
