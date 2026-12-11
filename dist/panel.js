@@ -9262,8 +9262,8 @@ function AdminTabView({ id }) {
 // src/panel/aggregate-view.tsx
 import {
   Badge as Badge6,
-  Box as Box19,
-  Button as Button17,
+  Box as Box18,
+  Button as Button16,
   Callout as Callout16,
   Card as Card4,
   CodeView as CodeView12,
@@ -9279,7 +9279,7 @@ import {
   Table as Table13,
   Text as Text19,
   Textarea as Textarea7,
-  Toolbar as Toolbar14
+  Toolbar as Toolbar13
 } from "orca";
 
 // src/shared/code-chunks.ts
@@ -10211,8 +10211,8 @@ function StatementOfferView({ t }) {
 // src/panel/results-view.tsx
 import {
   Badge as Badge4,
-  Box as Box17,
-  Button as Button15,
+  Box as Box16,
+  Button as Button14,
   CodeView as CodeView10,
   EmptyState as EmptyState2,
   IconButton as IconButton12,
@@ -10222,7 +10222,7 @@ import {
   Switch as Switch3,
   Table as Table12,
   Text as Text17,
-  Toolbar as Toolbar12,
+  Toolbar as Toolbar11,
   Tree as Tree3
 } from "orca";
 
@@ -10238,16 +10238,8 @@ function LongValues({ count: count2, full, onChange }) {
   ] });
 }
 
-// src/panel/segmented.tsx
-import { Box as Box16, Button as Button14, Toolbar as Toolbar11 } from "orca";
-import { jsx as jsx20 } from "orca/jsx-runtime";
-function Segmented({ label, value, options: options4, onChange }) {
-  const columns = Math.min(6, Math.max(1, options4.length));
-  return /* @__PURE__ */ jsx20(Toolbar11, { label, gap: "none", children: /* @__PURE__ */ jsx20(Box16, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o) => /* @__PURE__ */ jsx20(Button14, { size: "sm", variant: o.value === value ? "solid" : "ghost", onPress: () => o.value !== value && onChange(o.value), children: o.label }, o.value)) }) });
-}
-
 // src/panel/results-view.tsx
-import { Fragment, jsx as jsx21, jsxs as jsxs17 } from "orca/jsx-runtime";
+import { Fragment, jsx as jsx20, jsxs as jsxs17 } from "orca/jsx-runtime";
 var guard2 = guardAt("results");
 var MAX_COLUMNS = 32;
 function countText2(t) {
@@ -10267,14 +10259,14 @@ function Pager({ t }) {
   const c = t.count;
   const total = c && c !== "counting" && c.count !== null ? c.count : void 0;
   return /* @__PURE__ */ jsxs17(Row16, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-    /* @__PURE__ */ jsxs17(Toolbar12, { label: "Pages", gap: "xs", children: [
-      /* @__PURE__ */ jsx21(IconButton12, { icon: "collapse", label: "First page", size: "sm", variant: "ghost", disabled: !p || p.offset === 0 || t.loading, onPress: guard2(t.id, () => goToPage(t.id, 0)) }),
-      /* @__PURE__ */ jsx21(IconButton12, { icon: "remove", label: "Previous page", size: "sm", variant: "ghost", disabled: !p || p.offset === 0 || t.loading, onPress: guard2(t.id, () => previousPage(t.id)) }),
-      /* @__PURE__ */ jsx21(IconButton12, { icon: "next", label: "Next page", size: "sm", variant: "ghost", disabled: !p?.hasMore || t.loading, onPress: guard2(t.id, () => nextPage(t.id)) }),
-      /* @__PURE__ */ jsx21(IconButton12, { icon: "refresh", label: "Count again", size: "sm", variant: "ghost", disabled: !(t.spec || t.agg?.ran) || c === "counting", onPress: guard2(t.id, () => recount(t.id)) })
+    /* @__PURE__ */ jsxs17(Toolbar11, { label: "Pages", gap: "xs", children: [
+      /* @__PURE__ */ jsx20(IconButton12, { icon: "collapse", label: "First page", size: "sm", variant: "ghost", disabled: !p || p.offset === 0 || t.loading, onPress: guard2(t.id, () => goToPage(t.id, 0)) }),
+      /* @__PURE__ */ jsx20(IconButton12, { icon: "remove", label: "Previous page", size: "sm", variant: "ghost", disabled: !p || p.offset === 0 || t.loading, onPress: guard2(t.id, () => previousPage(t.id)) }),
+      /* @__PURE__ */ jsx20(IconButton12, { icon: "next", label: "Next page", size: "sm", variant: "ghost", disabled: !p?.hasMore || t.loading, onPress: guard2(t.id, () => nextPage(t.id)) }),
+      /* @__PURE__ */ jsx20(IconButton12, { icon: "refresh", label: "Count again", size: "sm", variant: "ghost", disabled: !(t.spec || t.agg?.ran) || c === "counting", onPress: guard2(t.id, () => recount(t.id)) })
     ] }),
-    /* @__PURE__ */ jsx21(Text17, { size: "xs", muted: total === void 0, children: countText2(t) }),
-    /* @__PURE__ */ jsx21(Select9, { label: "Page size", labelHidden: true, value: String(t.pageSize), options: PAGE_SIZES.map((n2) => ({ value: String(n2), label: `${n2} per page` })), onChange: (v) => void guard2(t.id, () => setPageSize(t.id, Number(v)))() })
+    /* @__PURE__ */ jsx20(Text17, { size: "xs", muted: total === void 0, children: countText2(t) }),
+    /* @__PURE__ */ jsx20(Select9, { label: "Page size", labelHidden: true, value: String(t.pageSize), options: PAGE_SIZES.map((n2) => ({ value: String(n2), label: `${n2} per page` })), onChange: (v) => void guard2(t.id, () => setPageSize(t.id, Number(v)))() })
   ] });
 }
 function topKeys(docs2) {
@@ -10335,9 +10327,9 @@ function ResultTable({ t, cols }) {
   });
   const objectColumns = topKeys(docs2).filter((k) => k !== "" && k.length <= 1e3 && docs2.some((d) => d[k] !== void 0 && bsonType(d[k]) === "object"));
   const hint = selectedDocs(t).length ? void 0 : selectionHint(t);
-  return /* @__PURE__ */ jsxs17(Box17, { gap: GAP.group, children: [
-    /* @__PURE__ */ jsxs17(Box17, { gap: GAP.tight, children: [
-      /* @__PURE__ */ jsx21(
+  return /* @__PURE__ */ jsxs17(Box16, { gap: GAP.group, children: [
+    /* @__PURE__ */ jsxs17(Box16, { gap: GAP.tight, children: [
+      /* @__PURE__ */ jsx20(
         Table12,
         {
           label: "Documents",
@@ -10364,10 +10356,10 @@ function ResultTable({ t, cols }) {
           }
         }
       ),
-      total > shown.length ? /* @__PURE__ */ jsx21(Text17, { size: "xs", muted: true, children: `Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.` }) : null,
-      hint ? /* @__PURE__ */ jsx21(Text17, { muted: true, size: "xs", children: hint }) : null
+      total > shown.length ? /* @__PURE__ */ jsx20(Text17, { size: "xs", muted: true, children: `Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.` }) : null,
+      hint ? /* @__PURE__ */ jsx20(Text17, { muted: true, size: "xs", children: hint }) : null
     ] }),
-    objectColumns.length ? /* @__PURE__ */ jsx21(
+    objectColumns.length ? /* @__PURE__ */ jsx20(
       Select9,
       {
         label: "Show a sub-document as columns",
@@ -10410,7 +10402,7 @@ function ResultTree({ t }) {
     else item.hasChildren = true;
     return item;
   });
-  return /* @__PURE__ */ jsx21(
+  return /* @__PURE__ */ jsx20(
     Tree3,
     {
       label: "Documents",
@@ -10435,20 +10427,20 @@ function ResultJson({ t }) {
   const short = shortenLongStrings(docs2);
   const shown = t.fullValues ? docs2 : short.value;
   const chunks = chunkForHighlight(shown.map((d) => toJsonText(d, t.relaxed)));
-  return /* @__PURE__ */ jsxs17(Box17, { gap: "sm", children: [
+  return /* @__PURE__ */ jsxs17(Box16, { gap: "sm", children: [
     /* @__PURE__ */ jsxs17(Row16, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-      /* @__PURE__ */ jsx21(Switch3, { label: "Relaxed Extended JSON", checked: t.relaxed, onChange: (relaxed) => change(t.id, () => ({ relaxed })) }),
-      /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "copy", variant: "ghost", disabled: !docs2.length, onPress: guard2(t.id, () => copyAsJson(t.id, docs2)), children: docs2.length === 1 ? "Copy as JSON" : "Copy page as JSON" })
+      /* @__PURE__ */ jsx20(Switch3, { label: "Relaxed Extended JSON", checked: t.relaxed, onChange: (relaxed) => change(t.id, () => ({ relaxed })) }),
+      /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "copy", variant: "ghost", disabled: !docs2.length, onPress: guard2(t.id, () => copyAsJson(t.id, docs2)), children: docs2.length === 1 ? "Copy as JSON" : "Copy page as JSON" })
     ] }),
-    chunks.map((c) => /* @__PURE__ */ jsx21(CodeView10, { label: chunkLabel("Documents as Extended JSON", c, t.page?.offset ?? 0, chunks.length), code: arrayText(c.texts), language: "json", lineNumbers: true, maxHeight: "lg" }, c.from)),
-    /* @__PURE__ */ jsx21(LongValues, { count: short.count, full: Boolean(t.fullValues), onChange: (fullValues) => change(t.id, () => ({ fullValues })) })
+    chunks.map((c) => /* @__PURE__ */ jsx20(CodeView10, { label: chunkLabel("Documents as Extended JSON", c, t.page?.offset ?? 0, chunks.length), code: arrayText(c.texts), language: "json", lineNumbers: true, maxHeight: "lg" }, c.from)),
+    /* @__PURE__ */ jsx20(LongValues, { count: short.count, full: Boolean(t.fullValues), onChange: (fullValues) => change(t.id, () => ({ fullValues })) })
   ] });
 }
 function OpenButtons({ t, doc: doc2 }) {
   if (!doc2 || !("_id" in doc2) || !canOpenDocuments(t)) return null;
   return /* @__PURE__ */ jsxs17(Fragment, { children: [
-    /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "expand", variant: "ghost", onPress: guard2(t.id, () => openDocument(t.id, doc2._id)), children: "Open" }),
-    /* @__PURE__ */ jsx21(IconButton12, { icon: "file-text", label: "Open in a tab", size: "sm", variant: "ghost", onPress: guard2(t.id, () => openDocumentTab(t.id, doc2._id)) })
+    /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "expand", variant: "ghost", onPress: guard2(t.id, () => openDocument(t.id, doc2._id)), children: "Open" }),
+    /* @__PURE__ */ jsx20(IconButton12, { icon: "file-text", label: "Open in a tab", size: "sm", variant: "ghost", onPress: guard2(t.id, () => openDocumentTab(t.id, doc2._id)) })
   ] });
 }
 function selectionHint(t) {
@@ -10460,44 +10452,44 @@ function TableActions({ t, cols }) {
   if (docs2.length === 0) return null;
   const one = docs2.length === 1 ? docs2[0] : void 0;
   const hasId = docs2.every((d) => "_id" in d);
-  const copyJson = /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "copy", variant: "ghost", onPress: guard2(t.id, () => copyAsJson(t.id, docs2)), children: "Copy as JSON" });
-  const copy = hasId && !t.shell ? /* @__PURE__ */ jsx21(IconButton12, { icon: "copy", label: `Copy ${docs2.length === 1 ? "this document" : `these ${docs2.length} documents`}, to paste into another collection`, size: "sm", variant: "ghost", onPress: () => {
+  const copyJson = /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "copy", variant: "ghost", onPress: guard2(t.id, () => copyAsJson(t.id, docs2)), children: "Copy as JSON" });
+  const copy = hasId && !t.shell ? /* @__PURE__ */ jsx20(IconButton12, { icon: "copy", label: `Copy ${docs2.length === 1 ? "this document" : `these ${docs2.length} documents`}, to paste into another collection`, size: "sm", variant: "ghost", onPress: () => {
     copyToClipboard({ kind: "documents", ns: t.ns, ids: docs2.map((d) => d._id) });
     say2(t.id, "neutral", `Copied ${docs2.length} document${docs2.length === 1 ? "" : "s"}. Select a collection or database in the tree and press Paste.`, "results");
   } }) : null;
   if (t.readOnly) {
-    return /* @__PURE__ */ jsxs17(Box17, { gap: GAP.section, children: [
-      /* @__PURE__ */ jsxs17(Toolbar12, { label: "Row actions", gap: "xs", children: [
-        /* @__PURE__ */ jsx21(OpenButtons, { t, doc: one }),
-        one ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "search", variant: "ghost", onPress: () => {
+    return /* @__PURE__ */ jsxs17(Box16, { gap: GAP.section, children: [
+      /* @__PURE__ */ jsxs17(Toolbar11, { label: "Row actions", gap: "xs", children: [
+        /* @__PURE__ */ jsx20(OpenButtons, { t, doc: one }),
+        one ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "search", variant: "ghost", onPress: () => {
           const key2 = treeKey(t.page.docs.indexOf(one), []);
           setResultView(t.id, "tree", { treeExpanded: [key2], treeSelected: key2 });
         }, children: "Show in Tree" }) : null,
         copyJson,
         copy
       ] }),
-      /* @__PURE__ */ jsx21(FilterBySelection, { t, docs: docs2, cols })
+      /* @__PURE__ */ jsx20(FilterBySelection, { t, docs: docs2, cols })
     ] });
   }
   const fields = one ? Object.keys(one).filter((k) => k !== "_id" && k !== "" && k.length <= 1e3) : [];
-  return /* @__PURE__ */ jsxs17(Box17, { gap: GAP.section, children: [
-    /* @__PURE__ */ jsxs17(Box17, { gap: GAP.tight, children: [
-      /* @__PURE__ */ jsxs17(Toolbar12, { label: "Row actions", gap: "xs", children: [
-        one && hasId ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "edit", onPress: guard2(t.id, () => editDocument(t.id, one._id)), children: "Edit document" }) : null,
-        /* @__PURE__ */ jsx21(OpenButtons, { t, doc: one }),
-        one && hasId ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "copy", variant: "ghost", onPress: guard2(t.id, () => cloneDocument(t.id, one._id)), children: "Clone" }) : null,
-        hasId && docs2.length > 1 && canUpdateMany(t) ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "edit", variant: "ghost", onPress: () => openUpdateMany(t.id, "selection"), children: `Update ${docs2.length}` }) : null,
-        hasId ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard2(t.id, () => askDelete(t.id)), children: docs2.length === 1 ? "Delete" : `Delete ${docs2.length}` }) : null,
+  return /* @__PURE__ */ jsxs17(Box16, { gap: GAP.section, children: [
+    /* @__PURE__ */ jsxs17(Box16, { gap: GAP.tight, children: [
+      /* @__PURE__ */ jsxs17(Toolbar11, { label: "Row actions", gap: "xs", children: [
+        one && hasId ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "edit", onPress: guard2(t.id, () => editDocument(t.id, one._id)), children: "Edit document" }) : null,
+        /* @__PURE__ */ jsx20(OpenButtons, { t, doc: one }),
+        one && hasId ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "copy", variant: "ghost", onPress: guard2(t.id, () => cloneDocument(t.id, one._id)), children: "Clone" }) : null,
+        hasId && docs2.length > 1 && canUpdateMany(t) ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "edit", variant: "ghost", onPress: () => openUpdateMany(t.id, "selection"), children: `Update ${docs2.length}` }) : null,
+        hasId ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard2(t.id, () => askDelete(t.id)), children: docs2.length === 1 ? "Delete" : `Delete ${docs2.length}` }) : null,
         copyJson,
         copy
       ] }),
-      !hasId ? /* @__PURE__ */ jsx21(Text17, { muted: true, size: "xs", children: "Documents without an _id (from a projection or a view) can't be edited here." }) : null
+      !hasId ? /* @__PURE__ */ jsx20(Text17, { muted: true, size: "xs", children: "Documents without an _id (from a projection or a view) can't be edited here." }) : null
     ] }),
     one && hasId ? /* @__PURE__ */ jsxs17(Row16, { gap: "xs", align: "end", wrap: true, children: [
-      /* @__PURE__ */ jsx21(Select9, { label: "Edit a field", value: "", placeholder: "Choose a field to edit…", options: fields.map((f) => ({ value: f, label: f })), onChange: (f) => void guard2(t.id, () => editField(t.id, one._id, [f]))() }),
-      /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t.id, one._id), children: "Add field" })
+      /* @__PURE__ */ jsx20(Select9, { label: "Edit a field", value: "", placeholder: "Choose a field to edit…", options: fields.map((f) => ({ value: f, label: f })), onChange: (f) => void guard2(t.id, () => editField(t.id, one._id, [f]))() }),
+      /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t.id, one._id), children: "Add field" })
     ] }) : null,
-    /* @__PURE__ */ jsx21(FilterBySelection, { t, docs: docs2, cols })
+    /* @__PURE__ */ jsx20(FilterBySelection, { t, docs: docs2, cols })
   ] });
 }
 var FILTER_PREVIEW_MAX = 300;
@@ -10511,9 +10503,9 @@ function FilterBySelection({ t, docs: docs2, cols }) {
   const text = built?.filter ? toShellInline(built.filter) : "";
   const error = built?.error ?? (text.length > QUERY_TEXT_MAX ? `This filter would be ${text.length.toLocaleString("en-US")} characters, and the query history keeps up to ${QUERY_TEXT_MAX.toLocaleString("en-US")}. Select fewer rows.` : void 0);
   const filter2 = error ? void 0 : built?.filter;
-  return /* @__PURE__ */ jsxs17(Box17, { gap: GAP.tight, children: [
+  return /* @__PURE__ */ jsxs17(Box16, { gap: GAP.tight, children: [
     /* @__PURE__ */ jsxs17(Row16, { gap: "xs", align: "end", wrap: true, children: [
-      /* @__PURE__ */ jsx21(
+      /* @__PURE__ */ jsx20(
         Select9,
         {
           label: "Filter by",
@@ -10527,27 +10519,27 @@ function FilterBySelection({ t, docs: docs2, cols }) {
           onChange: (name) => toggleFilterColumn(t.id, name)
         }
       ),
-      /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "filter", variant: "ghost", disabled: !filter2, onPress: guard2(t.id, () => filterBySelection(t.id, filter2, "replace")), children: "Replace filter" }),
-      /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "add", variant: "ghost", disabled: !filter2, onPress: guard2(t.id, () => filterBySelection(t.id, filter2, "merge")), children: "Add to filter" })
+      /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "filter", variant: "ghost", disabled: !filter2, onPress: guard2(t.id, () => filterBySelection(t.id, filter2, "replace")), children: "Replace filter" }),
+      /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "add", variant: "ghost", disabled: !filter2, onPress: guard2(t.id, () => filterBySelection(t.id, filter2, "merge")), children: "Add to filter" })
     ] }),
-    error ? /* @__PURE__ */ jsx21(Text17, { size: "xs", tone: "danger", children: error }) : filter2 ? /* @__PURE__ */ jsx21(Text17, { size: "xs", muted: true, children: text.length > FILTER_PREVIEW_MAX ? `${text.slice(0, FILTER_PREVIEW_MAX - 1)}…` : text }) : /* @__PURE__ */ jsx21(Text17, { size: "xs", muted: true, children: "Choose columns: their values in the selected rows become the filter." })
+    error ? /* @__PURE__ */ jsx20(Text17, { size: "xs", tone: "danger", children: error }) : filter2 ? /* @__PURE__ */ jsx20(Text17, { size: "xs", muted: true, children: text.length > FILTER_PREVIEW_MAX ? `${text.slice(0, FILTER_PREVIEW_MAX - 1)}…` : text }) : /* @__PURE__ */ jsx20(Text17, { size: "xs", muted: true, children: "Choose columns: their values in the selected rows become the filter." })
   ] });
 }
 function TreeActions({ t }) {
-  if (!t.treeSelected) return /* @__PURE__ */ jsx21(Text17, { muted: true, size: "xs", children: t.readOnly ? "Select a field to add it to the Query Builder." : "Select a field to edit it or add it to the query. Enter edits." });
+  if (!t.treeSelected) return /* @__PURE__ */ jsx20(Text17, { muted: true, size: "xs", children: t.readOnly ? "Select a field to add it to the Query Builder." : "Select a field to edit it or add it to the query. Enter edits." });
   const { row, path } = parseTreeKey(t.treeSelected);
   const doc2 = t.page?.docs[row];
   if (!doc2) return null;
   const value = path.length ? valueAt(doc2, path) : void 0;
   const canEdit = !t.readOnly && "_id" in doc2;
-  return /* @__PURE__ */ jsxs17(Toolbar12, { label: "Field actions", gap: "xs", children: [
-    canEdit && path.length && path[0] !== "_id" ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "edit", onPress: guard2(t.id, () => editField(t.id, doc2._id, path)), children: "Edit field" }) : null,
-    canEdit && !path.length ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "edit", onPress: guard2(t.id, () => editDocument(t.id, doc2._id)), children: "Edit document" }) : null,
-    canEdit && !path.length ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t.id, doc2._id), children: "Add field" }) : null,
-    !path.length ? /* @__PURE__ */ jsx21(OpenButtons, { t, doc: doc2 }) : null,
-    !path.length ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "copy", variant: "ghost", onPress: guard2(t.id, () => copyAsJson(t.id, [doc2])), children: "Copy as JSON" }) : null,
-    path.length && !path.some((p) => typeof p === "number") ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "filter", variant: "ghost", onPress: () => addToQuery(t.id, path, value), children: "Add to query" }) : null,
-    value !== void 0 ? /* @__PURE__ */ jsx21(Badge4, { children: BSON_TYPE_LABELS[bsonType(value)] }) : null
+  return /* @__PURE__ */ jsxs17(Toolbar11, { label: "Field actions", gap: "xs", children: [
+    canEdit && path.length && path[0] !== "_id" ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "edit", onPress: guard2(t.id, () => editField(t.id, doc2._id, path)), children: "Edit field" }) : null,
+    canEdit && !path.length ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "edit", onPress: guard2(t.id, () => editDocument(t.id, doc2._id)), children: "Edit document" }) : null,
+    canEdit && !path.length ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t.id, doc2._id), children: "Add field" }) : null,
+    !path.length ? /* @__PURE__ */ jsx20(OpenButtons, { t, doc: doc2 }) : null,
+    !path.length ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "copy", variant: "ghost", onPress: guard2(t.id, () => copyAsJson(t.id, [doc2])), children: "Copy as JSON" }) : null,
+    path.length && !path.some((p) => typeof p === "number") ? /* @__PURE__ */ jsx20(Button14, { size: "sm", icon: "filter", variant: "ghost", onPress: () => addToQuery(t.id, path, value), children: "Add to query" }) : null,
+    value !== void 0 ? /* @__PURE__ */ jsx20(Badge4, { children: BSON_TYPE_LABELS[bsonType(value)] }) : null
   ] });
 }
 function HeaderSortNote({ t }) {
@@ -10557,33 +10549,33 @@ function HeaderSortNote({ t }) {
   const pages = p.offset > 0 || p.hasMore;
   const text = `Sorted by ${sort.name || "(empty name)"}, ${sort.direction === "asc" ? "ascending" : "descending"}, ${pages ? "within this page only" : "here in the panel"}.`;
   return /* @__PURE__ */ jsxs17(Row16, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-    /* @__PURE__ */ jsx21(Text17, { size: "xs", muted: true, children: pages ? `${text} To sort every result, use the query's Sort.` : text }),
-    /* @__PURE__ */ jsx21(Button15, { size: "sm", variant: "ghost", onPress: () => clearHeaderSort(t.id), children: "Result order" })
+    /* @__PURE__ */ jsx20(Text17, { size: "xs", muted: true, children: pages ? `${text} To sort every result, use the query's Sort.` : text }),
+    /* @__PURE__ */ jsx20(Button14, { size: "sm", variant: "ghost", onPress: () => clearHeaderSort(t.id), children: "Result order" })
   ] });
 }
 var VIEWS = Object.entries(RESULT_VIEWS).map(([value, label]) => ({ value, label }));
 function Results2({ t }) {
-  if (!t.page && t.loading) return /* @__PURE__ */ jsx21(Skeleton10, { lines: 6, label: "Running the query" });
+  if (!t.page && t.loading) return /* @__PURE__ */ jsx20(Skeleton10, { lines: 6, label: "Running the query" });
   if (!t.page) return null;
   const p = t.page;
   const cols = t.resultView === "table" ? tableColumns(t) : void 0;
-  return /* @__PURE__ */ jsxs17(Box17, { gap: GAP.section, children: [
-    /* @__PURE__ */ jsxs17(Row16, { gap: "sm", align: "center", children: [
-      /* @__PURE__ */ jsx21(Box17, { grow: true, children: /* @__PURE__ */ jsx21(Segmented, { label: "Show results as", value: t.resultView, options: VIEWS, onChange: (v) => setResultView(t.id, v) }) }),
-      /* @__PURE__ */ jsx21(Text17, { size: "xs", muted: true, children: `${p.ms.toLocaleString("en-US")} ms` })
+  return /* @__PURE__ */ jsxs17(Box16, { gap: GAP.section, children: [
+    /* @__PURE__ */ jsxs17(Row16, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
+      /* @__PURE__ */ jsx20(Toolbar11, { label: "Show results as", gap: "xs", children: VIEWS.map((v) => /* @__PURE__ */ jsx20(Button14, { size: "sm", variant: t.resultView === v.value ? "solid" : "ghost", tone: t.resultView === v.value ? "accent" : "neutral", onPress: () => setResultView(t.id, v.value), children: v.label }, v.value)) }),
+      /* @__PURE__ */ jsx20(Text17, { size: "xs", muted: true, children: `${p.ms.toLocaleString("en-US")} ms` })
     ] }),
-    /* @__PURE__ */ jsx21(Pager, { t }),
-    /* @__PURE__ */ jsx21(HeaderSortNote, { t }),
-    p.stoppedForSize ? /* @__PURE__ */ jsx21(Text17, { size: "xs", muted: true, children: "This page holds fewer documents than the page size, to stay under the size Orca lets a panel receive. Next page goes on from here." }) : null,
-    p.truncated.length ? /* @__PURE__ */ jsx21(Text17, { size: "xs", muted: true, children: `${p.truncated.length} document${p.truncated.length === 1 ? " has" : "s have"} long values cut short here. Editing loads the whole document.` }) : null,
-    p.docs.length === 0 && !t.loading ? /* @__PURE__ */ jsx21(EmptyState2, { icon: "search", title: "No documents", description: p.offset > 0 ? "There are no more results." : "Nothing matches this query." }) : cols ? /* @__PURE__ */ jsx21(ResultTable, { t, cols }) : t.resultView === "tree" ? /* @__PURE__ */ jsx21(ResultTree, { t }) : /* @__PURE__ */ jsx21(ResultJson, { t }),
-    p.docs.length && cols ? /* @__PURE__ */ jsx21(TableActions, { t, cols }) : null,
-    p.docs.length && t.resultView === "tree" ? /* @__PURE__ */ jsx21(TreeActions, { t }) : null
+    /* @__PURE__ */ jsx20(Pager, { t }),
+    /* @__PURE__ */ jsx20(HeaderSortNote, { t }),
+    p.stoppedForSize ? /* @__PURE__ */ jsx20(Text17, { size: "xs", muted: true, children: "This page holds fewer documents than the page size, to stay under the size Orca lets a panel receive. Next page goes on from here." }) : null,
+    p.truncated.length ? /* @__PURE__ */ jsx20(Text17, { size: "xs", muted: true, children: `${p.truncated.length} document${p.truncated.length === 1 ? " has" : "s have"} long values cut short here. Editing loads the whole document.` }) : null,
+    p.docs.length === 0 && !t.loading ? /* @__PURE__ */ jsx20(EmptyState2, { icon: "search", title: "No documents", description: p.offset > 0 ? "There are no more results." : "Nothing matches this query." }) : cols ? /* @__PURE__ */ jsx20(ResultTable, { t, cols }) : t.resultView === "tree" ? /* @__PURE__ */ jsx20(ResultTree, { t }) : /* @__PURE__ */ jsx20(ResultJson, { t }),
+    p.docs.length && cols ? /* @__PURE__ */ jsx20(TableActions, { t, cols }) : null,
+    p.docs.length && t.resultView === "tree" ? /* @__PURE__ */ jsx20(TreeActions, { t }) : null
   ] });
 }
 
 // src/panel/shell-view.tsx
-import { Badge as Badge5, Box as Box18, Button as Button16, Callout as Callout15, CodeView as CodeView11, Collapsible as Collapsible10, IconButton as IconButton13, read as read24, RelativeTime as RelativeTime3, Row as Row17, Select as Select10, set as set10, Text as Text18, Toolbar as Toolbar13 } from "orca";
+import { Badge as Badge5, Box as Box17, Button as Button15, Callout as Callout15, CodeView as CodeView11, Collapsible as Collapsible10, IconButton as IconButton13, read as read24, RelativeTime as RelativeTime3, Row as Row17, Select as Select10, set as set10, Text as Text18, Toolbar as Toolbar12 } from "orca";
 
 // src/shared/operation.ts
 var IDENT2 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -11776,12 +11768,12 @@ function generateCode(op, lang) {
 }
 
 // src/panel/shell-view.tsx
-import { jsx as jsx22, jsxs as jsxs18 } from "orca/jsx-runtime";
+import { jsx as jsx21, jsxs as jsxs18 } from "orca/jsx-runtime";
 function CodeSection({ op, description, emptyText: emptyText2 }) {
   const lang = read24(codeLanguage);
-  return /* @__PURE__ */ jsx22(Collapsible10, { title: "Code", description, children: /* @__PURE__ */ jsxs18(Box18, { gap: GAP.group, children: [
-    /* @__PURE__ */ jsx22(Select10, { label: "Language", value: lang, options: CODE_LANGUAGES, onChange: (v) => set10(codeLanguage, v) }),
-    op ? /* @__PURE__ */ jsx22(CodeView11, { code: generateCode(op, lang), label: `${lang} code`, maxHeight: "md" }) : /* @__PURE__ */ jsx22(Text18, { muted: true, size: "xs", children: emptyText2 ?? "Run a query first: its code appears here." })
+  return /* @__PURE__ */ jsx21(Collapsible10, { title: "Code", description, children: /* @__PURE__ */ jsxs18(Box17, { gap: GAP.group, children: [
+    /* @__PURE__ */ jsx21(Select10, { label: "Language", value: lang, options: CODE_LANGUAGES, onChange: (v) => set10(codeLanguage, v) }),
+    op ? /* @__PURE__ */ jsx21(CodeView11, { code: generateCode(op, lang), label: `${lang} code`, maxHeight: "md" }) : /* @__PURE__ */ jsx21(Text18, { muted: true, size: "xs", children: emptyText2 ?? "Run a query first: its code appears here." })
   ] }) });
 }
 function tabOperation(t) {
@@ -11794,37 +11786,37 @@ function ShellTab() {
   const t = read24(collTabs)[SHELL_TAB];
   if (!run2 || !t?.shell) return null;
   const info = run2.results[t.shell.index];
-  return /* @__PURE__ */ jsxs18(Box18, { gap: GAP.section, children: [
+  return /* @__PURE__ */ jsxs18(Box17, { gap: GAP.section, children: [
     /* @__PURE__ */ jsxs18(Row17, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ jsxs18(Box18, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ jsx22(Text18, { weight: "semibold", truncate: true, children: "Shell results" }),
+      /* @__PURE__ */ jsxs18(Box17, { gap: "none", grow: true, children: [
+        /* @__PURE__ */ jsx21(Text18, { weight: "semibold", truncate: true, children: "Shell results" }),
         /* @__PURE__ */ jsxs18(Row17, { gap: "xs", align: "center", children: [
-          /* @__PURE__ */ jsx22(Text18, { size: "xs", muted: true, truncate: true, children: `${run2.connectionName} › ${run2.db} ·` }),
-          /* @__PURE__ */ jsx22(RelativeTime3, { at: run2.at, muted: true })
+          /* @__PURE__ */ jsx21(Text18, { size: "xs", muted: true, truncate: true, children: `${run2.connectionName} › ${run2.db} ·` }),
+          /* @__PURE__ */ jsx21(RelativeTime3, { at: run2.at, muted: true })
         ] })
       ] }),
-      /* @__PURE__ */ jsx22(IconButton13, { icon: "close", label: "Close the shell results", variant: "ghost", size: "sm", onPress: closeShell })
+      /* @__PURE__ */ jsx21(IconButton13, { icon: "close", label: "Close the shell results", variant: "ghost", size: "sm", onPress: closeShell })
     ] }),
-    run2.results.length > 1 ? /* @__PURE__ */ jsx22(Select10, { label: "Result", value: String(t.shell.index), options: resultOptions(run2), onChange: (v) => void guard(SHELL_TAB, () => selectResult(Number(v)))() }) : null,
-    info ? /* @__PURE__ */ jsxs18(Toolbar13, { label: "Result actions", gap: "xs", children: [
-      /* @__PURE__ */ jsx22(Badge5, { tone: "neutral", children: info.op ? `${info.op.kind} on ${info.op.db}.${info.op.collection}` : info.kind === "cursor" ? "cursor" : "documents" }),
-      info.op?.kind === "find" ? /* @__PURE__ */ jsx22(Button16, { size: "sm", icon: "open-external", variant: "ghost", onPress: guard(SHELL_TAB, () => openAsQuery(info)), children: "Open as query" }) : null,
-      info.op?.kind === "aggregate" ? /* @__PURE__ */ jsx22(Button16, { size: "sm", icon: "layers", variant: "ghost", onPress: guard(SHELL_TAB, () => openAsPipeline(info)), children: "Open in the aggregation editor" }) : null
+    run2.results.length > 1 ? /* @__PURE__ */ jsx21(Select10, { label: "Result", value: String(t.shell.index), options: resultOptions(run2), onChange: (v) => void guard(SHELL_TAB, () => selectResult(Number(v)))() }) : null,
+    info ? /* @__PURE__ */ jsxs18(Toolbar12, { label: "Result actions", gap: "xs", children: [
+      /* @__PURE__ */ jsx21(Badge5, { tone: "neutral", children: info.op ? `${info.op.kind} on ${info.op.db}.${info.op.collection}` : info.kind === "cursor" ? "cursor" : "documents" }),
+      info.op?.kind === "find" ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "open-external", variant: "ghost", onPress: guard(SHELL_TAB, () => openAsQuery(info)), children: "Open as query" }) : null,
+      info.op?.kind === "aggregate" ? /* @__PURE__ */ jsx21(Button15, { size: "sm", icon: "layers", variant: "ghost", onPress: guard(SHELL_TAB, () => openAsPipeline(info)), children: "Open in the aggregation editor" }) : null
     ] }) : null,
-    /* @__PURE__ */ jsx22(TabNoticeView, { id: SHELL_TAB }),
-    t.error ? /* @__PURE__ */ jsx22(Callout15, { tone: "danger", icon: "error", title: "Could not read the results", children: t.error }) : null,
-    /* @__PURE__ */ jsx22(Results2, { t }),
-    info?.op ? /* @__PURE__ */ jsx22(CodeSection, { op: info.op, description: "This result's find or aggregate as driver code." }) : null
+    /* @__PURE__ */ jsx21(TabNoticeView, { id: SHELL_TAB }),
+    t.error ? /* @__PURE__ */ jsx21(Callout15, { tone: "danger", icon: "error", title: "Could not read the results", children: t.error }) : null,
+    /* @__PURE__ */ jsx21(Results2, { t }),
+    info?.op ? /* @__PURE__ */ jsx21(CodeSection, { op: info.op, description: "This result's find or aggregate as driver code." }) : null
   ] });
 }
 
 // src/panel/aggregate-view.tsx
-import { Fragment as Fragment2, jsx as jsx23, jsxs as jsxs19 } from "orca/jsx-runtime";
+import { Fragment as Fragment2, jsx as jsx22, jsxs as jsxs19 } from "orca/jsx-runtime";
 function StageList({ t, a }) {
   const at = a.stages.findIndex((s) => s.id === a.selected);
   const sel = a.stages[at];
-  return /* @__PURE__ */ jsxs19(Box19, { gap: GAP.group, children: [
-    /* @__PURE__ */ jsx23(
+  return /* @__PURE__ */ jsxs19(Box18, { gap: GAP.group, children: [
+    /* @__PURE__ */ jsx22(
       Table13,
       {
         label: "Stages",
@@ -11847,21 +11839,21 @@ function StageList({ t, a }) {
       }
     ),
     /* @__PURE__ */ jsxs19(Row18, { gap: "xs", align: "end", wrap: true, children: [
-      /* @__PURE__ */ jsx23(Select11, { label: "Add a stage", labelHidden: true, value: "", placeholder: sel ? `Add a stage after ${at + 1}…` : "Add a stage…", options: STAGE_OPTIONS, onChange: (op) => void guard(t.id, () => addStage(t.id, op))() }),
-      sel ? /* @__PURE__ */ jsxs19(Toolbar14, { label: "Stage actions", gap: "xs", children: [
-        /* @__PURE__ */ jsx23(Button17, { size: "sm", variant: "ghost", disabled: at === 0, onPress: guard(t.id, () => moveStage(t.id, sel.id, -1)), children: "Up" }),
-        /* @__PURE__ */ jsx23(Button17, { size: "sm", variant: "ghost", disabled: at === a.stages.length - 1, onPress: guard(t.id, () => moveStage(t.id, sel.id, 1)), children: "Down" }),
-        /* @__PURE__ */ jsx23(IconButton14, { icon: sel.enabled ? "pause" : "play", label: sel.enabled ? "Turn the stage off" : "Turn the stage on", size: "sm", variant: "ghost", onPress: guard(t.id, () => toggleStage(t.id, sel.id)) }),
-        /* @__PURE__ */ jsx23(IconButton14, { icon: "copy", label: "Duplicate the stage", size: "sm", variant: "ghost", onPress: guard(t.id, () => duplicateStage(t.id, sel.id)) }),
-        /* @__PURE__ */ jsx23(IconButton14, { icon: "delete", label: "Remove the stage", size: "sm", variant: "ghost", tone: "danger", onPress: guard(t.id, () => removeStage(t.id, sel.id)) })
+      /* @__PURE__ */ jsx22(Select11, { label: "Add a stage", labelHidden: true, value: "", placeholder: sel ? `Add a stage after ${at + 1}…` : "Add a stage…", options: STAGE_OPTIONS, onChange: (op) => void guard(t.id, () => addStage(t.id, op))() }),
+      sel ? /* @__PURE__ */ jsxs19(Toolbar13, { label: "Stage actions", gap: "xs", children: [
+        /* @__PURE__ */ jsx22(Button16, { size: "sm", variant: "ghost", disabled: at === 0, onPress: guard(t.id, () => moveStage(t.id, sel.id, -1)), children: "Up" }),
+        /* @__PURE__ */ jsx22(Button16, { size: "sm", variant: "ghost", disabled: at === a.stages.length - 1, onPress: guard(t.id, () => moveStage(t.id, sel.id, 1)), children: "Down" }),
+        /* @__PURE__ */ jsx22(IconButton14, { icon: sel.enabled ? "pause" : "play", label: sel.enabled ? "Turn the stage off" : "Turn the stage on", size: "sm", variant: "ghost", onPress: guard(t.id, () => toggleStage(t.id, sel.id)) }),
+        /* @__PURE__ */ jsx22(IconButton14, { icon: "copy", label: "Duplicate the stage", size: "sm", variant: "ghost", onPress: guard(t.id, () => duplicateStage(t.id, sel.id)) }),
+        /* @__PURE__ */ jsx22(IconButton14, { icon: "delete", label: "Remove the stage", size: "sm", variant: "ghost", tone: "danger", onPress: guard(t.id, () => removeStage(t.id, sel.id)) })
       ] }) : null
     ] })
   ] });
 }
 function PreviewCode({ label, p }) {
-  if (!p.docs.length) return /* @__PURE__ */ jsx23(CodeView12, { label, code: "[]", language: "javascript", maxHeight: "md" });
+  if (!p.docs.length) return /* @__PURE__ */ jsx22(CodeView12, { label, code: "[]", language: "javascript", maxHeight: "md" });
   const chunks = chunkForHighlight(p.docs.map((d) => toShell(d)));
-  return /* @__PURE__ */ jsx23(Fragment2, { children: chunks.map((c) => /* @__PURE__ */ jsx23(CodeView12, { label: chunkLabel(label, c, 0, chunks.length), code: arrayText(c.texts), language: "javascript", maxHeight: "md" }, c.from)) });
+  return /* @__PURE__ */ jsx22(Fragment2, { children: chunks.map((c) => /* @__PURE__ */ jsx22(CodeView12, { label: chunkLabel(label, c, 0, chunks.length), code: arrayText(c.texts), language: "javascript", maxHeight: "md" }, c.from)) });
 }
 function countLine(p, what) {
   const n2 = p.docs.length;
@@ -11874,23 +11866,23 @@ function Preview2({ t, a }) {
   const r = p.result;
   const side = a.previewSide === "output" && r?.output ? "output" : "input";
   const docs2 = r ? side === "output" ? r.output : r.input : void 0;
-  return /* @__PURE__ */ jsxs19(Box19, { gap: GAP.group, children: [
+  return /* @__PURE__ */ jsxs19(Box18, { gap: GAP.group, children: [
     /* @__PURE__ */ jsxs19(Row18, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-      /* @__PURE__ */ jsxs19(Toolbar14, { label: "Preview", gap: "xs", children: [
-        ["input", "output"].map((s) => /* @__PURE__ */ jsx23(Button17, { size: "sm", disabled: s === "output" && Boolean(r) && !r.output, variant: side === s ? "solid" : "ghost", tone: side === s ? "accent" : "neutral", onPress: () => changeAgg(t.id, () => ({ previewSide: s })), children: s === "input" ? "Input" : "Output" }, s)),
-        /* @__PURE__ */ jsx23(IconButton14, { icon: "refresh", label: "Preview again", size: "sm", variant: "ghost", disabled: p.loading, onPress: guard(t.id, () => refreshPreview(t.id)) })
+      /* @__PURE__ */ jsxs19(Toolbar13, { label: "Preview", gap: "xs", children: [
+        ["input", "output"].map((s) => /* @__PURE__ */ jsx22(Button16, { size: "sm", disabled: s === "output" && Boolean(r) && !r.output, variant: side === s ? "solid" : "ghost", tone: side === s ? "accent" : "neutral", onPress: () => changeAgg(t.id, () => ({ previewSide: s })), children: s === "input" ? "Input" : "Output" }, s)),
+        /* @__PURE__ */ jsx22(IconButton14, { icon: "refresh", label: "Preview again", size: "sm", variant: "ghost", disabled: p.loading, onPress: guard(t.id, () => refreshPreview(t.id)) })
       ] }),
-      /* @__PURE__ */ jsx23(Select11, { label: "Preview size", labelHidden: true, value: String(a.previewSize), options: PREVIEW_SIZES.map((n2) => ({ value: String(n2), label: `${n2} documents` })), onChange: (v) => void guard(t.id, () => setPreviewSize(t.id, Number(v)))() })
+      /* @__PURE__ */ jsx22(Select11, { label: "Preview size", labelHidden: true, value: String(a.previewSize), options: PREVIEW_SIZES.map((n2) => ({ value: String(n2), label: `${n2} documents` })), onChange: (v) => void guard(t.id, () => setPreviewSize(t.id, Number(v)))() })
     ] }),
-    p.note ? /* @__PURE__ */ jsx23(Text19, { size: "xs", muted: true, children: p.note }) : null,
-    p.error ? /* @__PURE__ */ jsx23(Callout16, { tone: "danger", icon: "error", title: "No preview", children: p.error }) : null,
-    p.loading && !r ? /* @__PURE__ */ jsx23(Skeleton11, { lines: 4, label: "Reading the preview" }) : null,
-    docs2 ? /* @__PURE__ */ jsxs19(Box19, { gap: "xs", children: [
+    p.note ? /* @__PURE__ */ jsx22(Text19, { size: "xs", muted: true, children: p.note }) : null,
+    p.error ? /* @__PURE__ */ jsx22(Callout16, { tone: "danger", icon: "error", title: "No preview", children: p.error }) : null,
+    p.loading && !r ? /* @__PURE__ */ jsx22(Skeleton11, { lines: 4, label: "Reading the preview" }) : null,
+    docs2 ? /* @__PURE__ */ jsxs19(Box18, { gap: "xs", children: [
       /* @__PURE__ */ jsxs19(Row18, { gap: "xs", align: "center", justify: "between", children: [
-        /* @__PURE__ */ jsx23(Text19, { size: "xs", muted: true, children: countLine(docs2, side === "output" ? "Output" : "Input") }),
-        /* @__PURE__ */ jsx23(Text19, { size: "xs", muted: true, children: p.loading ? "Updating…" : `${r.ms.toLocaleString("en-US")} ms` })
+        /* @__PURE__ */ jsx22(Text19, { size: "xs", muted: true, children: countLine(docs2, side === "output" ? "Output" : "Input") }),
+        /* @__PURE__ */ jsx22(Text19, { size: "xs", muted: true, children: p.loading ? "Updating…" : `${r.ms.toLocaleString("en-US")} ms` })
       ] }),
-      /* @__PURE__ */ jsx23(PreviewCode, { label: side === "output" ? "Stage output" : "Stage input", p: docs2 })
+      /* @__PURE__ */ jsx22(PreviewCode, { label: side === "output" ? "Stage output" : "Stage input", p: docs2 })
     ] }) : null
   ] });
 }
@@ -11901,54 +11893,54 @@ function StageEditor({ t, a }) {
   const error = a.errors[s.id];
   const info = STAGE_TEMPLATES.find((x) => x.op === s.op)?.info;
   const options4 = STAGE_OPTIONS.some((o) => o.value === s.op) ? STAGE_OPTIONS : [...STAGE_OPTIONS, { value: s.op, label: s.op }];
-  return /* @__PURE__ */ jsx23(Card4, { title: `Stage ${at + 1}: ${s.op}`, ...s.enabled ? {} : { description: "Off: the pipeline runs without it." }, children: /* @__PURE__ */ jsxs19(Box19, { gap: "sm", children: [
-    /* @__PURE__ */ jsx23(Select11, { label: "Stage", value: s.op, options: options4, onChange: (op) => setStageOp(t.id, s.id, op) }),
-    info ? /* @__PURE__ */ jsx23(Text19, { size: "xs", muted: true, children: info }) : null,
-    /* @__PURE__ */ jsx23(Textarea7, { label: "Value", rows: 8, value: s.body, invalid: Boolean(error), placeholder: "{ field: 'value' }", onChange: (v) => setStageBody(t.id, s.id, v), onSubmit: () => void guard(t.id, () => refreshPreview(t.id))() }),
-    error ? /* @__PURE__ */ jsx23(Text19, { size: "xs", tone: "danger", children: error }) : /* @__PURE__ */ jsx23(Text19, { size: "xs", muted: true, children: "Shell syntax. Ctrl+Enter updates the preview." }),
-    /* @__PURE__ */ jsx23(Row18, { gap: "xs", children: /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "refresh", onPress: guard(t.id, () => refreshPreview(t.id)), children: "Update preview" }) }),
-    /* @__PURE__ */ jsx23(Preview2, { t, a })
+  return /* @__PURE__ */ jsx22(Card4, { title: `Stage ${at + 1}: ${s.op}`, ...s.enabled ? {} : { description: "Off: the pipeline runs without it." }, children: /* @__PURE__ */ jsxs19(Box18, { gap: "sm", children: [
+    /* @__PURE__ */ jsx22(Select11, { label: "Stage", value: s.op, options: options4, onChange: (op) => setStageOp(t.id, s.id, op) }),
+    info ? /* @__PURE__ */ jsx22(Text19, { size: "xs", muted: true, children: info }) : null,
+    /* @__PURE__ */ jsx22(Textarea7, { label: "Value", rows: 8, value: s.body, invalid: Boolean(error), placeholder: "{ field: 'value' }", onChange: (v) => setStageBody(t.id, s.id, v), onSubmit: () => void guard(t.id, () => refreshPreview(t.id))() }),
+    error ? /* @__PURE__ */ jsx22(Text19, { size: "xs", tone: "danger", children: error }) : /* @__PURE__ */ jsx22(Text19, { size: "xs", muted: true, children: "Shell syntax. Ctrl+Enter updates the preview." }),
+    /* @__PURE__ */ jsx22(Row18, { gap: "xs", children: /* @__PURE__ */ jsx22(Button16, { size: "sm", icon: "refresh", onPress: guard(t.id, () => refreshPreview(t.id)), children: "Update preview" }) }),
+    /* @__PURE__ */ jsx22(Preview2, { t, a })
   ] }) });
 }
 function TextEditor({ t, a }) {
   const off = a.stages.filter((s) => !s.enabled).length;
-  return /* @__PURE__ */ jsxs19(Box19, { gap: GAP.group, children: [
-    /* @__PURE__ */ jsxs19(Box19, { gap: GAP.tight, children: [
-      /* @__PURE__ */ jsx23(Textarea7, { label: "Pipeline", rows: 16, value: a.text, invalid: Boolean(a.textError), onChange: (v) => setPipelineText(t.id, v), onSubmit: () => void guard(t.id, () => applyText(t.id))() }),
-      a.textError ? /* @__PURE__ */ jsx23(Text19, { size: "xs", tone: "danger", children: a.textError }) : /* @__PURE__ */ jsx23(Text19, { size: "xs", muted: true, children: "An array of stages in shell syntax, or a db.collection.aggregate([…]) statement. Ctrl+Enter applies it." }),
-      off ? /* @__PURE__ */ jsx23(Text19, { size: "xs", tone: "warning", children: `${off} stage${off === 1 ? " is" : "s are"} off and left out of the text; applying it removes ${off === 1 ? "it" : "them"}.` }) : null
+  return /* @__PURE__ */ jsxs19(Box18, { gap: GAP.group, children: [
+    /* @__PURE__ */ jsxs19(Box18, { gap: GAP.tight, children: [
+      /* @__PURE__ */ jsx22(Textarea7, { label: "Pipeline", rows: 16, value: a.text, invalid: Boolean(a.textError), onChange: (v) => setPipelineText(t.id, v), onSubmit: () => void guard(t.id, () => applyText(t.id))() }),
+      a.textError ? /* @__PURE__ */ jsx22(Text19, { size: "xs", tone: "danger", children: a.textError }) : /* @__PURE__ */ jsx22(Text19, { size: "xs", muted: true, children: "An array of stages in shell syntax, or a db.collection.aggregate([…]) statement. Ctrl+Enter applies it." }),
+      off ? /* @__PURE__ */ jsx22(Text19, { size: "xs", tone: "warning", children: `${off} stage${off === 1 ? " is" : "s are"} off and left out of the text; applying it removes ${off === 1 ? "it" : "them"}.` }) : null
     ] }),
-    /* @__PURE__ */ jsx23(StatementOfferView, { t }),
+    /* @__PURE__ */ jsx22(StatementOfferView, { t }),
     /* @__PURE__ */ jsxs19(Row18, { gap: "xs", children: [
-      /* @__PURE__ */ jsx23(Button17, { size: "sm", variant: "solid", tone: "accent", icon: "check", onPress: guard(t.id, () => applyText(t.id)), children: "Apply" }),
-      /* @__PURE__ */ jsx23(Button17, { size: "sm", variant: "ghost", onPress: () => leaveText(t.id), children: "Cancel" })
+      /* @__PURE__ */ jsx22(Button16, { size: "sm", variant: "solid", tone: "accent", icon: "check", onPress: guard(t.id, () => applyText(t.id)), children: "Apply" }),
+      /* @__PURE__ */ jsx22(Button16, { size: "sm", variant: "ghost", onPress: () => leaveText(t.id), children: "Cancel" })
     ] })
   ] });
 }
 function CreateView({ t, a }) {
-  return /* @__PURE__ */ jsx23(Collapsible11, { title: "Create a view", description: `A read-only view on ${t.ns.collection} from this pipeline`, open: a.viewOpen, onChange: (open) => changeAgg(t.id, () => ({ viewOpen: open })), children: /* @__PURE__ */ jsxs19(Box19, { gap: "sm", children: [
-    /* @__PURE__ */ jsx23(TabNoticeView, { id: t.id, at: "view", places: AGGREGATION_PLACES }),
+  return /* @__PURE__ */ jsx22(Collapsible11, { title: "Create a view", description: `A read-only view on ${t.ns.collection} from this pipeline`, open: a.viewOpen, onChange: (open) => changeAgg(t.id, () => ({ viewOpen: open })), children: /* @__PURE__ */ jsxs19(Box18, { gap: "sm", children: [
+    /* @__PURE__ */ jsx22(TabNoticeView, { id: t.id, at: "view", places: AGGREGATION_PLACES }),
     /* @__PURE__ */ jsxs19(Row18, { gap: "xs", align: "end", children: [
-      /* @__PURE__ */ jsx23(Input11, { label: "View name", placeholder: "shipped_orders", value: a.viewName, onChange: (v) => changeAgg(t.id, () => ({ viewName: v })), onSubmit: () => void guard(t.id, () => createViewFromPipeline(t.id), "view")() }),
-      /* @__PURE__ */ jsx23(Button17, { icon: "add", disabled: !a.viewName.trim(), onPress: guard(t.id, () => createViewFromPipeline(t.id), "view"), children: "Create view" })
+      /* @__PURE__ */ jsx22(Input11, { label: "View name", placeholder: "shipped_orders", value: a.viewName, onChange: (v) => changeAgg(t.id, () => ({ viewName: v })), onSubmit: () => void guard(t.id, () => createViewFromPipeline(t.id), "view")() }),
+      /* @__PURE__ */ jsx22(Button16, { icon: "add", disabled: !a.viewName.trim(), onPress: guard(t.id, () => createViewFromPipeline(t.id), "view"), children: "Create view" })
     ] }),
-    /* @__PURE__ */ jsx23(Text19, { size: "xs", muted: true, children: `The view is created in ${t.ns.db} with the stages that are on. It runs the pipeline each time it is read.` }),
+    /* @__PURE__ */ jsx22(Text19, { size: "xs", muted: true, children: `The view is created in ${t.ns.db} with the stages that are on. It runs the pipeline each time it is read.` }),
     a.created ? /* @__PURE__ */ jsxs19(Row18, { gap: "xs", align: "center", children: [
-      /* @__PURE__ */ jsx23(Text19, { size: "sm", children: `${t.ns.db}.${a.created} is ready.` }),
-      /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "open-external", onPress: guard(t.id, () => openCreatedView(t.id)), children: "Open the view" })
+      /* @__PURE__ */ jsx22(Text19, { size: "sm", children: `${t.ns.db}.${a.created} is ready.` }),
+      /* @__PURE__ */ jsx22(Button16, { size: "sm", icon: "open-external", onPress: guard(t.id, () => openCreatedView(t.id)), children: "Open the view" })
     ] }) : null
   ] }) });
 }
 function Saved({ t, a }) {
   const saved = a.saved ?? [];
   const sel = saved.find((s) => `p:${s.name}` === a.savedSelected);
-  return /* @__PURE__ */ jsx23(Collapsible11, { title: "Saved pipelines", description: `${saved.length} saved`, children: /* @__PURE__ */ jsxs19(Box19, { gap: "sm", children: [
-    /* @__PURE__ */ jsx23(TabNoticeView, { id: t.id, at: "library", places: AGGREGATION_PLACES }),
+  return /* @__PURE__ */ jsx22(Collapsible11, { title: "Saved pipelines", description: `${saved.length} saved`, children: /* @__PURE__ */ jsxs19(Box18, { gap: "sm", children: [
+    /* @__PURE__ */ jsx22(TabNoticeView, { id: t.id, at: "library", places: AGGREGATION_PLACES }),
     /* @__PURE__ */ jsxs19(Row18, { gap: "xs", align: "end", children: [
-      /* @__PURE__ */ jsx23(Input11, { label: "Save this pipeline as", placeholder: "Name", value: a.saveName, onChange: (v) => changeAgg(t.id, () => ({ saveName: v })), onSubmit: () => void guard(t.id, () => savePipeline(t.id), "library")() }),
-      /* @__PURE__ */ jsx23(Button17, { icon: "star", disabled: !a.saveName.trim(), onPress: guard(t.id, () => savePipeline(t.id), "library"), children: "Save" })
+      /* @__PURE__ */ jsx22(Input11, { label: "Save this pipeline as", placeholder: "Name", value: a.saveName, onChange: (v) => changeAgg(t.id, () => ({ saveName: v })), onSubmit: () => void guard(t.id, () => savePipeline(t.id), "library")() }),
+      /* @__PURE__ */ jsx22(Button16, { icon: "star", disabled: !a.saveName.trim(), onPress: guard(t.id, () => savePipeline(t.id), "library"), children: "Save" })
     ] }),
-    /* @__PURE__ */ jsx23(
+    /* @__PURE__ */ jsx22(
       Table13,
       {
         label: "Saved pipelines",
@@ -11966,9 +11958,9 @@ function Saved({ t, a }) {
         onRowAction: ({ key: key2 }) => void guard(t.id, () => loadSavedPipeline(t.id, key2.slice(2)))()
       }
     ),
-    /* @__PURE__ */ jsxs19(Toolbar14, { label: "Saved pipeline actions", gap: "xs", children: [
-      /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "download", disabled: !sel, onPress: guard(t.id, () => loadSavedPipeline(t.id, sel.name)), children: "Load" }),
-      /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", disabled: !sel, onPress: guard(t.id, () => deleteSavedPipeline(t.id, sel.name), "library"), children: "Delete" })
+    /* @__PURE__ */ jsxs19(Toolbar13, { label: "Saved pipeline actions", gap: "xs", children: [
+      /* @__PURE__ */ jsx22(Button16, { size: "sm", icon: "download", disabled: !sel, onPress: guard(t.id, () => loadSavedPipeline(t.id, sel.name)), children: "Load" }),
+      /* @__PURE__ */ jsx22(Button16, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", disabled: !sel, onPress: guard(t.id, () => deleteSavedPipeline(t.id, sel.name), "library"), children: "Delete" })
     ] })
   ] }) });
 }
@@ -11977,61 +11969,61 @@ function AggregationTab({ id }) {
   const a = t?.agg;
   if (!t || !a) return null;
   const on = a.stages.filter((s) => s.enabled).length;
-  return /* @__PURE__ */ jsxs19(Box19, { gap: "md", children: [
+  return /* @__PURE__ */ jsxs19(Box18, { gap: "md", children: [
     /* @__PURE__ */ jsxs19(Row18, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ jsxs19(Box19, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ jsx23(Text19, { weight: "semibold", truncate: true, children: aggTitle(t) }),
-        /* @__PURE__ */ jsx23(PlaceLine, { places: [{ connectionId: t.ns.connectionId, writes: true }] }),
+      /* @__PURE__ */ jsxs19(Box18, { gap: "none", grow: true, children: [
+        /* @__PURE__ */ jsx22(Text19, { weight: "semibold", truncate: true, children: aggTitle(t) }),
+        /* @__PURE__ */ jsx22(PlaceLine, { places: [{ connectionId: t.ns.connectionId, writes: true }] }),
         /* @__PURE__ */ jsxs19(Row18, { gap: "xs", children: [
-          /* @__PURE__ */ jsx23(Badge6, { tone: "neutral", children: `${on} of ${a.stages.length} stage${a.stages.length === 1 ? "" : "s"} on` }),
-          t.kind === "view" ? /* @__PURE__ */ jsx23(Badge6, { tone: "warning", children: "On a view" }) : null
+          /* @__PURE__ */ jsx22(Badge6, { tone: "neutral", children: `${on} of ${a.stages.length} stage${a.stages.length === 1 ? "" : "s"} on` }),
+          t.kind === "view" ? /* @__PURE__ */ jsx22(Badge6, { tone: "warning", children: "On a view" }) : null
         ] })
       ] }),
-      /* @__PURE__ */ jsx23(IconButton14, { icon: "close", label: `Close ${t.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t.id) })
+      /* @__PURE__ */ jsx22(IconButton14, { icon: "close", label: `Close ${t.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t.id) })
     ] }),
-    /* @__PURE__ */ jsxs19(Box19, { gap: "sm", children: [
-      /* @__PURE__ */ jsxs19(Toolbar14, { label: "Pipeline actions", gap: "xs", children: [
-        /* @__PURE__ */ jsx23(Button17, { variant: "solid", tone: "accent", icon: "play", disabled: t.loading, onPress: guard(t.id, () => runPipeline(t.id)), children: t.loading ? "Running…" : "Run" }),
-        /* @__PURE__ */ jsx23(Button17, { icon: "gauge", variant: "ghost", onPress: guard(t.id, async () => {
+    /* @__PURE__ */ jsxs19(Box18, { gap: "sm", children: [
+      /* @__PURE__ */ jsxs19(Toolbar13, { label: "Pipeline actions", gap: "xs", children: [
+        /* @__PURE__ */ jsx22(Button16, { variant: "solid", tone: "accent", icon: "play", disabled: t.loading, onPress: guard(t.id, () => runPipeline(t.id)), children: t.loading ? "Running…" : "Run" }),
+        /* @__PURE__ */ jsx22(Button16, { icon: "gauge", variant: "ghost", onPress: guard(t.id, async () => {
           changeExplain(t.id, { open: true });
           await runExplain(t.id);
         }), children: "Explain" }),
-        a.textMode ? null : /* @__PURE__ */ jsx23(Button17, { icon: "code", variant: "ghost", onPress: () => editAsText(t.id), children: "Edit as text" }),
-        a.textMode ? null : /* @__PURE__ */ jsx23(IconButton14, { icon: "upload", label: "Export the results: JSON, CSV, BSON or another collection", variant: "ghost", onPress: guard(t.id, () => exportPipeline(t.id)) })
+        a.textMode ? null : /* @__PURE__ */ jsx22(Button16, { icon: "code", variant: "ghost", onPress: () => editAsText(t.id), children: "Edit as text" }),
+        a.textMode ? null : /* @__PURE__ */ jsx22(IconButton14, { icon: "upload", label: "Export the results: JSON, CSV, BSON or another collection", variant: "ghost", onPress: guard(t.id, () => exportPipeline(t.id)) })
       ] }),
-      /* @__PURE__ */ jsx23(Switch4, { label: "Allow disk use (for big $group and $sort stages)", checked: a.allowDiskUse, onChange: (v) => void guard(t.id, () => setAllowDiskUse(t.id, v))() }),
-      a.confirmWrite ? /* @__PURE__ */ jsx23(Callout16, { tone: "danger", icon: "warning", title: `Run ${a.confirmWrite.stage} into ${a.confirmWrite.target}?`, children: /* @__PURE__ */ jsxs19(Box19, { gap: "sm", children: [
-        /* @__PURE__ */ jsx23(Text19, { children: `${a.confirmWrite.stage === "$out" ? `$out replaces everything in ${a.confirmWrite.target} with this pipeline's results.` : `$merge writes this pipeline's results into ${a.confirmWrite.target}.`}${a.confirmWrite.exists === false ? " It does not exist yet." : typeof a.confirmWrite.count === "number" ? ` It holds ${a.confirmWrite.count.toLocaleString("en-US")} document${a.confirmWrite.count === 1 ? "" : "s"} now${a.confirmWrite.stage === "$out" ? ", all replaced" : ""}.` : ""}` }),
+      /* @__PURE__ */ jsx22(Switch4, { label: "Allow disk use (for big $group and $sort stages)", checked: a.allowDiskUse, onChange: (v) => void guard(t.id, () => setAllowDiskUse(t.id, v))() }),
+      a.confirmWrite ? /* @__PURE__ */ jsx22(Callout16, { tone: "danger", icon: "warning", title: `Run ${a.confirmWrite.stage} into ${a.confirmWrite.target}?`, children: /* @__PURE__ */ jsxs19(Box18, { gap: "sm", children: [
+        /* @__PURE__ */ jsx22(Text19, { children: `${a.confirmWrite.stage === "$out" ? `$out replaces everything in ${a.confirmWrite.target} with this pipeline's results.` : `$merge writes this pipeline's results into ${a.confirmWrite.target}.`}${a.confirmWrite.exists === false ? " It does not exist yet." : typeof a.confirmWrite.count === "number" ? ` It holds ${a.confirmWrite.count.toLocaleString("en-US")} document${a.confirmWrite.count === 1 ? "" : "s"} now${a.confirmWrite.stage === "$out" ? ", all replaced" : ""}.` : ""}` }),
         /* @__PURE__ */ jsxs19(Row18, { gap: "xs", children: [
-          /* @__PURE__ */ jsx23(Button17, { variant: "solid", tone: "danger", onPress: guard(t.id, () => runPipeline(t.id, true)), children: "Run and write" }),
-          /* @__PURE__ */ jsx23(Button17, { variant: "ghost", onPress: () => cancelWrite(t.id), children: "Cancel" })
+          /* @__PURE__ */ jsx22(Button16, { variant: "solid", tone: "danger", onPress: guard(t.id, () => runPipeline(t.id, true)), children: "Run and write" }),
+          /* @__PURE__ */ jsx22(Button16, { variant: "ghost", onPress: () => cancelWrite(t.id), children: "Cancel" })
         ] })
       ] }) }) : null,
-      /* @__PURE__ */ jsx23(TabNoticeView, { id: t.id, at: "top", places: AGGREGATION_PLACES }),
-      t.error ? /* @__PURE__ */ jsx23(Callout16, { tone: "danger", icon: "error", title: "The pipeline failed", children: t.error }) : null
+      /* @__PURE__ */ jsx22(TabNoticeView, { id: t.id, at: "top", places: AGGREGATION_PLACES }),
+      t.error ? /* @__PURE__ */ jsx22(Callout16, { tone: "danger", icon: "error", title: "The pipeline failed", children: t.error }) : null
     ] }),
-    /* @__PURE__ */ jsx23(Separator, {}),
-    a.textMode ? /* @__PURE__ */ jsx23(TextEditor, { t, a }) : /* @__PURE__ */ jsxs19(Box19, { gap: "sm", children: [
-      /* @__PURE__ */ jsx23(StageList, { t, a }),
-      /* @__PURE__ */ jsx23(StageEditor, { t, a })
+    /* @__PURE__ */ jsx22(Separator, {}),
+    a.textMode ? /* @__PURE__ */ jsx22(TextEditor, { t, a }) : /* @__PURE__ */ jsxs19(Box18, { gap: "sm", children: [
+      /* @__PURE__ */ jsx22(StageList, { t, a }),
+      /* @__PURE__ */ jsx22(StageEditor, { t, a })
     ] }),
-    t.page || t.loading ? /* @__PURE__ */ jsx23(Separator, {}) : null,
-    /* @__PURE__ */ jsxs19(Box19, { gap: GAP.section, children: [
-      /* @__PURE__ */ jsxs19(Box19, { gap: GAP.tight, children: [
-        t.page || t.loading ? /* @__PURE__ */ jsx23(Text19, { weight: "semibold", children: "Results" }) : null,
-        /* @__PURE__ */ jsx23(Results2, { t })
+    t.page || t.loading ? /* @__PURE__ */ jsx22(Separator, {}) : null,
+    /* @__PURE__ */ jsxs19(Box18, { gap: GAP.section, children: [
+      /* @__PURE__ */ jsxs19(Box18, { gap: GAP.tight, children: [
+        t.page || t.loading ? /* @__PURE__ */ jsx22(Text19, { weight: "semibold", children: "Results" }) : null,
+        /* @__PURE__ */ jsx22(Results2, { t })
       ] }),
-      /* @__PURE__ */ jsx23(TabNoticeView, { id: t.id, at: "results", places: AGGREGATION_PLACES })
+      /* @__PURE__ */ jsx22(TabNoticeView, { id: t.id, at: "results", places: AGGREGATION_PLACES })
     ] }),
-    /* @__PURE__ */ jsx23(Separator, {}),
-    /* @__PURE__ */ jsxs19(Box19, { gap: "sm", children: [
-      /* @__PURE__ */ jsx23(ExplainSection, { t }),
-      /* @__PURE__ */ jsx23(Separator, {}),
-      /* @__PURE__ */ jsx23(CreateView, { t, a }),
-      /* @__PURE__ */ jsx23(Separator, {}),
-      /* @__PURE__ */ jsx23(Saved, { t, a }),
-      /* @__PURE__ */ jsx23(Separator, {}),
-      /* @__PURE__ */ jsx23(CodeSection, { op: aggOperation(t), description: "The stages that are on, as driver code.", emptyText: "A stage does not parse yet: fix it to see its code." })
+    /* @__PURE__ */ jsx22(Separator, {}),
+    /* @__PURE__ */ jsxs19(Box18, { gap: "sm", children: [
+      /* @__PURE__ */ jsx22(ExplainSection, { t }),
+      /* @__PURE__ */ jsx22(Separator, {}),
+      /* @__PURE__ */ jsx22(CreateView, { t, a }),
+      /* @__PURE__ */ jsx22(Separator, {}),
+      /* @__PURE__ */ jsx22(Saved, { t, a }),
+      /* @__PURE__ */ jsx22(Separator, {}),
+      /* @__PURE__ */ jsx22(CodeSection, { op: aggOperation(t), description: "The stages that are on, as driver code.", emptyText: "A stage does not parse yet: fix it to see its code." })
     ] })
   ] });
 }
@@ -12056,8 +12048,8 @@ import {
 } from "orca";
 
 // src/panel/document-view.tsx
-import { Badge as Badge7, Box as Box20, Button as Button18, Callout as Callout17, CodeView as CodeView13, EmptyState as EmptyState3, IconButton as IconButton15, Row as Row19, Skeleton as Skeleton12, Switch as Switch5, Text as Text20, Toolbar as Toolbar15, Tree as Tree4 } from "orca";
-import { jsx as jsx24, jsxs as jsxs20 } from "orca/jsx-runtime";
+import { Badge as Badge7, Box as Box19, Button as Button17, Callout as Callout17, CodeView as CodeView13, EmptyState as EmptyState3, IconButton as IconButton15, Row as Row19, Skeleton as Skeleton12, Switch as Switch5, Text as Text20, Toolbar as Toolbar14, Tree as Tree4 } from "orca";
+import { jsx as jsx23, jsxs as jsxs20 } from "orca/jsx-runtime";
 var VIEWS2 = Object.entries(DOC_VIEWS).map(([value, label]) => ({ value, label }));
 function entries(v) {
   return Array.isArray(v) ? v.map((x, i) => [i, x]) : Object.entries(v);
@@ -12083,8 +12075,8 @@ function DocTree({ t, f, doc: doc2 }) {
   const selected2 = f.selected ? parseTreeKey(f.selected).path : void 0;
   const value = selected2?.length ? valueAt(doc2, selected2) : void 0;
   const canEdit = !t.readOnly && selected2?.length && selected2[0] !== "_id";
-  return /* @__PURE__ */ jsxs20(Box20, { gap: GAP.group, children: [
-    /* @__PURE__ */ jsx24(
+  return /* @__PURE__ */ jsxs20(Box19, { gap: GAP.group, children: [
+    /* @__PURE__ */ jsx23(
       Tree4,
       {
         label: "Fields",
@@ -12100,26 +12092,26 @@ function DocTree({ t, f, doc: doc2 }) {
         }
       }
     ),
-    selected2?.length ? /* @__PURE__ */ jsxs20(Toolbar15, { label: "Field actions", gap: "xs", children: [
-      canEdit ? /* @__PURE__ */ jsx24(Button18, { size: "sm", icon: "edit", onPress: guard(t.id, () => editField(t.id, f.id, selected2)), children: "Edit field" }) : null,
-      value !== void 0 ? /* @__PURE__ */ jsx24(Badge7, { children: BSON_TYPE_LABELS[bsonType(value)] }) : null
-    ] }) : /* @__PURE__ */ jsx24(Text20, { size: "xs", muted: true, children: t.readOnly ? "Select a field to see its type." : "Select a field to edit it. Enter edits." })
+    selected2?.length ? /* @__PURE__ */ jsxs20(Toolbar14, { label: "Field actions", gap: "xs", children: [
+      canEdit ? /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "edit", onPress: guard(t.id, () => editField(t.id, f.id, selected2)), children: "Edit field" }) : null,
+      value !== void 0 ? /* @__PURE__ */ jsx23(Badge7, { children: BSON_TYPE_LABELS[bsonType(value)] }) : null
+    ] }) : /* @__PURE__ */ jsx23(Text20, { size: "xs", muted: true, children: t.readOnly ? "Select a field to see its type." : "Select a field to edit it. Enter edits." })
   ] });
 }
 function DocBody({ t, f, doc: doc2 }) {
-  if (f.view === "tree") return /* @__PURE__ */ jsx24(DocTree, { t, f, doc: doc2 });
+  if (f.view === "tree") return /* @__PURE__ */ jsx23(DocTree, { t, f, doc: doc2 });
   const short = shortenLongStrings(doc2);
   const shown = f.fullValues ? doc2 : short.value;
-  const longValues = /* @__PURE__ */ jsx24(LongValues, { count: short.count, full: Boolean(f.fullValues), onChange: (fullValues) => setFocus(t.id, { fullValues }) });
+  const longValues = /* @__PURE__ */ jsx23(LongValues, { count: short.count, full: Boolean(f.fullValues), onChange: (fullValues) => setFocus(t.id, { fullValues }) });
   if (f.view === "shell") {
-    return /* @__PURE__ */ jsxs20(Box20, { gap: GAP.group, children: [
-      /* @__PURE__ */ jsx24(CodeView13, { label: "Document in shell syntax", code: toShell(shown), language: "javascript", lineNumbers: true, maxHeight: "lg" }),
+    return /* @__PURE__ */ jsxs20(Box19, { gap: GAP.group, children: [
+      /* @__PURE__ */ jsx23(CodeView13, { label: "Document in shell syntax", code: toShell(shown), language: "javascript", lineNumbers: true, maxHeight: "lg" }),
       longValues
     ] });
   }
-  return /* @__PURE__ */ jsxs20(Box20, { gap: GAP.group, children: [
-    /* @__PURE__ */ jsx24(Switch5, { label: "Relaxed Extended JSON", checked: f.relaxed, onChange: (relaxed) => setFocus(t.id, { relaxed }) }),
-    /* @__PURE__ */ jsx24(CodeView13, { label: "Document as Extended JSON", code: toJsonText(shown, f.relaxed), language: "json", lineNumbers: true, maxHeight: "lg" }),
+  return /* @__PURE__ */ jsxs20(Box19, { gap: GAP.group, children: [
+    /* @__PURE__ */ jsx23(Switch5, { label: "Relaxed Extended JSON", checked: f.relaxed, onChange: (relaxed) => setFocus(t.id, { relaxed }) }),
+    /* @__PURE__ */ jsx23(CodeView13, { label: "Document as Extended JSON", code: toJsonText(shown, f.relaxed), language: "json", lineNumbers: true, maxHeight: "lg" }),
     longValues
   ] });
 }
@@ -12128,35 +12120,43 @@ function DocumentView({ t }) {
   if (!f) return null;
   const inTab = Boolean(t.docTab);
   const doc2 = f.doc;
-  return /* @__PURE__ */ jsxs20(Box20, { gap: "sm", children: [
+  return /* @__PURE__ */ jsxs20(Box19, { gap: "sm", children: [
     /* @__PURE__ */ jsxs20(Row19, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ jsxs20(Box20, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ jsx24(Text20, { weight: "semibold", truncate: true, children: toShellInline(f.id) }),
-        /* @__PURE__ */ jsx24(PlaceLine, { places: [{ ...t.ns, writes: true }], ...doc2 ? { detail: `${Object.keys(doc2).length} fields` } : {} })
+      /* @__PURE__ */ jsxs20(Box19, { gap: "none", grow: true, children: [
+        /* @__PURE__ */ jsx23(Text20, { weight: "semibold", truncate: true, children: toShellInline(f.id) }),
+        /* @__PURE__ */ jsx23(PlaceLine, { places: [{ ...t.ns, writes: true }], ...doc2 ? { detail: `${Object.keys(doc2).length} fields` } : {} })
       ] }),
-      /* @__PURE__ */ jsxs20(Toolbar15, { label: "Open document", gap: "xs", children: [
-        /* @__PURE__ */ jsx24(IconButton15, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f.loading || f.deleted, onPress: guard(t.id, () => loadFocus(t.id)) }),
-        !inTab ? /* @__PURE__ */ jsx24(IconButton15, { icon: "file-text", label: "Open in a tab", variant: "ghost", size: "sm", disabled: f.deleted, onPress: guard(t.id, () => openDocumentTab(t.id, f.id)) }) : null,
-        inTab ? /* @__PURE__ */ jsx24(IconButton15, { icon: "close", label: `Close ${t.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t.id) }) : /* @__PURE__ */ jsx24(Button18, { size: "sm", icon: "close", variant: "ghost", onPress: () => closeDocument(t.id), children: "Back to results" })
+      /* @__PURE__ */ jsxs20(Toolbar14, { label: "Open document", gap: "xs", children: [
+        /* @__PURE__ */ jsx23(IconButton15, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f.loading || f.deleted, onPress: guard(t.id, () => loadFocus(t.id)) }),
+        !inTab ? /* @__PURE__ */ jsx23(IconButton15, { icon: "file-text", label: "Open in a tab", variant: "ghost", size: "sm", disabled: f.deleted, onPress: guard(t.id, () => openDocumentTab(t.id, f.id)) }) : null,
+        inTab ? /* @__PURE__ */ jsx23(IconButton15, { icon: "close", label: `Close ${t.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t.id) }) : /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "close", variant: "ghost", onPress: () => closeDocument(t.id), children: "Back to results" })
       ] })
     ] }),
-    f.deleted ? /* @__PURE__ */ jsx24(EmptyState3, { icon: "delete", title: "Document deleted", description: `${toShellInline(f.id)} is no longer in ${nsLabel(t.ns)}.` }) : f.error ? /* @__PURE__ */ jsx24(Callout17, { tone: "danger", icon: "error", title: "Could not read the document", children: f.error }) : !doc2 ? /* @__PURE__ */ jsx24(Skeleton12, { lines: 8, label: "Reading the document" }) : /* @__PURE__ */ jsxs20(Box20, { gap: "sm", children: [
+    f.deleted ? /* @__PURE__ */ jsx23(EmptyState3, { icon: "delete", title: "Document deleted", description: `${toShellInline(f.id)} is no longer in ${nsLabel(t.ns)}.` }) : f.error ? /* @__PURE__ */ jsx23(Callout17, { tone: "danger", icon: "error", title: "Could not read the document", children: f.error }) : !doc2 ? /* @__PURE__ */ jsx23(Skeleton12, { lines: 8, label: "Reading the document" }) : /* @__PURE__ */ jsxs20(Box19, { gap: "sm", children: [
       /* @__PURE__ */ jsxs20(Row19, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-        /* @__PURE__ */ jsx24(Toolbar15, { label: "Show the document as", gap: "xs", children: VIEWS2.map((v) => /* @__PURE__ */ jsx24(Button18, { size: "sm", variant: f.view === v.value ? "solid" : "ghost", tone: f.view === v.value ? "accent" : "neutral", onPress: () => setDocView(t.id, v.value), children: v.label }, v.value)) }),
+        /* @__PURE__ */ jsx23(Toolbar14, { label: "Show the document as", gap: "xs", children: VIEWS2.map((v) => /* @__PURE__ */ jsx23(Button17, { size: "sm", variant: f.view === v.value ? "solid" : "ghost", tone: f.view === v.value ? "accent" : "neutral", onPress: () => setDocView(t.id, v.value), children: v.label }, v.value)) }),
         /* @__PURE__ */ jsxs20(Row19, { gap: "xs", align: "center", children: [
-          t.readOnly ? /* @__PURE__ */ jsx24(Badge7, { tone: "warning", children: "Read only" }) : null,
-          /* @__PURE__ */ jsx24(Button18, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t.id, () => copyAsJson(t.id, [doc2], f.relaxed)), children: "Copy as JSON" })
+          t.readOnly ? /* @__PURE__ */ jsx23(Badge7, { tone: "warning", children: "Read only" }) : null,
+          /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t.id, () => copyAsJson(t.id, [doc2], f.relaxed)), children: "Copy as JSON" })
         ] })
       ] }),
-      /* @__PURE__ */ jsx24(DocBody, { t, f, doc: doc2 }),
-      !t.readOnly ? /* @__PURE__ */ jsxs20(Toolbar15, { label: "Document actions", gap: "xs", children: [
-        /* @__PURE__ */ jsx24(Button18, { size: "sm", icon: "edit", onPress: guard(t.id, () => editDocument(t.id, f.id)), children: "Edit document" }),
-        /* @__PURE__ */ jsx24(Button18, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t.id, f.id), children: "Add field" }),
-        /* @__PURE__ */ jsx24(Button18, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t.id, () => cloneDocument(t.id, f.id)), children: "Clone" }),
-        /* @__PURE__ */ jsx24(Button18, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard(t.id, () => askDeleteFocused(t.id)), children: "Delete" })
+      /* @__PURE__ */ jsx23(DocBody, { t, f, doc: doc2 }),
+      !t.readOnly ? /* @__PURE__ */ jsxs20(Toolbar14, { label: "Document actions", gap: "xs", children: [
+        /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "edit", onPress: guard(t.id, () => editDocument(t.id, f.id)), children: "Edit document" }),
+        /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t.id, f.id), children: "Add field" }),
+        /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t.id, () => cloneDocument(t.id, f.id)), children: "Clone" }),
+        /* @__PURE__ */ jsx23(Button17, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard(t.id, () => askDeleteFocused(t.id)), children: "Delete" })
       ] }) : null
     ] })
   ] });
+}
+
+// src/panel/segmented.tsx
+import { Box as Box20, Button as Button18, Toolbar as Toolbar15 } from "orca";
+import { jsx as jsx24 } from "orca/jsx-runtime";
+function Segmented({ label, value, options: options4, onChange }) {
+  const columns = Math.min(6, Math.max(1, options4.length));
+  return /* @__PURE__ */ jsx24(Toolbar15, { label, gap: "none", children: /* @__PURE__ */ jsx24(Box20, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o) => /* @__PURE__ */ jsx24(Button18, { size: "sm", variant: o.value === value ? "solid" : "ghost", onPress: () => o.value !== value && onChange(o.value), children: o.label }, o.value)) }) });
 }
 
 // src/panel/editors-view.tsx
