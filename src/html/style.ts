@@ -218,7 +218,8 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .ms-kv dd[data-code=true] { font-family: var(--ms-mono); font-size: 12px; }
 .ms-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
-.ms-empty .ms-icon { width: 24px; height: 24px; color: var(--orca-muted-foreground); }
+/* Its own icon only: the buttons under it keep theirs. */
+.ms-empty > .ms-icon { width: 24px; height: 24px; color: var(--orca-muted-foreground); }
 .ms-unsupported { border: 1px dashed var(--orca-border); border-radius: var(--ms-radius); padding: 6px 8px; font-size: 12px; color: var(--orca-muted-foreground); }
 
 /* Table: one scroll area for header and rows, so the header scrolls sideways with its cells and
