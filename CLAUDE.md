@@ -11,6 +11,7 @@ features, `CONTRIBUTING.md` the human workflow; this file is what an agent needs
 | `src/worker/shell-thread.mjs` | The shell's script thread, with its own `bson` | Bundled to `dist/shell-thread.mjs` via `dev/shell-thread-entry.mjs` |
 | `src/panel.tsx`, `src/panel/` | The sidebar panel, built from Orca components (`*-state.ts` + `*-view.tsx` per feature) | Bundled to `dist/panel.js` |
 | `src/editor/` | The Mongo Shell custom editor (CodeMirror) | Loaded **as source**, one request per module |
+| `src/html/` | The same panel as an HTML panel ("Mongo Studio (HTML preview)"): the `orca` module re-implemented over Preact, with CodeMirror for `CodeInput`/`CodeView` | Bundled with `src/panel/` to `dist/panel-html.js` + `dist/panel.html` |
 | `src/shared/` | Pure code: model, URI/shell parsers, Extended JSON, codegen, SQL→MQL | Bundled into the worker and panel; the editor loads the modules it imports **unbundled** |
 | `src/protocol.ts` | The typed contract: every `plugin.request` method and every pushed event | The only coupling between panel and worker |
 

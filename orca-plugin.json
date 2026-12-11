@@ -19,6 +19,13 @@
         "icon": "database",
         "entry": "dist/panel.js",
         "ui": "components"
+      },
+      {
+        "id": "mongo-studio-html",
+        "title": "Mongo Studio (HTML preview)",
+        "icon": "database",
+        "entry": "dist/panel.html",
+        "ui": "html"
       }
     ],
     "commands": [
