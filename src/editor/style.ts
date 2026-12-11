@@ -130,7 +130,7 @@ export function editorTheme(): Extension[] {
     { tag: [t.number, t.bool, t.null, t.atom], color: 'var(--ms-syn-number)' },
     { tag: [t.comment, t.lineComment, t.blockComment], color: 'var(--orca-muted-foreground)', fontStyle: 'italic' },
     { tag: [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName))], color: 'var(--ms-syn-function)' },
-    // A query field's top-level `{ status: 1 }` parses as a block, its keys as labels.
+    // Labels too: a script line `{ status: 1 }` parses as a block, its first key as a label.
     { tag: [t.propertyName, t.attributeName, t.labelName], color: 'var(--ms-syn-property)' },
     { tag: [t.typeName, t.className, t.namespace], color: 'var(--ms-syn-type)' },
     { tag: [t.variableName, t.definition(t.variableName)], color: 'var(--orca-foreground)' },

@@ -28069,7 +28069,7 @@ function editorTheme() {
     { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "var(--ms-syn-number)" },
     { tag: [tags.comment, tags.lineComment, tags.blockComment], color: "var(--orca-muted-foreground)", fontStyle: "italic" },
     { tag: [tags.function(tags.variableName), tags.function(tags.propertyName), tags.function(tags.definition(tags.variableName))], color: "var(--ms-syn-function)" },
-    // A query field's top-level `{ status: 1 }` parses as a block, its keys as labels.
+    // Labels too: a script line `{ status: 1 }` parses as a block, its first key as a label.
     { tag: [tags.propertyName, tags.attributeName, tags.labelName], color: "var(--ms-syn-property)" },
     { tag: [tags.typeName, tags.className, tags.namespace], color: "var(--ms-syn-type)" },
     { tag: [tags.variableName, tags.definition(tags.variableName)], color: "var(--orca-foreground)" },
@@ -28150,6 +28150,12 @@ function language2(name2) {
     default:
       return [];
   }
+}
+function fieldLanguage(name2) {
+  if (name2 === "javascript" || name2 === "js" || name2 === "mongo" || name2 === "node") {
+    return [new LanguageSupport(javascriptLanguage.configure({ top: "SingleExpression" }))];
+  }
+  return language2(name2);
 }
 function foldPlaceholder() {
   return codeFolding({
@@ -28293,7 +28299,7 @@ function CodeInput(props) {
       bracketMatching(),
       // No auto-closed brackets, as in Orca's CodeInput: the panel reads an unclosed bracket as
       // a query still being typed, and holds its error until Run.
-      ...language2(props.language),
+      ...fieldLanguage(props.language),
       ...editorTheme(),
       EditorView.lineWrapping,
       editable2.current.of(EditorView.editable.of(!props.disabled)),

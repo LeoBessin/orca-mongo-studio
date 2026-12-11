@@ -9,7 +9,7 @@
 //   submitting.
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks'
 import {
-  acceptCompletion, autocompletion, c, csharp, java, python, ruby, StreamLanguage, bracketMatching, codeFolding, Compartment, completionKeymap, defaultKeymap,
+  acceptCompletion, autocompletion, c, csharp, javascriptLanguage, LanguageSupport, java, python, ruby, StreamLanguage, bracketMatching, codeFolding, Compartment, completionKeymap, defaultKeymap,
   drawSelection, EditorState, EditorView, foldAll, foldEffect, foldGutter, foldKeymap, foldable, foldedRanges, highlightSpecialChars,
   history, historyKeymap, insertNewlineAndIndent, javascript, json, keymap, lineNumbers, placeholder as placeholderExt, Prec,
   setDiagnostics, unfoldAll, type Completion, type CompletionContext, type CompletionResult, type Diagnostic, type Extension
@@ -44,6 +44,18 @@ function language(name: string | undefined): Extension[] {
     default:
       return []
   }
+}
+
+/**
+ * A code field holds one expression (a filter `{ a: 1, b: 2 }`, a statement `db.c.find()`), so
+ * JavaScript parses it as one: as a script, a leading `{` would open a block, making `a:` a label
+ * and `b` a variable.
+ */
+function fieldLanguage(name: string | undefined): Extension[] {
+  if (name === 'javascript' || name === 'js' || name === 'mongo' || name === 'node') {
+    return [new LanguageSupport(javascriptLanguage.configure({ top: 'SingleExpression' }))]
+  }
+  return language(name)
 }
 
 // ---- CodeView ----
@@ -236,7 +248,7 @@ export function CodeInput(props: CodeInputProps) {
       bracketMatching(),
       // No auto-closed brackets, as in Orca's CodeInput: the panel reads an unclosed bracket as
       // a query still being typed, and holds its error until Run.
-      ...language(props.language),
+      ...fieldLanguage(props.language),
       ...editorTheme(),
       EditorView.lineWrapping,
       editable.current.of(EditorView.editable.of(!props.disabled)),
