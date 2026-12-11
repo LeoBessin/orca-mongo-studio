@@ -554,7 +554,11 @@ describe('shell statements in the query bar', () => {
 
 describe('Shell mode', () => {
   const statement = { type: 'Textarea', label: 'Statement' }
-  const mode = { type: 'RadioGroup', label: 'Query as' }
+  // The Shell / Filter, projection, sort switch: the chosen segment is the filled button.
+  const MODE_LABELS = { shell: 'Shell', fields: 'Filter, projection, sort' } as const
+  const modeOf = (view: { find(q: object): { props: Record<string, unknown> } | null }) =>
+    view.find({ type: 'Button', text: MODE_LABELS.shell })?.props.variant === 'solid' ? 'shell' : 'fields'
+  const pickMode = (view: { press(q: object): Promise<unknown> }, mode: keyof typeof MODE_LABELS) => view.press({ type: 'Button', text: MODE_LABELS[mode] })
 
   async function shellTab(host: ReturnType<typeof setup>['host'], collection = 'orders') {
     const view = await at(host, `conn:c1/db:shop/coll:${collection}`)
@@ -565,7 +569,7 @@ describe('Shell mode', () => {
   test('a collection tab starts in Shell mode with a find of everything, and runs what is typed', async () => {
     const { host, calls } = setup({}, 'shell')
     const view = await shellTab(host)
-    assert.equal(view.valueOf(mode), 'shell')
+    assert.equal(modeOf(view), 'shell')
     assert.equal(view.valueOf(statement), 'db.getCollection("orders").find({})')
     assert.equal(view.find({ label: 'Filter' }), null)
     assert.deepEqual((calls.queryRun!.at(-1) as { spec: unknown }).spec, { filter: {}, skip: 0, limit: 0 })
@@ -580,20 +584,20 @@ describe('Shell mode', () => {
     const view = await shellTab(host)
     // Typed but not run: switching takes it to the fields all the same.
     await view.type(statement, `db.getCollection("orders").find({ a: 1 }, { b: 1 })`, { replace: true })
-    await view.select(mode, 'fields')
+    await pickMode(view, 'fields')
     assert.equal(host.data().storage['mongo-studio.queryMode'], 'fields')
     assert.equal(view.valueOf({ label: 'Filter' }), '{ a: 1 }')
     assert.equal(view.valueOf({ label: 'Projection' }), '{ b: 1 }')
     await view.type({ label: 'Filter' }, '{ a: 2 }', { replace: true })
     await view.type({ label: 'Sort' }, '{ n: -1 }', { submit: true })
     assert.deepEqual((calls.queryRun!.at(-1) as { spec: { filter: unknown } }).spec.filter, { a: int(2) })
-    await view.select(mode, 'shell')
+    await pickMode(view, 'shell')
     assert.equal(view.valueOf(statement), 'db.getCollection("orders").find({ a: 2 }, { b: 1 }).sort({ n: -1 })')
-    await view.select(mode, 'fields')
+    await pickMode(view, 'fields')
     await view.select({ type: 'Tabs' }, 'tree')
     await view.selectItem(tree, 'conn:c1/db:shop/coll:archive')
     await view.press({ text: 'Open' })
-    assert.equal(view.valueOf(mode), 'fields', 'a new tab starts in the mode last chosen')
+    assert.equal(modeOf(view), 'fields', 'a new tab starts in the mode last chosen')
   })
 
   test('a count stays as typed after it runs; a statement that is no find leaves the fields as run', async () => {
@@ -602,11 +606,11 @@ describe('Shell mode', () => {
     await view.type(statement, "db.getCollection('orders').countDocuments({ status: 'A' })", { replace: true, submit: true })
     assert.ok(view.find({ text: 'countDocuments: 2 documents.' }))
     assert.equal(view.valueOf(statement), "db.getCollection('orders').countDocuments({ status: 'A' })")
-    await view.select(mode, 'fields')
+    await pickMode(view, 'fields')
     assert.equal(view.valueOf({ label: 'Filter' }), "{ status: 'A' }")
-    await view.select(mode, 'shell')
+    await pickMode(view, 'shell')
     await view.type(statement, 'db.orders.getIndexes()', { replace: true })
-    await view.select(mode, 'fields')
+    await pickMode(view, 'fields')
     assert.ok(view.find({ text: /isn't a find on this collection, so the fields keep the query as last run/ }))
     assert.equal(view.valueOf({ label: 'Filter' }), "{ status: 'A' }")
   })

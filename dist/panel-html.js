@@ -38262,6 +38262,12 @@ function DocumentView({ t: t4 }) {
   ] });
 }
 
+// src/panel/segmented.tsx
+function Segmented({ label, value, options: options4, onChange }) {
+  const columns = Math.min(6, Math.max(1, options4.length));
+  return /* @__PURE__ */ jsx2(Toolbar2, { label, gap: "none", children: /* @__PURE__ */ jsx2(Box2, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o3) => /* @__PURE__ */ jsx2(Button2, { size: "sm", variant: o3.value === value ? "solid" : "ghost", onPress: () => o3.value !== value && onChange(o3.value), children: o3.label }, o3.value)) }) });
+}
+
 // src/panel/editors-view.tsx
 var guard3 = guardAt("results");
 function ValueInputs({ t: t4, draft }) {
@@ -38517,7 +38523,7 @@ function ShellInput({ t: t4 }) {
 function QueryBar({ t: t4 }) {
   const extras = [t4.text.collation && "collation", t4.text.skip && `skip ${t4.text.skip}`, t4.text.limit && `limit ${t4.text.limit}`].filter(Boolean).join(", ");
   const modes = hasShellMode(t4);
-  const switcher = modes ? /* @__PURE__ */ jsx2(RadioGroup2, { label: "Query as", orientation: "horizontal", value: t4.queryMode, options: QUERY_MODES, onChange: (v3) => setQueryMode(t4.id, v3) }) : null;
+  const switcher = modes ? /* @__PURE__ */ jsx2(Segmented, { label: "Query as", value: t4.queryMode, options: QUERY_MODES, onChange: (v3) => setQueryMode(t4.id, v3) }) : null;
   if (modes && t4.queryMode === "shell") {
     return /* @__PURE__ */ jsxs(Box2, { gap: GAP.group, children: [
       switcher,

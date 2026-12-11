@@ -10,7 +10,6 @@ import {
   IconButton,
   Input,
   read,
-  RadioGroup,
   Row,
   Select,
   Separator,
@@ -58,6 +57,7 @@ import { runBar, setQueryMode, setShellText, syncFromShell } from './statement-s
 import { StatementOfferView } from './statement-view'
 import { isShellStatement } from '../shared/shell-call'
 import { DocumentView } from './document-view'
+import { Segmented, type Segment } from './segmented'
 import { QueryCodeInput } from './code-input'
 import { Editors } from './editors-view'
 import { UpdateMany } from './update-view'
@@ -97,7 +97,7 @@ function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: Query
   )
 }
 
-const QUERY_MODES = [
+const QUERY_MODES: Segment<QueryMode>[] = [
   { value: 'shell', label: 'Shell' },
   { value: 'fields', label: 'Filter, projection, sort' }
 ]
@@ -128,7 +128,7 @@ function ShellInput({ t }: { t: CollTab }): OrcaNode {
 function QueryBar({ t }: { t: CollTab }): OrcaNode {
   const extras = [t.text.collation && 'collation', t.text.skip && `skip ${t.text.skip}`, t.text.limit && `limit ${t.text.limit}`].filter(Boolean).join(', ')
   const modes = hasShellMode(t)
-  const switcher = modes ? <RadioGroup label="Query as" orientation="horizontal" value={t.queryMode} options={QUERY_MODES} onChange={(v) => setQueryMode(t.id, v as QueryMode)} /> : null
+  const switcher = modes ? <Segmented label="Query as" value={t.queryMode} options={QUERY_MODES} onChange={(v) => setQueryMode(t.id, v)} /> : null
   if (modes && t.queryMode === 'shell') {
     return (
       <Box gap={GAP.group}>

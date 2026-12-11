@@ -12031,21 +12031,20 @@ function AggregationTab({ id }) {
 // src/panel/collection-view.tsx
 import {
   Badge as Badge8,
-  Box as Box22,
-  Button as Button20,
+  Box as Box23,
+  Button as Button21,
   Callout as Callout20,
   Collapsible as Collapsible12,
   Field as Field2,
   IconButton as IconButton16,
   Input as Input14,
   read as read26,
-  RadioGroup as RadioGroup9,
   Row as Row22,
   Select as Select13,
   Separator as Separator2,
   Table as Table15,
   Text as Text23,
-  Toolbar as Toolbar15
+  Toolbar as Toolbar16
 } from "orca";
 
 // src/panel/document-view.tsx
@@ -12152,9 +12151,17 @@ function DocumentView({ t }) {
   ] });
 }
 
+// src/panel/segmented.tsx
+import { Box as Box20, Button as Button18, Toolbar as Toolbar15 } from "orca";
+import { jsx as jsx24 } from "orca/jsx-runtime";
+function Segmented({ label, value, options: options4, onChange }) {
+  const columns = Math.min(6, Math.max(1, options4.length));
+  return /* @__PURE__ */ jsx24(Toolbar15, { label, gap: "none", children: /* @__PURE__ */ jsx24(Box20, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o) => /* @__PURE__ */ jsx24(Button18, { size: "sm", variant: o.value === value ? "solid" : "ghost", onPress: () => o.value !== value && onChange(o.value), children: o.label }, o.value)) }) });
+}
+
 // src/panel/editors-view.tsx
-import { Box as Box20, Button as Button18, Callout as Callout18, Card as Card5, Input as Input12, RadioGroup as RadioGroup7, Row as Row20, Select as Select12, Text as Text21, Textarea as Textarea8 } from "orca";
-import { jsx as jsx24, jsxs as jsxs21 } from "orca/jsx-runtime";
+import { Box as Box21, Button as Button19, Callout as Callout18, Card as Card5, Input as Input12, RadioGroup as RadioGroup7, Row as Row20, Select as Select12, Text as Text21, Textarea as Textarea8 } from "orca";
+import { jsx as jsx25, jsxs as jsxs21 } from "orca/jsx-runtime";
 var guard3 = guardAt("results");
 function ValueInputs({ t, draft }) {
   const set16 = (values) => setDraft(t.id, { ...draft, ...values });
@@ -12164,31 +12171,31 @@ function ValueInputs({ t, draft }) {
     case "null":
     case "minKey":
     case "maxKey":
-      return /* @__PURE__ */ jsx24(Text21, { muted: true, size: "sm", children: `This type has no value to enter.` });
+      return /* @__PURE__ */ jsx25(Text21, { muted: true, size: "sm", children: `This type has no value to enter.` });
     case "bool":
-      return /* @__PURE__ */ jsx24(RadioGroup7, { label: "Value", orientation: "horizontal", value: draft.text === "true" ? "true" : "false", options: [{ value: "true", label: "true" }, { value: "false", label: "false" }], onChange: (text) => set16({ text }) });
+      return /* @__PURE__ */ jsx25(RadioGroup7, { label: "Value", orientation: "horizontal", value: draft.text === "true" ? "true" : "false", options: [{ value: "true", label: "true" }, { value: "false", label: "false" }], onChange: (text) => set16({ text }) });
     case "object":
     case "array":
     case "javascript":
-      return /* @__PURE__ */ jsx24(Textarea8, { label: draft.type === "javascript" ? "Code" : "Value", rows: 8, value: draft.text, invalid, onChange: (text) => set16({ text }), onSubmit: () => void guard3(t.id, () => saveField(t.id))() });
+      return /* @__PURE__ */ jsx25(Textarea8, { label: draft.type === "javascript" ? "Code" : "Value", rows: 8, value: draft.text, invalid, onChange: (text) => set16({ text }), onSubmit: () => void guard3(t.id, () => saveField(t.id))() });
     case "binData":
-      return /* @__PURE__ */ jsxs21(Box20, { gap: GAP.group, children: [
-        /* @__PURE__ */ jsx24(Input12, { label: "Subtype (0 to 255)", value: draft.subtype, onChange: (subtype) => set16({ subtype }) }),
-        /* @__PURE__ */ jsx24(Textarea8, { label: "Data (base64)", rows: 3, value: draft.text, invalid, onChange: (text) => set16({ text }) })
+      return /* @__PURE__ */ jsxs21(Box21, { gap: GAP.group, children: [
+        /* @__PURE__ */ jsx25(Input12, { label: "Subtype (0 to 255)", value: draft.subtype, onChange: (subtype) => set16({ subtype }) }),
+        /* @__PURE__ */ jsx25(Textarea8, { label: "Data (base64)", rows: 3, value: draft.text, invalid, onChange: (text) => set16({ text }) })
       ] });
     case "regex":
       return /* @__PURE__ */ jsxs21(Row20, { gap: "xs", align: "end", children: [
-        /* @__PURE__ */ jsx24(Input12, { label: "Pattern", value: draft.text, invalid, onChange: (text) => set16({ text }), onSubmit: () => void guard3(t.id, () => saveField(t.id))() }),
-        /* @__PURE__ */ jsx24(Input12, { label: "Flags", value: draft.flags, placeholder: "i, m, s, x, u", onChange: (flags) => set16({ flags }) })
+        /* @__PURE__ */ jsx25(Input12, { label: "Pattern", value: draft.text, invalid, onChange: (text) => set16({ text }), onSubmit: () => void guard3(t.id, () => saveField(t.id))() }),
+        /* @__PURE__ */ jsx25(Input12, { label: "Flags", value: draft.flags, placeholder: "i, m, s, x, u", onChange: (flags) => set16({ flags }) })
       ] });
     case "timestamp":
       return /* @__PURE__ */ jsxs21(Row20, { gap: "xs", align: "end", children: [
-        /* @__PURE__ */ jsx24(Input12, { label: "Seconds (t)", value: draft.t, onChange: (v) => set16({ t: v }) }),
-        /* @__PURE__ */ jsx24(Input12, { label: "Increment (i)", value: draft.i, onChange: (i) => set16({ i }) })
+        /* @__PURE__ */ jsx25(Input12, { label: "Seconds (t)", value: draft.t, onChange: (v) => set16({ t: v }) }),
+        /* @__PURE__ */ jsx25(Input12, { label: "Increment (i)", value: draft.i, onChange: (i) => set16({ i }) })
       ] });
     default: {
       const labels = { date: "Date (UTC)", objectId: "ObjectId (24 hex digits)", uuid: "UUID" };
-      return /* @__PURE__ */ jsx24(Input12, { label: labels[draft.type] ?? "Value", value: draft.text, invalid, onChange: (text) => set16({ text }), onSubmit: () => void guard3(t.id, () => saveField(t.id))() });
+      return /* @__PURE__ */ jsx25(Input12, { label: labels[draft.type] ?? "Value", value: draft.text, invalid, onChange: (text) => set16({ text }), onSubmit: () => void guard3(t.id, () => saveField(t.id))() });
     }
   }
 }
@@ -12197,9 +12204,9 @@ function FieldEditorCard({ t, e }) {
   const unchanged = !e.adding && result.ok && e.original !== void 0 && JSON.stringify(result.value) === JSON.stringify(e.original);
   const originalType = e.original === void 0 ? void 0 : bsonType(e.original);
   const title = e.adding ? "Add a field" : `Edit ${pathText(e.path)}`;
-  return /* @__PURE__ */ jsx24(Card5, { title, description: `Document ${toShellInline(e.id)} in ${nsLabel(t.ns)}`, children: /* @__PURE__ */ jsxs21(Box20, { gap: "sm", children: [
-    e.adding ? /* @__PURE__ */ jsx24(Input12, { label: "Field name", placeholder: "name, or a.b for a nested field", value: e.newName ?? "", onChange: (v) => setNewFieldName(t.id, v) }) : null,
-    /* @__PURE__ */ jsx24(
+  return /* @__PURE__ */ jsx25(Card5, { title, description: `Document ${toShellInline(e.id)} in ${nsLabel(t.ns)}`, children: /* @__PURE__ */ jsxs21(Box21, { gap: "sm", children: [
+    e.adding ? /* @__PURE__ */ jsx25(Input12, { label: "Field name", placeholder: "name, or a.b for a nested field", value: e.newName ?? "", onChange: (v) => setNewFieldName(t.id, v) }) : null,
+    /* @__PURE__ */ jsx25(
       Select12,
       {
         label: "Type",
@@ -12208,15 +12215,15 @@ function FieldEditorCard({ t, e }) {
         onChange: (type) => setDraft(t.id, changeType(e.draft, type))
       }
     ),
-    originalType && originalType !== e.draft.type && !(originalType === "truncated") ? /* @__PURE__ */ jsx24(Text21, { size: "xs", tone: "warning", children: `Saving changes the type from ${BSON_TYPE_LABELS[originalType]} to ${EDIT_TYPES.find((o) => o.value === e.draft.type).label}.` }) : null,
-    /* @__PURE__ */ jsx24(ValueInputs, { t, draft: e.draft }),
-    draftHint(e.draft) ? /* @__PURE__ */ jsx24(Text21, { size: "xs", muted: true, children: draftHint(e.draft) }) : null,
-    !result.ok && (e.draft.text !== "" || e.error) ? /* @__PURE__ */ jsx24(Text21, { size: "xs", tone: "danger", children: result.error }) : null,
-    e.error ? /* @__PURE__ */ jsx24(Callout18, { tone: "danger", icon: "error", children: e.error }) : null,
+    originalType && originalType !== e.draft.type && !(originalType === "truncated") ? /* @__PURE__ */ jsx25(Text21, { size: "xs", tone: "warning", children: `Saving changes the type from ${BSON_TYPE_LABELS[originalType]} to ${EDIT_TYPES.find((o) => o.value === e.draft.type).label}.` }) : null,
+    /* @__PURE__ */ jsx25(ValueInputs, { t, draft: e.draft }),
+    draftHint(e.draft) ? /* @__PURE__ */ jsx25(Text21, { size: "xs", muted: true, children: draftHint(e.draft) }) : null,
+    !result.ok && (e.draft.text !== "" || e.error) ? /* @__PURE__ */ jsx25(Text21, { size: "xs", tone: "danger", children: result.error }) : null,
+    e.error ? /* @__PURE__ */ jsx25(Callout18, { tone: "danger", icon: "error", children: e.error }) : null,
     /* @__PURE__ */ jsxs21(Row20, { gap: "xs", wrap: true, children: [
-      /* @__PURE__ */ jsx24(Button18, { variant: "solid", tone: "accent", icon: "check", disabled: e.saving || unchanged, onPress: guard3(t.id, () => saveField(t.id)), children: e.saving ? "Saving…" : "Save field" }),
-      /* @__PURE__ */ jsx24(Button18, { variant: "ghost", onPress: () => closeEditor(t.id), children: "Cancel" }),
-      !e.adding ? /* @__PURE__ */ jsx24(Button18, { variant: "ghost", tone: "danger", icon: "delete", disabled: e.saving, onPress: guard3(t.id, () => removeField(t.id)), children: "Remove field" }) : null
+      /* @__PURE__ */ jsx25(Button19, { variant: "solid", tone: "accent", icon: "check", disabled: e.saving || unchanged, onPress: guard3(t.id, () => saveField(t.id)), children: e.saving ? "Saving…" : "Save field" }),
+      /* @__PURE__ */ jsx25(Button19, { variant: "ghost", onPress: () => closeEditor(t.id), children: "Cancel" }),
+      !e.adding ? /* @__PURE__ */ jsx25(Button19, { variant: "ghost", tone: "danger", icon: "delete", disabled: e.saving, onPress: guard3(t.id, () => removeField(t.id)), children: "Remove field" }) : null
     ] })
   ] }) });
 }
@@ -12225,8 +12232,8 @@ function DocEditorCard({ t, e }) {
   const problemText = problem ? typeof problem === "string" ? problem : problem.message : null;
   const title = e.mode === "edit" ? "Edit document" : e.mode === "clone" ? "Clone document" : "Insert document";
   const description = e.mode === "edit" ? `Replaces ${toShellInline(e.id)} in ${nsLabel(t.ns)}` : e.mode === "clone" ? `A copy without its _id, inserted into ${nsLabel(t.ns)}` : `Into ${nsLabel(t.ns)}. Leave _id out to have one made.`;
-  return /* @__PURE__ */ jsx24(Card5, { title, description, children: /* @__PURE__ */ jsxs21(Box20, { gap: "sm", children: [
-    /* @__PURE__ */ jsx24(
+  return /* @__PURE__ */ jsx25(Card5, { title, description, children: /* @__PURE__ */ jsxs21(Box21, { gap: "sm", children: [
+    /* @__PURE__ */ jsx25(
       Select12,
       {
         label: "Syntax",
@@ -12238,33 +12245,33 @@ function DocEditorCard({ t, e }) {
         onChange: (v) => setDocSyntax(t.id, v)
       }
     ),
-    /* @__PURE__ */ jsx24(Textarea8, { label: "Document", rows: 18, value: e.text, invalid: Boolean(problemText), onChange: (v) => setDocText(t.id, v), onSubmit: () => void guard3(t.id, () => saveDocument(t.id))() }),
-    problemText ? /* @__PURE__ */ jsx24(Text21, { size: "xs", tone: "danger", children: problemText }) : /* @__PURE__ */ jsx24(Text21, { size: "xs", muted: true, children: "Ctrl+Enter saves." }),
-    e.error ? /* @__PURE__ */ jsx24(Callout18, { tone: "danger", icon: "error", children: e.error }) : null,
+    /* @__PURE__ */ jsx25(Textarea8, { label: "Document", rows: 18, value: e.text, invalid: Boolean(problemText), onChange: (v) => setDocText(t.id, v), onSubmit: () => void guard3(t.id, () => saveDocument(t.id))() }),
+    problemText ? /* @__PURE__ */ jsx25(Text21, { size: "xs", tone: "danger", children: problemText }) : /* @__PURE__ */ jsx25(Text21, { size: "xs", muted: true, children: "Ctrl+Enter saves." }),
+    e.error ? /* @__PURE__ */ jsx25(Callout18, { tone: "danger", icon: "error", children: e.error }) : null,
     /* @__PURE__ */ jsxs21(Row20, { gap: "xs", children: [
-      /* @__PURE__ */ jsx24(Button18, { variant: "solid", tone: "accent", icon: "check", disabled: e.saving || Boolean(problemText), onPress: guard3(t.id, () => saveDocument(t.id)), children: e.saving ? "Saving…" : e.mode === "edit" ? "Save document" : "Insert" }),
-      /* @__PURE__ */ jsx24(Button18, { variant: "ghost", onPress: () => closeEditor(t.id), children: "Cancel" })
+      /* @__PURE__ */ jsx25(Button19, { variant: "solid", tone: "accent", icon: "check", disabled: e.saving || Boolean(problemText), onPress: guard3(t.id, () => saveDocument(t.id)), children: e.saving ? "Saving…" : e.mode === "edit" ? "Save document" : "Insert" }),
+      /* @__PURE__ */ jsx25(Button19, { variant: "ghost", onPress: () => closeEditor(t.id), children: "Cancel" })
     ] })
   ] }) });
 }
 function Editors({ t }) {
   const pending = t.confirmDelete;
-  return /* @__PURE__ */ jsxs21(Box20, { gap: "sm", children: [
-    pending ? /* @__PURE__ */ jsx24(Callout18, { tone: "danger", icon: "warning", title: `Delete ${pending.ids.length.toLocaleString("en-US")} document${pending.ids.length === 1 ? "" : "s"} from ${nsLabel(t.ns)}?`, children: /* @__PURE__ */ jsxs21(Box20, { gap: "sm", children: [
-      /* @__PURE__ */ jsx24(Text21, { children: `This removes ${pending.ids.length === 1 ? `the document ${toShellInline(pending.ids[0])}` : `the ${pending.ids.length} selected documents`}. It can't be undone.` }),
+  return /* @__PURE__ */ jsxs21(Box21, { gap: "sm", children: [
+    pending ? /* @__PURE__ */ jsx25(Callout18, { tone: "danger", icon: "warning", title: `Delete ${pending.ids.length.toLocaleString("en-US")} document${pending.ids.length === 1 ? "" : "s"} from ${nsLabel(t.ns)}?`, children: /* @__PURE__ */ jsxs21(Box21, { gap: "sm", children: [
+      /* @__PURE__ */ jsx25(Text21, { children: `This removes ${pending.ids.length === 1 ? `the document ${toShellInline(pending.ids[0])}` : `the ${pending.ids.length} selected documents`}. It can't be undone.` }),
       /* @__PURE__ */ jsxs21(Row20, { gap: "xs", children: [
-        /* @__PURE__ */ jsx24(Button18, { variant: "solid", tone: "danger", onPress: guard3(t.id, () => confirmDeletion(t.id)), children: pending.ids.length === 1 ? "Delete document" : `Delete ${pending.ids.length} documents` }),
-        /* @__PURE__ */ jsx24(Button18, { variant: "ghost", onPress: () => change(t.id, () => ({ confirmDelete: void 0 })), children: "Cancel" })
+        /* @__PURE__ */ jsx25(Button19, { variant: "solid", tone: "danger", onPress: guard3(t.id, () => confirmDeletion(t.id)), children: pending.ids.length === 1 ? "Delete document" : `Delete ${pending.ids.length} documents` }),
+        /* @__PURE__ */ jsx25(Button19, { variant: "ghost", onPress: () => change(t.id, () => ({ confirmDelete: void 0 })), children: "Cancel" })
       ] })
     ] }) }) : null,
-    t.editor?.kind === "field" ? /* @__PURE__ */ jsx24(FieldEditorCard, { t, e: t.editor }) : null,
-    t.editor?.kind === "doc" ? /* @__PURE__ */ jsx24(DocEditorCard, { t, e: t.editor }) : null
+    t.editor?.kind === "field" ? /* @__PURE__ */ jsx25(FieldEditorCard, { t, e: t.editor }) : null,
+    t.editor?.kind === "doc" ? /* @__PURE__ */ jsx25(DocEditorCard, { t, e: t.editor }) : null
   ] });
 }
 
 // src/panel/update-view.tsx
-import { Box as Box21, Button as Button19, Callout as Callout19, Card as Card6, CodeView as CodeView14, Input as Input13, Progress as Progress3, RadioGroup as RadioGroup8, Row as Row21, Skeleton as Skeleton13, Table as Table14, Text as Text22, Textarea as Textarea9 } from "orca";
-import { jsx as jsx25, jsxs as jsxs22 } from "orca/jsx-runtime";
+import { Box as Box22, Button as Button20, Callout as Callout19, Card as Card6, CodeView as CodeView14, Input as Input13, Progress as Progress3, RadioGroup as RadioGroup8, Row as Row21, Skeleton as Skeleton13, Table as Table14, Text as Text22, Textarea as Textarea9 } from "orca";
+import { jsx as jsx26, jsxs as jsxs22 } from "orca/jsx-runtime";
 var guard4 = guardAt("results");
 var plural = (n2, one, many = `${one}s`) => `${numberText2(n2)} ${n2 === 1 ? one : many}`;
 function scopeOptions(t, plan) {
@@ -12290,15 +12297,15 @@ function reachText(p) {
   return `${r.approximate ? "About " : ""}${plural(r.count, "document")} would be updated.`;
 }
 function Preview3({ t, p, plan }) {
-  if (p.loading) return /* @__PURE__ */ jsx25(Skeleton13, { lines: 3, label: "Counting and trying the update on one document" });
-  if (p.error) return /* @__PURE__ */ jsx25(Callout19, { tone: "danger", icon: "error", title: "The preview failed", children: p.error });
+  if (p.loading) return /* @__PURE__ */ jsx26(Skeleton13, { lines: 3, label: "Counting and trying the update on one document" });
+  if (p.error) return /* @__PURE__ */ jsx26(Callout19, { tone: "danger", icon: "error", title: "The preview failed", children: p.error });
   const r = p.result;
   const s = r.sample;
-  return /* @__PURE__ */ jsxs22(Box21, { gap: GAP.group, children: [
-    /* @__PURE__ */ jsx25(Text22, { weight: "semibold", children: reachText(p) }),
-    s?.error ? /* @__PURE__ */ jsx25(Callout19, { tone: "danger", icon: "error", title: "The server refuses this update on the first document", children: s.error }) : null,
-    s?.note ? /* @__PURE__ */ jsx25(Text22, { size: "xs", muted: true, children: s.note }) : null,
-    s?.after ? s.diffs.length ? /* @__PURE__ */ jsx25(
+  return /* @__PURE__ */ jsxs22(Box22, { gap: GAP.group, children: [
+    /* @__PURE__ */ jsx26(Text22, { weight: "semibold", children: reachText(p) }),
+    s?.error ? /* @__PURE__ */ jsx26(Callout19, { tone: "danger", icon: "error", title: "The server refuses this update on the first document", children: s.error }) : null,
+    s?.note ? /* @__PURE__ */ jsx26(Text22, { size: "xs", muted: true, children: s.note }) : null,
+    s?.after ? s.diffs.length ? /* @__PURE__ */ jsx26(
       Table14,
       {
         label: "Changes to the first document",
@@ -12317,12 +12324,12 @@ function Preview3({ t, p, plan }) {
         })),
         maxHeight: "sm"
       }
-    ) : /* @__PURE__ */ jsx25(Text22, { size: "sm", muted: true, children: "The first document would stay as it is." }) : null,
-    s?.capped ? /* @__PURE__ */ jsx25(Text22, { size: "xs", muted: true, children: "Only the first 100 changed fields are listed." }) : null,
-    s?.tooBig ? /* @__PURE__ */ jsx25(Text22, { size: "xs", muted: true, children: "The document is too big to show here before and after, so it is cut down to its _id." }) : null,
-    s ? /* @__PURE__ */ jsx25(CodeView14, { label: "Before", code: toShell(s.before), language: "javascript", maxHeight: "sm" }) : null,
-    s?.after ? /* @__PURE__ */ jsx25(CodeView14, { label: "After", code: toShell(s.after), language: "javascript", maxHeight: "sm" }) : null,
-    s?.error ? /* @__PURE__ */ jsx25(Text22, { size: "sm", tone: "danger", children: "Fix the update first: updateMany would stop at a document like this one, after changing others." }) : r.count !== 0 ? /* @__PURE__ */ jsx25(Confirm, { t, p, plan }) : null
+    ) : /* @__PURE__ */ jsx26(Text22, { size: "sm", muted: true, children: "The first document would stay as it is." }) : null,
+    s?.capped ? /* @__PURE__ */ jsx26(Text22, { size: "xs", muted: true, children: "Only the first 100 changed fields are listed." }) : null,
+    s?.tooBig ? /* @__PURE__ */ jsx26(Text22, { size: "xs", muted: true, children: "The document is too big to show here before and after, so it is cut down to its _id." }) : null,
+    s ? /* @__PURE__ */ jsx26(CodeView14, { label: "Before", code: toShell(s.before), language: "javascript", maxHeight: "sm" }) : null,
+    s?.after ? /* @__PURE__ */ jsx26(CodeView14, { label: "After", code: toShell(s.after), language: "javascript", maxHeight: "sm" }) : null,
+    s?.error ? /* @__PURE__ */ jsx26(Text22, { size: "sm", tone: "danger", children: "Fix the update first: updateMany would stop at a document like this one, after changing others." }) : r.count !== 0 ? /* @__PURE__ */ jsx26(Confirm, { t, p, plan }) : null
   ] });
 }
 function Confirm({ t, p, plan }) {
@@ -12331,10 +12338,10 @@ function Confirm({ t, p, plan }) {
   const n2 = p.result.count;
   const what = n2 === null ? "the documents" : `${p.result.approximate ? "about " : ""}${plural(n2, "document")}`;
   const title = everything ? `Update every document in ${nsLabel(t.ns)}?` : `Update ${what} in ${nsLabel(t.ns)}?`;
-  return /* @__PURE__ */ jsx25(Callout19, { tone: everything ? "danger" : "warning", icon: "warning", title, children: /* @__PURE__ */ jsxs22(Box21, { gap: "sm", children: [
-    /* @__PURE__ */ jsx25(Text22, { children: `This changes ${everything ? "the whole collection" : what}. It can't be undone.` }),
-    everything && settings().confirmByName ? /* @__PURE__ */ jsx25(Input13, { label: `Type ${t.ns.collection} to confirm`, value: b.confirmName, onChange: (confirmName) => setBulk(t.id, { confirmName }), onSubmit: () => void guard4(t.id, () => runUpdateMany(t.id))() }) : null,
-    /* @__PURE__ */ jsx25(Row21, { gap: "xs", children: /* @__PURE__ */ jsx25(Button19, { variant: "solid", tone: "danger", icon: "check", disabled: b.running || !bulkConfirmed(t, plan), onPress: guard4(t.id, () => runUpdateMany(t.id)), children: b.running ? "Updating…" : everything ? "Update every document" : n2 === null ? "Update documents" : `Update ${plural(n2, "document")}` }) })
+  return /* @__PURE__ */ jsx26(Callout19, { tone: everything ? "danger" : "warning", icon: "warning", title, children: /* @__PURE__ */ jsxs22(Box22, { gap: "sm", children: [
+    /* @__PURE__ */ jsx26(Text22, { children: `This changes ${everything ? "the whole collection" : what}. It can't be undone.` }),
+    everything && settings().confirmByName ? /* @__PURE__ */ jsx26(Input13, { label: `Type ${t.ns.collection} to confirm`, value: b.confirmName, onChange: (confirmName) => setBulk(t.id, { confirmName }), onSubmit: () => void guard4(t.id, () => runUpdateMany(t.id))() }) : null,
+    /* @__PURE__ */ jsx26(Row21, { gap: "xs", children: /* @__PURE__ */ jsx26(Button20, { variant: "solid", tone: "danger", icon: "check", disabled: b.running || !bulkConfirmed(t, plan), onPress: guard4(t.id, () => runUpdateMany(t.id)), children: b.running ? "Updating…" : everything ? "Update every document" : n2 === null ? "Update documents" : `Update ${plural(n2, "document")}` }) })
   ] }) });
 }
 function UpdateMany({ t }) {
@@ -12343,10 +12350,10 @@ function UpdateMany({ t }) {
   const plan = bulkPlan(t);
   const p = currentPreview(t, plan);
   const typed = b.text.trim() !== "";
-  return /* @__PURE__ */ jsx25(Card6, { title: "Update documents", description: `updateMany on ${nsLabel(t.ns)}`, children: /* @__PURE__ */ jsxs22(Box21, { gap: "sm", children: [
-    /* @__PURE__ */ jsx25(RadioGroup8, { label: "Documents", value: b.scope, options: scopeOptions(t, plan), disabled: b.running, onChange: (v) => setBulk(t.id, { scope: v }) }),
-    plan.skipped ? /* @__PURE__ */ jsx25(Text22, { size: "xs", tone: "warning", children: `${plural(plan.skipped, "selected row")} without an _id ${plan.skipped === 1 ? "is" : "are"} left out.` }) : null,
-    /* @__PURE__ */ jsx25(
+  return /* @__PURE__ */ jsx26(Card6, { title: "Update documents", description: `updateMany on ${nsLabel(t.ns)}`, children: /* @__PURE__ */ jsxs22(Box22, { gap: "sm", children: [
+    /* @__PURE__ */ jsx26(RadioGroup8, { label: "Documents", value: b.scope, options: scopeOptions(t, plan), disabled: b.running, onChange: (v) => setBulk(t.id, { scope: v }) }),
+    plan.skipped ? /* @__PURE__ */ jsx26(Text22, { size: "xs", tone: "warning", children: `${plural(plan.skipped, "selected row")} without an _id ${plan.skipped === 1 ? "is" : "are"} left out.` }) : null,
+    /* @__PURE__ */ jsx26(
       Textarea9,
       {
         label: "Update",
@@ -12359,30 +12366,30 @@ function UpdateMany({ t }) {
         onSubmit: () => void guard4(t.id, () => previewUpdateMany(t.id))()
       }
     ),
-    typed && plan.updateError ? /* @__PURE__ */ jsx25(Text22, { size: "xs", tone: "danger", children: plan.updateError }) : /* @__PURE__ */ jsx25(Text22, { size: "xs", muted: true, children: "Update operators, or an update pipeline in [ ]. Ctrl+Enter previews." }),
+    typed && plan.updateError ? /* @__PURE__ */ jsx26(Text22, { size: "xs", tone: "danger", children: plan.updateError }) : /* @__PURE__ */ jsx26(Text22, { size: "xs", muted: true, children: "Update operators, or an update pipeline in [ ]. Ctrl+Enter previews." }),
     /* @__PURE__ */ jsxs22(Row21, { gap: "xs", children: [
-      /* @__PURE__ */ jsx25(Button19, { variant: p ? "ghost" : "solid", tone: "accent", icon: "search", disabled: !plan.basis || p?.loading || b.running, onPress: guard4(t.id, () => previewUpdateMany(t.id)), children: p ? "Preview again" : "Preview" }),
-      /* @__PURE__ */ jsx25(Button19, { variant: "ghost", disabled: b.running, onPress: () => closeUpdateMany(t.id), children: "Cancel" })
+      /* @__PURE__ */ jsx26(Button20, { variant: p ? "ghost" : "solid", tone: "accent", icon: "search", disabled: !plan.basis || p?.loading || b.running, onPress: guard4(t.id, () => previewUpdateMany(t.id)), children: p ? "Preview again" : "Preview" }),
+      /* @__PURE__ */ jsx26(Button20, { variant: "ghost", disabled: b.running, onPress: () => closeUpdateMany(t.id), children: "Cancel" })
     ] }),
-    p ? /* @__PURE__ */ jsx25(Preview3, { t, p, plan }) : null,
-    b.running ? /* @__PURE__ */ jsx25(Progress3, { label: `${b.job?.state?.phase ?? "Starting the update"}…` }) : null,
-    b.error ? /* @__PURE__ */ jsx25(Callout19, { tone: "danger", icon: "error", title: "The update failed", children: b.error }) : null
+    p ? /* @__PURE__ */ jsx26(Preview3, { t, p, plan }) : null,
+    b.running ? /* @__PURE__ */ jsx26(Progress3, { label: `${b.job?.state?.phase ?? "Starting the update"}…` }) : null,
+    b.error ? /* @__PURE__ */ jsx26(Callout19, { tone: "danger", icon: "error", title: "The update failed", children: b.error }) : null
   ] }) });
 }
 
 // src/panel/collection-view.tsx
-import { jsx as jsx26, jsxs as jsxs23 } from "orca/jsx-runtime";
+import { jsx as jsx27, jsxs as jsxs23 } from "orca/jsx-runtime";
 function QueryInput({ t, field, label, placeholder }) {
   const error = t.fieldErrors[field];
   const value = t.text[field];
   const box = { label, labelHidden: true, placeholder, value, invalid: Boolean(error), onChange: (v) => setText(t.id, field, v), onSubmit: () => void guard(t.id, () => runBar(t.id))() };
   const kind = field === "skip" || field === "limit" ? void 0 : field;
-  const input = kind ? /* @__PURE__ */ jsx26(QueryCodeInput, { box, kind, multi: true, fields: sampledFields(t), error }) : /* @__PURE__ */ jsx26(Input14, { ...box });
+  const input = kind ? /* @__PURE__ */ jsx27(QueryCodeInput, { box, kind, multi: true, fields: sampledFields(t), error }) : /* @__PURE__ */ jsx27(Input14, { ...box });
   const statement = field === "filter" && !t.shell && isShellStatement(value);
   const hint = statement ? { description: "A shell statement: Run reads it into the query bar, or opens it where it belongs." } : field === "filter" ? { description: "Ctrl+Enter or Cmd+Enter runs the query." } : {};
-  return /* @__PURE__ */ jsx26(Field2, { label, ...error ? { error } : hint, children: kind && settings().formatButtons ? /* @__PURE__ */ jsxs23(Box22, { direction: "row", gap: "xs", align: "start", children: [
-    /* @__PURE__ */ jsx26(Box22, { grow: true, children: input }),
-    /* @__PURE__ */ jsx26(IconButton16, { icon: "code", label: `Format the ${label.toLowerCase()}`, variant: "ghost", size: "sm", disabled: !value.trim(), onPress: () => formatField(t.id, field) })
+  return /* @__PURE__ */ jsx27(Field2, { label, ...error ? { error } : hint, children: kind && settings().formatButtons ? /* @__PURE__ */ jsxs23(Box23, { direction: "row", gap: "xs", align: "start", children: [
+    /* @__PURE__ */ jsx27(Box23, { grow: true, children: input }),
+    /* @__PURE__ */ jsx27(IconButton16, { icon: "code", label: `Format the ${label.toLowerCase()}`, variant: "ghost", size: "sm", disabled: !value.trim(), onPress: () => formatField(t.id, field) })
   ] }) : input });
 }
 var QUERY_MODES = [
@@ -12390,7 +12397,7 @@ var QUERY_MODES = [
   { value: "fields", label: "Filter, projection, sort" }
 ];
 function ShellInput({ t }) {
-  return /* @__PURE__ */ jsx26(Field2, { label: "Statement", ...t.shellError ? { error: t.shellError } : { description: "find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct. Ctrl+Enter or Cmd+Enter runs it." }, children: /* @__PURE__ */ jsx26(
+  return /* @__PURE__ */ jsx27(Field2, { label: "Statement", ...t.shellError ? { error: t.shellError } : { description: "find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct. Ctrl+Enter or Cmd+Enter runs it." }, children: /* @__PURE__ */ jsx27(
     QueryCodeInput,
     {
       box: {
@@ -12412,25 +12419,25 @@ function ShellInput({ t }) {
 function QueryBar({ t }) {
   const extras = [t.text.collation && "collation", t.text.skip && `skip ${t.text.skip}`, t.text.limit && `limit ${t.text.limit}`].filter(Boolean).join(", ");
   const modes = hasShellMode(t);
-  const switcher = modes ? /* @__PURE__ */ jsx26(RadioGroup9, { label: "Query as", orientation: "horizontal", value: t.queryMode, options: QUERY_MODES, onChange: (v) => setQueryMode(t.id, v) }) : null;
+  const switcher = modes ? /* @__PURE__ */ jsx27(Segmented, { label: "Query as", value: t.queryMode, options: QUERY_MODES, onChange: (v) => setQueryMode(t.id, v) }) : null;
   if (modes && t.queryMode === "shell") {
-    return /* @__PURE__ */ jsxs23(Box22, { gap: GAP.group, children: [
+    return /* @__PURE__ */ jsxs23(Box23, { gap: GAP.group, children: [
       switcher,
-      /* @__PURE__ */ jsx26(ShellInput, { t })
+      /* @__PURE__ */ jsx27(ShellInput, { t })
     ] });
   }
-  return /* @__PURE__ */ jsxs23(Box22, { gap: GAP.group, children: [
+  return /* @__PURE__ */ jsxs23(Box23, { gap: GAP.group, children: [
     switcher,
-    /* @__PURE__ */ jsx26(QueryInput, { t, field: "filter", label: "Filter", placeholder: "{ status: 'shipped', total: { $gt: 100 } }" }),
-    /* @__PURE__ */ jsxs23(Box22, { columns: 2, gap: "xs", children: [
-      /* @__PURE__ */ jsx26(QueryInput, { t, field: "projection", label: "Projection", placeholder: "{ name: 1, _id: 0 }" }),
-      /* @__PURE__ */ jsx26(QueryInput, { t, field: "sort", label: "Sort", placeholder: "{ createdAt: -1 }" })
+    /* @__PURE__ */ jsx27(QueryInput, { t, field: "filter", label: "Filter", placeholder: "{ status: 'shipped', total: { $gt: 100 } }" }),
+    /* @__PURE__ */ jsxs23(Box23, { columns: 2, gap: "xs", children: [
+      /* @__PURE__ */ jsx27(QueryInput, { t, field: "projection", label: "Projection", placeholder: "{ name: 1, _id: 0 }" }),
+      /* @__PURE__ */ jsx27(QueryInput, { t, field: "sort", label: "Sort", placeholder: "{ createdAt: -1 }" })
     ] }),
-    /* @__PURE__ */ jsx26(Collapsible12, { title: "Collation, skip and limit", ...extras ? { description: extras } : {}, open: t.optionsOpen, onChange: (open) => change(t.id, () => ({ optionsOpen: open })), children: /* @__PURE__ */ jsxs23(Box22, { gap: GAP.group, children: [
-      /* @__PURE__ */ jsx26(QueryInput, { t, field: "collation", label: "Collation", placeholder: "{ locale: 'fr', strength: 2 }" }),
-      /* @__PURE__ */ jsxs23(Box22, { columns: 2, gap: "xs", children: [
-        /* @__PURE__ */ jsx26(QueryInput, { t, field: "skip", label: "Skip", placeholder: "0" }),
-        /* @__PURE__ */ jsx26(QueryInput, { t, field: "limit", label: "Limit", placeholder: "0 (none)" })
+    /* @__PURE__ */ jsx27(Collapsible12, { title: "Collation, skip and limit", ...extras ? { description: extras } : {}, open: t.optionsOpen, onChange: (open) => change(t.id, () => ({ optionsOpen: open })), children: /* @__PURE__ */ jsxs23(Box23, { gap: GAP.group, children: [
+      /* @__PURE__ */ jsx27(QueryInput, { t, field: "collation", label: "Collation", placeholder: "{ locale: 'fr', strength: 2 }" }),
+      /* @__PURE__ */ jsxs23(Box23, { columns: 2, gap: "xs", children: [
+        /* @__PURE__ */ jsx27(QueryInput, { t, field: "skip", label: "Skip", placeholder: "0" }),
+        /* @__PURE__ */ jsx27(QueryInput, { t, field: "limit", label: "Limit", placeholder: "0 (none)" })
       ] })
     ] }) })
   ] });
@@ -12439,22 +12446,22 @@ function ConditionRow({ t, c, fields }) {
   const set16 = (values) => setBuilder(t.id, updateCondition(t.builder, c.id, values));
   const problem = t.builderProblems.find((p) => p.id === c.id);
   const known = fields.includes(c.field);
-  return /* @__PURE__ */ jsxs23(Box22, { gap: GAP.group, padding: "sm", border: problem ? "danger" : true, radius: "sm", children: [
+  return /* @__PURE__ */ jsxs23(Box23, { gap: GAP.group, padding: "sm", border: problem ? "danger" : true, radius: "sm", children: [
     /* @__PURE__ */ jsxs23(Row22, { gap: "xs", align: "end", children: [
-      known || c.field === "" && fields.length ? /* @__PURE__ */ jsx26(Select13, { label: "Field", value: c.field, placeholder: "Field…", options: [...fields.map((f) => ({ value: f, label: f })), { value: "\0other", label: "Another field…" }], onChange: (v) => set16({ field: v === "\0other" ? " " : v }) }) : /* @__PURE__ */ jsx26(Input14, { label: "Field", value: c.field.trim(), placeholder: "a.b.c", onChange: (v) => set16({ field: v }) }),
-      /* @__PURE__ */ jsx26(IconButton16, { icon: "close", label: "Remove condition", variant: "ghost", size: "sm", onPress: () => setBuilder(t.id, removeItem(t.builder, c.id)) })
+      known || c.field === "" && fields.length ? /* @__PURE__ */ jsx27(Select13, { label: "Field", value: c.field, placeholder: "Field…", options: [...fields.map((f) => ({ value: f, label: f })), { value: "\0other", label: "Another field…" }], onChange: (v) => set16({ field: v === "\0other" ? " " : v }) }) : /* @__PURE__ */ jsx27(Input14, { label: "Field", value: c.field.trim(), placeholder: "a.b.c", onChange: (v) => set16({ field: v }) }),
+      /* @__PURE__ */ jsx27(IconButton16, { icon: "close", label: "Remove condition", variant: "ghost", size: "sm", onPress: () => setBuilder(t.id, removeItem(t.builder, c.id)) })
     ] }),
     /* @__PURE__ */ jsxs23(Row22, { gap: "xs", align: "end", children: [
-      /* @__PURE__ */ jsx26(Select13, { label: "Operator", value: c.op, options: OPERATORS.map((o) => ({ value: o.value, label: o.label })), onChange: (v) => set16({ op: v }) }),
-      needsValue(c.op) ? /* @__PURE__ */ jsx26(Input14, { label: "Value", value: c.value, placeholder: c.op === "in" || c.op === "nin" ? "['a', 'b']" : c.op === "regex" ? "/^abc/i" : "'text', 42, ObjectId('…')", invalid: Boolean(problem), onChange: (v) => set16({ value: v }), onSubmit: () => void guard(t.id, () => applyBuilder(t.id))() }) : null
+      /* @__PURE__ */ jsx27(Select13, { label: "Operator", value: c.op, options: OPERATORS.map((o) => ({ value: o.value, label: o.label })), onChange: (v) => set16({ op: v }) }),
+      needsValue(c.op) ? /* @__PURE__ */ jsx27(Input14, { label: "Value", value: c.value, placeholder: c.op === "in" || c.op === "nin" ? "['a', 'b']" : c.op === "regex" ? "/^abc/i" : "'text', 42, ObjectId('…')", invalid: Boolean(problem), onChange: (v) => set16({ value: v }), onSubmit: () => void guard(t.id, () => applyBuilder(t.id))() }) : null
     ] }),
-    problem ? /* @__PURE__ */ jsx26(Text23, { size: "xs", tone: "danger", children: problem.message }) : null
+    problem ? /* @__PURE__ */ jsx27(Text23, { size: "xs", tone: "danger", children: problem.message }) : null
   ] });
 }
 function GroupBlock({ t, g, fields, depth }) {
-  return /* @__PURE__ */ jsxs23(Box22, { gap: GAP.group, ...depth > 0 ? { padding: "sm", border: true, radius: "md", background: "muted" } : {}, children: [
+  return /* @__PURE__ */ jsxs23(Box23, { gap: GAP.group, ...depth > 0 ? { padding: "sm", border: true, radius: "md", background: "muted" } : {}, children: [
     /* @__PURE__ */ jsxs23(Row22, { gap: "xs", align: "end", justify: "between", children: [
-      /* @__PURE__ */ jsx26(
+      /* @__PURE__ */ jsx27(
         Select13,
         {
           label: depth === 0 ? "Match" : "Group",
@@ -12466,26 +12473,26 @@ function GroupBlock({ t, g, fields, depth }) {
           onChange: (v) => setBuilder(t.id, mapGroup(t.builder, g.id, (x) => ({ ...x, join: v })))
         }
       ),
-      depth > 0 ? /* @__PURE__ */ jsx26(IconButton16, { icon: "close", label: "Remove group", variant: "ghost", size: "sm", onPress: () => setBuilder(t.id, removeItem(t.builder, g.id)) }) : null
+      depth > 0 ? /* @__PURE__ */ jsx27(IconButton16, { icon: "close", label: "Remove group", variant: "ghost", size: "sm", onPress: () => setBuilder(t.id, removeItem(t.builder, g.id)) }) : null
     ] }),
-    g.items.map((item) => item.kind === "cond" ? /* @__PURE__ */ jsx26(ConditionRow, { t, c: item, fields }, item.id) : /* @__PURE__ */ jsx26(GroupBlock, { t, g: item, fields, depth: depth + 1 }, item.id)),
+    g.items.map((item) => item.kind === "cond" ? /* @__PURE__ */ jsx27(ConditionRow, { t, c: item, fields }, item.id) : /* @__PURE__ */ jsx27(GroupBlock, { t, g: item, fields, depth: depth + 1 }, item.id)),
     /* @__PURE__ */ jsxs23(Row22, { gap: "xs", children: [
-      /* @__PURE__ */ jsx26(Button20, { size: "sm", icon: "add", variant: "ghost", onPress: () => setBuilder(t.id, mapGroup(t.builder, g.id, (x) => ({ ...x, items: [...x.items, newCondition(fields.find((f) => f !== "_id") ?? "")] }))), children: "Condition" }),
-      depth < 3 ? /* @__PURE__ */ jsx26(Button20, { size: "sm", icon: "add", variant: "ghost", onPress: () => setBuilder(t.id, mapGroup(t.builder, g.id, (x) => ({ ...x, items: [...x.items, { ...emptyGroup(x.join === "and" ? "or" : "and"), items: [newCondition(fields.find((f) => f !== "_id") ?? "")] }] }))), children: "Group" }) : null
+      /* @__PURE__ */ jsx27(Button21, { size: "sm", icon: "add", variant: "ghost", onPress: () => setBuilder(t.id, mapGroup(t.builder, g.id, (x) => ({ ...x, items: [...x.items, newCondition(fields.find((f) => f !== "_id") ?? "")] }))), children: "Condition" }),
+      depth < 3 ? /* @__PURE__ */ jsx27(Button21, { size: "sm", icon: "add", variant: "ghost", onPress: () => setBuilder(t.id, mapGroup(t.builder, g.id, (x) => ({ ...x, items: [...x.items, { ...emptyGroup(x.join === "and" ? "or" : "and"), items: [newCondition(fields.find((f) => f !== "_id") ?? "")] }] }))), children: "Group" }) : null
     ] })
   ] });
 }
 function Builder({ t }) {
   const n2 = countConditions(t.builder);
   const fields = sampledFields(t);
-  return /* @__PURE__ */ jsx26(Collapsible12, { title: "Query Builder", description: n2 ? `${n2} condition${n2 === 1 ? "" : "s"}` : "Build a filter from fields and operators", open: t.builderOpen, onChange: (open) => change(t.id, () => ({ builderOpen: open })), children: /* @__PURE__ */ jsxs23(Box22, { gap: "sm", children: [
-    /* @__PURE__ */ jsx26(TabNoticeView, { id: t.id, at: "builder", places: COLLECTION_PLACES }),
-    /* @__PURE__ */ jsx26(GroupBlock, { t, g: t.builder, fields, depth: 0 }),
-    fields.length === 0 ? /* @__PURE__ */ jsx26(Text23, { size: "xs", muted: true, children: "Run a query to list the fields of its results here." }) : null,
+  return /* @__PURE__ */ jsx27(Collapsible12, { title: "Query Builder", description: n2 ? `${n2} condition${n2 === 1 ? "" : "s"}` : "Build a filter from fields and operators", open: t.builderOpen, onChange: (open) => change(t.id, () => ({ builderOpen: open })), children: /* @__PURE__ */ jsxs23(Box23, { gap: "sm", children: [
+    /* @__PURE__ */ jsx27(TabNoticeView, { id: t.id, at: "builder", places: COLLECTION_PLACES }),
+    /* @__PURE__ */ jsx27(GroupBlock, { t, g: t.builder, fields, depth: 0 }),
+    fields.length === 0 ? /* @__PURE__ */ jsx27(Text23, { size: "xs", muted: true, children: "Run a query to list the fields of its results here." }) : null,
     /* @__PURE__ */ jsxs23(Row22, { gap: "xs", wrap: true, children: [
-      /* @__PURE__ */ jsx26(Button20, { size: "sm", variant: "solid", tone: "accent", icon: "play", disabled: n2 === 0, onPress: guard(t.id, () => applyBuilder(t.id)), children: "Apply to filter and run" }),
-      /* @__PURE__ */ jsx26(Button20, { size: "sm", variant: "ghost", icon: "download", onPress: () => loadBuilderFromFilter(t.id), children: "Load from filter" }),
-      n2 ? /* @__PURE__ */ jsx26(Button20, { size: "sm", variant: "ghost", icon: "delete", onPress: () => setBuilder(t.id, emptyGroup()), children: "Clear" }) : null
+      /* @__PURE__ */ jsx27(Button21, { size: "sm", variant: "solid", tone: "accent", icon: "play", disabled: n2 === 0, onPress: guard(t.id, () => applyBuilder(t.id)), children: "Apply to filter and run" }),
+      /* @__PURE__ */ jsx27(Button21, { size: "sm", variant: "ghost", icon: "download", onPress: () => loadBuilderFromFilter(t.id), children: "Load from filter" }),
+      n2 ? /* @__PURE__ */ jsx27(Button21, { size: "sm", variant: "ghost", icon: "delete", onPress: () => setBuilder(t.id, emptyGroup()), children: "Clear" }) : null
     ] })
   ] }) });
 }
@@ -12504,13 +12511,13 @@ function Library({ t }) {
   const sel = t.librarySelected;
   const selSaved = sel?.startsWith("s:") ? saved.find((s) => `s:${s.name}` === sel) : void 0;
   const selHistory = sel?.startsWith("h:") ? history[Number(sel.slice(2))] : void 0;
-  return /* @__PURE__ */ jsx26(Collapsible12, { title: "History and saved queries", description: `${saved.length} saved · ${history.length} recent`, children: /* @__PURE__ */ jsxs23(Box22, { gap: "sm", children: [
-    /* @__PURE__ */ jsx26(TabNoticeView, { id: t.id, at: "library", places: COLLECTION_PLACES }),
+  return /* @__PURE__ */ jsx27(Collapsible12, { title: "History and saved queries", description: `${saved.length} saved · ${history.length} recent`, children: /* @__PURE__ */ jsxs23(Box23, { gap: "sm", children: [
+    /* @__PURE__ */ jsx27(TabNoticeView, { id: t.id, at: "library", places: COLLECTION_PLACES }),
     /* @__PURE__ */ jsxs23(Row22, { gap: "xs", align: "end", children: [
-      /* @__PURE__ */ jsx26(Input14, { label: "Save this query as", placeholder: "Name", value: t.saveName, onChange: (v) => change(t.id, () => ({ saveName: v })), onSubmit: () => void guard(t.id, () => saveQuery(t.id))() }),
-      /* @__PURE__ */ jsx26(Button20, { icon: "star", disabled: !t.saveName.trim(), onPress: guard(t.id, () => saveQuery(t.id)), children: "Save" })
+      /* @__PURE__ */ jsx27(Input14, { label: "Save this query as", placeholder: "Name", value: t.saveName, onChange: (v) => change(t.id, () => ({ saveName: v })), onSubmit: () => void guard(t.id, () => saveQuery(t.id))() }),
+      /* @__PURE__ */ jsx27(Button21, { icon: "star", disabled: !t.saveName.trim(), onPress: guard(t.id, () => saveQuery(t.id)), children: "Save" })
     ] }),
-    /* @__PURE__ */ jsx26(
+    /* @__PURE__ */ jsx27(
       Table15,
       {
         label: "Saved queries",
@@ -12530,7 +12537,7 @@ function Library({ t }) {
         }
       }
     ),
-    /* @__PURE__ */ jsx26(
+    /* @__PURE__ */ jsx27(
       Table15,
       {
         label: "Recent queries",
@@ -12550,10 +12557,10 @@ function Library({ t }) {
         }
       }
     ),
-    /* @__PURE__ */ jsxs23(Toolbar15, { label: "Query library actions", gap: "xs", children: [
-      /* @__PURE__ */ jsx26(Button20, { size: "sm", icon: "play", disabled: !selSaved && !selHistory, onPress: guard(t.id, () => useQuery(t.id, (selSaved ?? selHistory).query)), children: "Run selected" }),
-      selSaved ? /* @__PURE__ */ jsx26(Button20, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard(t.id, () => deleteSaved(t.id, selSaved.name)), children: "Delete saved query" }) : null,
-      /* @__PURE__ */ jsx26(Button20, { size: "sm", icon: "remove", variant: "ghost", disabled: history.length === 0, onPress: guard(t.id, () => clearHistory(t.id)), children: "Clear history" })
+    /* @__PURE__ */ jsxs23(Toolbar16, { label: "Query library actions", gap: "xs", children: [
+      /* @__PURE__ */ jsx27(Button21, { size: "sm", icon: "play", disabled: !selSaved && !selHistory, onPress: guard(t.id, () => useQuery(t.id, (selSaved ?? selHistory).query)), children: "Run selected" }),
+      selSaved ? /* @__PURE__ */ jsx27(Button21, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard(t.id, () => deleteSaved(t.id, selSaved.name)), children: "Delete saved query" }) : null,
+      /* @__PURE__ */ jsx27(Button21, { size: "sm", icon: "remove", variant: "ghost", disabled: history.length === 0, onPress: guard(t.id, () => clearHistory(t.id)), children: "Clear history" })
     ] })
   ] }) });
 }
@@ -12575,68 +12582,68 @@ function CollectionTab({ id }) {
   if (!raw) return null;
   const t = !raw.readOnly && read26(connections)?.connections.find((c) => c.id === raw.ns.connectionId)?.readOnly ? { ...raw, readOnly: true } : raw;
   if (t.focus) {
-    return /* @__PURE__ */ jsxs23(Box22, { gap: "md", children: [
-      /* @__PURE__ */ jsx26(TabNoticeView, { id: t.id }),
-      /* @__PURE__ */ jsx26(DocumentView, { t }),
-      /* @__PURE__ */ jsx26(Editors, { t })
+    return /* @__PURE__ */ jsxs23(Box23, { gap: "md", children: [
+      /* @__PURE__ */ jsx27(TabNoticeView, { id: t.id }),
+      /* @__PURE__ */ jsx27(DocumentView, { t }),
+      /* @__PURE__ */ jsx27(Editors, { t })
     ] });
   }
-  return /* @__PURE__ */ jsxs23(Box22, { gap: "md", children: [
+  return /* @__PURE__ */ jsxs23(Box23, { gap: "md", children: [
     /* @__PURE__ */ jsxs23(Row22, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ jsxs23(Box22, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ jsx26(Text23, { weight: "semibold", truncate: true, children: nsLabel(t.ns) }),
-        /* @__PURE__ */ jsx26(PlaceLine, { places: [{ connectionId: t.ns.connectionId, writes: t.kind !== "view" }] }),
-        KIND_LABEL[t.kind] ? /* @__PURE__ */ jsx26(Row22, { gap: "xs", children: /* @__PURE__ */ jsx26(Badge8, { tone: t.kind === "view" ? "warning" : "neutral", children: KIND_LABEL[t.kind] }) }) : null
+      /* @__PURE__ */ jsxs23(Box23, { gap: "none", grow: true, children: [
+        /* @__PURE__ */ jsx27(Text23, { weight: "semibold", truncate: true, children: nsLabel(t.ns) }),
+        /* @__PURE__ */ jsx27(PlaceLine, { places: [{ connectionId: t.ns.connectionId, writes: t.kind !== "view" }] }),
+        KIND_LABEL[t.kind] ? /* @__PURE__ */ jsx27(Row22, { gap: "xs", children: /* @__PURE__ */ jsx27(Badge8, { tone: t.kind === "view" ? "warning" : "neutral", children: KIND_LABEL[t.kind] }) }) : null
       ] }),
-      /* @__PURE__ */ jsx26(IconButton16, { icon: "close", label: `Close ${t.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t.id) })
+      /* @__PURE__ */ jsx27(IconButton16, { icon: "close", label: `Close ${t.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t.id) })
     ] }),
-    /* @__PURE__ */ jsxs23(Box22, { gap: "sm", children: [
-      /* @__PURE__ */ jsx26(QueryBar, { t }),
-      /* @__PURE__ */ jsxs23(Toolbar15, { label: "Query actions", gap: "xs", children: [
-        /* @__PURE__ */ jsx26(Button20, { variant: "solid", tone: "accent", icon: "play", disabled: t.loading, onPress: guard(t.id, () => runBar(t.id)), children: t.loading ? "Running…" : "Run" }),
-        /* @__PURE__ */ jsx26(IconButton16, { icon: "refresh", label: "Reset the query", variant: "ghost", onPress: guard(t.id, () => resetQuery(t.id)) }),
-        /* @__PURE__ */ jsx26(IconButton16, { icon: "gauge", label: "Explain the query", variant: "ghost", onPress: guard(t.id, () => {
+    /* @__PURE__ */ jsxs23(Box23, { gap: "sm", children: [
+      /* @__PURE__ */ jsx27(QueryBar, { t }),
+      /* @__PURE__ */ jsxs23(Toolbar16, { label: "Query actions", gap: "xs", children: [
+        /* @__PURE__ */ jsx27(Button21, { variant: "solid", tone: "accent", icon: "play", disabled: t.loading, onPress: guard(t.id, () => runBar(t.id)), children: t.loading ? "Running…" : "Run" }),
+        /* @__PURE__ */ jsx27(IconButton16, { icon: "refresh", label: "Reset the query", variant: "ghost", onPress: guard(t.id, () => resetQuery(t.id)) }),
+        /* @__PURE__ */ jsx27(IconButton16, { icon: "gauge", label: "Explain the query", variant: "ghost", onPress: guard(t.id, () => {
           syncFromShell(t.id);
           return runExplain(t.id);
         }) }),
-        /* @__PURE__ */ jsx26(IconButton16, { icon: "layers", label: "Open in the aggregation editor", variant: "ghost", onPress: guard(t.id, () => openAsAggregation(t)) }),
-        t.shell ? null : /* @__PURE__ */ jsx26(IconButton16, { icon: "upload", label: "Export this query: JSON, CSV, BSON or another collection", variant: "ghost", onPress: guard(t.id, () => exportQuery(t)) }),
-        t.shell ? null : /* @__PURE__ */ jsx26(IconButton16, { icon: "bar-chart-3", label: "Schema of this collection", variant: "ghost", onPress: guard(t.id, () => openSchema(t.ns, t.kind)) }),
-        t.shell ? null : /* @__PURE__ */ jsx26(IconButton16, { icon: "branch", label: "Compare with another collection", variant: "ghost", onPress: () => openCompare(t.ns, t.kind) })
+        /* @__PURE__ */ jsx27(IconButton16, { icon: "layers", label: "Open in the aggregation editor", variant: "ghost", onPress: guard(t.id, () => openAsAggregation(t)) }),
+        t.shell ? null : /* @__PURE__ */ jsx27(IconButton16, { icon: "upload", label: "Export this query: JSON, CSV, BSON or another collection", variant: "ghost", onPress: guard(t.id, () => exportQuery(t)) }),
+        t.shell ? null : /* @__PURE__ */ jsx27(IconButton16, { icon: "bar-chart-3", label: "Schema of this collection", variant: "ghost", onPress: guard(t.id, () => openSchema(t.ns, t.kind)) }),
+        t.shell ? null : /* @__PURE__ */ jsx27(IconButton16, { icon: "branch", label: "Compare with another collection", variant: "ghost", onPress: () => openCompare(t.ns, t.kind) })
       ] }),
-      /* @__PURE__ */ jsxs23(Toolbar15, { label: "Collection actions", gap: "xs", children: [
-        !t.readOnly ? /* @__PURE__ */ jsx26(Button20, { size: "sm", icon: "add", variant: "ghost", onPress: () => insertDocument(t.id), children: "Insert document" }) : null,
-        canUpdateMany(t) ? /* @__PURE__ */ jsx26(Button20, { size: "sm", icon: "edit", variant: "ghost", onPress: () => openUpdateMany(t.id), children: "Update many" }) : null,
-        t.shell || t.readOnly ? null : /* @__PURE__ */ jsx26(IconButton16, { icon: "download", label: "Import into this collection", variant: "ghost", size: "sm", onPress: () => openImport(t.ns) }),
-        t.shell ? null : /* @__PURE__ */ jsx26(IconButton16, { icon: "settings", label: "Manage: indexes, validation, rename, drop", variant: "ghost", size: "sm", onPress: guard(t.id, () => openManage(t.ns, t.kind)) })
+      /* @__PURE__ */ jsxs23(Toolbar16, { label: "Collection actions", gap: "xs", children: [
+        !t.readOnly ? /* @__PURE__ */ jsx27(Button21, { size: "sm", icon: "add", variant: "ghost", onPress: () => insertDocument(t.id), children: "Insert document" }) : null,
+        canUpdateMany(t) ? /* @__PURE__ */ jsx27(Button21, { size: "sm", icon: "edit", variant: "ghost", onPress: () => openUpdateMany(t.id), children: "Update many" }) : null,
+        t.shell || t.readOnly ? null : /* @__PURE__ */ jsx27(IconButton16, { icon: "download", label: "Import into this collection", variant: "ghost", size: "sm", onPress: () => openImport(t.ns) }),
+        t.shell ? null : /* @__PURE__ */ jsx27(IconButton16, { icon: "settings", label: "Manage: indexes, validation, rename, drop", variant: "ghost", size: "sm", onPress: guard(t.id, () => openManage(t.ns, t.kind)) })
       ] }),
-      /* @__PURE__ */ jsx26(StatementOfferView, { t }),
-      /* @__PURE__ */ jsx26(TabNoticeView, { id: t.id, at: "top", places: COLLECTION_PLACES }),
-      t.error ? /* @__PURE__ */ jsx26(Callout20, { tone: "danger", icon: "error", title: "The query failed", children: t.error }) : null,
-      /* @__PURE__ */ jsx26(Builder, { t })
+      /* @__PURE__ */ jsx27(StatementOfferView, { t }),
+      /* @__PURE__ */ jsx27(TabNoticeView, { id: t.id, at: "top", places: COLLECTION_PLACES }),
+      t.error ? /* @__PURE__ */ jsx27(Callout20, { tone: "danger", icon: "error", title: "The query failed", children: t.error }) : null,
+      /* @__PURE__ */ jsx27(Builder, { t })
     ] }),
-    t.page || t.loading ? /* @__PURE__ */ jsx26(Separator2, {}) : null,
-    /* @__PURE__ */ jsxs23(Box22, { gap: GAP.section, children: [
-      /* @__PURE__ */ jsx26(Results2, { t }),
-      /* @__PURE__ */ jsx26(TabNoticeView, { id: t.id, at: "results", places: COLLECTION_PLACES }),
-      /* @__PURE__ */ jsx26(Editors, { t }),
-      /* @__PURE__ */ jsx26(UpdateMany, { t })
+    t.page || t.loading ? /* @__PURE__ */ jsx27(Separator2, {}) : null,
+    /* @__PURE__ */ jsxs23(Box23, { gap: GAP.section, children: [
+      /* @__PURE__ */ jsx27(Results2, { t }),
+      /* @__PURE__ */ jsx27(TabNoticeView, { id: t.id, at: "results", places: COLLECTION_PLACES }),
+      /* @__PURE__ */ jsx27(Editors, { t }),
+      /* @__PURE__ */ jsx27(UpdateMany, { t })
     ] }),
-    /* @__PURE__ */ jsx26(Separator2, {}),
-    /* @__PURE__ */ jsxs23(Box22, { gap: "sm", children: [
-      /* @__PURE__ */ jsx26(ExplainSection, { t }),
-      /* @__PURE__ */ jsx26(Separator2, {}),
-      /* @__PURE__ */ jsx26(Library, { t }),
-      /* @__PURE__ */ jsx26(Separator2, {}),
-      /* @__PURE__ */ jsx26(CodeSection, { op: tabOperation(t), description: "The query in the bar as driver code." })
+    /* @__PURE__ */ jsx27(Separator2, {}),
+    /* @__PURE__ */ jsxs23(Box23, { gap: "sm", children: [
+      /* @__PURE__ */ jsx27(ExplainSection, { t }),
+      /* @__PURE__ */ jsx27(Separator2, {}),
+      /* @__PURE__ */ jsx27(Library, { t }),
+      /* @__PURE__ */ jsx27(Separator2, {}),
+      /* @__PURE__ */ jsx27(CodeSection, { op: tabOperation(t), description: "The query in the bar as driver code." })
     ] })
   ] });
 }
 
 // src/panel/connection-form.tsx
 import {
-  Box as Box23,
-  Button as Button21,
+  Box as Box24,
+  Button as Button22,
   Callout as Callout21,
   Checkbox as Checkbox9,
   CodeView as CodeView15,
@@ -12647,7 +12654,7 @@ import {
   KeyValue as KeyValue10,
   List,
   ListItem,
-  RadioGroup as RadioGroup10,
+  RadioGroup as RadioGroup9,
   read as read27,
   Row as Row23,
   Select as Select14,
@@ -12656,7 +12663,7 @@ import {
   Text as Text24,
   Textarea as Textarea10
 } from "orca";
-import { jsx as jsx27, jsxs as jsxs24 } from "orca/jsx-runtime";
+import { jsx as jsx28, jsxs as jsxs24 } from "orca/jsx-runtime";
 var MECHANISM_ORDER = ["none", "DEFAULT", "SCRAM-SHA-256", "SCRAM-SHA-1", "MONGODB-X509", "PLAIN", "MONGODB-AWS", "MONGODB-OIDC", "GSSAPI"];
 var READ_PREFS = ["primary", "primaryPreferred", "secondary", "secondaryPreferred", "nearest"];
 function errorFor(field) {
@@ -12665,7 +12672,7 @@ function errorFor(field) {
 }
 function textInput(label, value, onChange, extra = {}) {
   const error = extra.field ? errorFor(extra.field) : void 0;
-  return /* @__PURE__ */ jsx27(
+  return /* @__PURE__ */ jsx28(
     Input15,
     {
       label,
@@ -12678,7 +12685,7 @@ function textInput(label, value, onChange, extra = {}) {
 }
 function numberInput(label, value, onChange, placeholder, field) {
   const error = errorFor(field);
-  return /* @__PURE__ */ jsx27(
+  return /* @__PURE__ */ jsx28(
     Input15,
     {
       label,
@@ -12697,9 +12704,9 @@ function secretInput(key2, label, optional = false) {
   const saved = read27(formFlags)[key2] ?? false;
   const cleared = draft === null;
   const placeholder = cleared ? "Will be forgotten when you save" : saved ? "Saved. Type to replace it." : optional ? "Optional" : "";
-  return /* @__PURE__ */ jsxs24(Box23, { gap: "xs", children: [
-    /* @__PURE__ */ jsx27(Input15, { label, type: "password", value: typeof draft === "string" ? draft : "", placeholder, onChange: (v) => setSecret(key2, v) }),
-    saved && !cleared ? /* @__PURE__ */ jsxs24(Button21, { size: "xs", variant: "ghost", icon: "remove", onPress: () => setSecret(key2, null), children: [
+  return /* @__PURE__ */ jsxs24(Box24, { gap: "xs", children: [
+    /* @__PURE__ */ jsx28(Input15, { label, type: "password", value: typeof draft === "string" ? draft : "", placeholder, onChange: (v) => setSecret(key2, v) }),
+    saved && !cleared ? /* @__PURE__ */ jsxs24(Button22, { size: "xs", variant: "ghost", icon: "remove", onPress: () => setSecret(key2, null), children: [
       "Forget saved ",
       label.toLowerCase()
     ] }) : null
@@ -12714,8 +12721,8 @@ function pemInput(label, source3, secret, onSource, field, allowNone = true) {
     { value: "path", label: "File on this computer" },
     { value: "inline", label: "Paste the PEM text" }
   ];
-  return /* @__PURE__ */ jsx27(Field3, { label, ...error ? { error } : {}, children: /* @__PURE__ */ jsxs24(Box23, { gap: "xs", children: [
-    /* @__PURE__ */ jsx27(
+  return /* @__PURE__ */ jsx28(Field3, { label, ...error ? { error } : {}, children: /* @__PURE__ */ jsxs24(Box24, { gap: "xs", children: [
+    /* @__PURE__ */ jsx28(
       Select14,
       {
         label: `${label} source`,
@@ -12725,8 +12732,8 @@ function pemInput(label, source3, secret, onSource, field, allowNone = true) {
         onChange: (v) => onSource(v === "path" ? { kind: "path", path: source3.kind === "path" ? source3.path : "" } : v === "inline" ? { kind: "inline" } : { kind: "none" })
       }
     ),
-    source3.kind === "path" ? /* @__PURE__ */ jsx27(Input15, { label: `${label} path`, labelHidden: true, value: source3.path, placeholder: "/path/to/file.pem", onChange: (path) => onSource({ kind: "path", path }) }) : null,
-    source3.kind === "inline" ? /* @__PURE__ */ jsx27(
+    source3.kind === "path" ? /* @__PURE__ */ jsx28(Input15, { label: `${label} path`, labelHidden: true, value: source3.path, placeholder: "/path/to/file.pem", onChange: (path) => onSource({ kind: "path", path }) }) : null,
+    source3.kind === "inline" ? /* @__PURE__ */ jsx28(
       Textarea10,
       {
         label: `${label} PEM`,
@@ -12752,8 +12759,8 @@ function parseHosts(text) {
 function serverSection(def) {
   const t = def.topology;
   const first = def.hosts[0] ?? { host: "" };
-  return /* @__PURE__ */ jsx27(Collapsible13, { title: "Server", description: `${TOPOLOGY_LABELS[t]} · ${def.hosts.map(hostLabel).join(", ")}`, defaultOpen: true, children: /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
-    /* @__PURE__ */ jsx27(
+  return /* @__PURE__ */ jsx28(Collapsible13, { title: "Server", description: `${TOPOLOGY_LABELS[t]} · ${def.hosts.map(hostLabel).join(", ")}`, defaultOpen: true, children: /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
+    /* @__PURE__ */ jsx28(
       Select14,
       {
         label: "Type",
@@ -12768,11 +12775,11 @@ function serverSection(def) {
       }
     ),
     t === "standalone" ? /* @__PURE__ */ jsxs24(Row23, { gap: "sm", align: "start", children: [
-      /* @__PURE__ */ jsx27(Box23, { grow: true, children: textInput("Host", first.host, (host) => edit((d) => d.hosts = [{ ...first, host }]), { field: "hosts" }) }),
-      /* @__PURE__ */ jsx27(Box23, { width: 110, children: numberInput("Port", first.port ?? null, (port) => edit((d) => d.hosts = port === null ? [{ host: first.host }] : [{ host: first.host, port }]), String(DEFAULT_PORT), "hosts") })
-    ] }) : t === "srv" ? textInput("Cluster host name", first.host, (host) => edit((d) => d.hosts = [{ host: host.replace(/^mongodb\+srv:\/\//, "") }]), { placeholder: "cluster0.abcde.mongodb.net", field: "hosts" }) : /* @__PURE__ */ jsx27(Field3, { label: "Hosts", description: "One host:port per line.", ...errorFor("hosts") ? { error: errorFor("hosts") } : {}, children: /* @__PURE__ */ jsx27(Textarea10, { label: "Hosts", labelHidden: true, rows: 3, defaultValue: hostsText(def.hosts), onChange: (v) => edit((d) => d.hosts = parseHosts(v)) }) }),
+      /* @__PURE__ */ jsx28(Box24, { grow: true, children: textInput("Host", first.host, (host) => edit((d) => d.hosts = [{ ...first, host }]), { field: "hosts" }) }),
+      /* @__PURE__ */ jsx28(Box24, { width: 110, children: numberInput("Port", first.port ?? null, (port) => edit((d) => d.hosts = port === null ? [{ host: first.host }] : [{ host: first.host, port }]), String(DEFAULT_PORT), "hosts") })
+    ] }) : t === "srv" ? textInput("Cluster host name", first.host, (host) => edit((d) => d.hosts = [{ host: host.replace(/^mongodb\+srv:\/\//, "") }]), { placeholder: "cluster0.abcde.mongodb.net", field: "hosts" }) : /* @__PURE__ */ jsx28(Field3, { label: "Hosts", description: "One host:port per line.", ...errorFor("hosts") ? { error: errorFor("hosts") } : {}, children: /* @__PURE__ */ jsx28(Textarea10, { label: "Hosts", labelHidden: true, rows: 3, defaultValue: hostsText(def.hosts), onChange: (v) => edit((d) => d.hosts = parseHosts(v)) }) }),
     t === "replicaSet" ? textInput("Replica set name", def.replicaSet, (v) => edit((d) => d.replicaSet = v), { placeholder: "rs0", field: "replicaSet" }) : null,
-    t === "standalone" ? /* @__PURE__ */ jsx27(
+    t === "standalone" ? /* @__PURE__ */ jsx28(
       Checkbox9,
       {
         label: "Direct connection",
@@ -12781,14 +12788,14 @@ function serverSection(def) {
         onChange: (v) => edit((d) => d.options.directConnection = v)
       }
     ) : null,
-    errorFor("topology") ? /* @__PURE__ */ jsx27(Text24, { tone: "danger", size: "sm", children: errorFor("topology") }) : null
+    errorFor("topology") ? /* @__PURE__ */ jsx28(Text24, { tone: "danger", size: "sm", children: errorFor("topology") }) : null
   ] }) });
 }
 function authSection(def) {
   const a = def.auth;
   const m2 = a.mechanism;
-  return /* @__PURE__ */ jsx27(Collapsible13, { title: "Authentication", description: AUTH_LABELS[m2], defaultOpen: m2 !== "none", children: /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
-    /* @__PURE__ */ jsx27(
+  return /* @__PURE__ */ jsx28(Collapsible13, { title: "Authentication", description: AUTH_LABELS[m2], defaultOpen: m2 !== "none", children: /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
+    /* @__PURE__ */ jsx28(
       Select14,
       {
         label: "Method",
@@ -12797,21 +12804,21 @@ function authSection(def) {
         onChange: (v) => edit((d) => d.auth.mechanism = v)
       }
     ),
-    usesPassword(m2) ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
+    usesPassword(m2) ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
       textInput("User name", a.username, (v) => edit((d) => d.auth.username = v), { field: "auth.username" }),
       secretInput("password", "Password"),
       textInput("Authentication database", a.authSource, (v) => edit((d) => d.auth.authSource = v), { placeholder: effectiveAuthSource({ ...a, authSource: "" }, def.options.defaultDatabase) })
     ] }) : null,
-    m2 === "MONGODB-X509" ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
+    m2 === "MONGODB-X509" ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
       textInput("Certificate subject", a.username, (v) => edit((d) => d.auth.username = v), { placeholder: "Optional: read from the certificate" }),
-      /* @__PURE__ */ jsx27(Text24, { muted: true, size: "sm", children: "Set the client certificate under TLS." })
+      /* @__PURE__ */ jsx28(Text24, { muted: true, size: "sm", children: "Set the client certificate under TLS." })
     ] }) : null,
-    m2 === "GSSAPI" ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
+    m2 === "GSSAPI" ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
       textInput("Principal", a.username, (v) => edit((d) => d.auth.username = v), { placeholder: "alice@EXAMPLE.COM", field: "auth.username" }),
-      /* @__PURE__ */ jsx27(Text24, { muted: true, size: "sm", children: "Mongo Studio signs in with the Kerberos ticket on this computer. Run kinit first if you have none." }),
+      /* @__PURE__ */ jsx28(Text24, { muted: true, size: "sm", children: "Mongo Studio signs in with the Kerberos ticket on this computer. Run kinit first if you have none." }),
       textInput("Service name", a.gssapiServiceName, (v) => edit((d) => d.auth.gssapiServiceName = v), { placeholder: "mongodb" }),
       textInput("Service realm", a.gssapiServiceRealm, (v) => edit((d) => d.auth.gssapiServiceRealm = v), { placeholder: "The principal's realm" }),
-      /* @__PURE__ */ jsx27(
+      /* @__PURE__ */ jsx28(
         Select14,
         {
           label: "Canonicalize host name",
@@ -12825,9 +12832,9 @@ function authSection(def) {
         }
       )
     ] }) : null,
-    m2 === "MONGODB-AWS" ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
-      /* @__PURE__ */ jsx27(
-        RadioGroup10,
+    m2 === "MONGODB-AWS" ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
+      /* @__PURE__ */ jsx28(
+        RadioGroup9,
         {
           label: "Credentials",
           value: a.awsSource,
@@ -12838,14 +12845,14 @@ function authSection(def) {
           onChange: (v) => edit((d) => d.auth.awsSource = v === "keys" ? "keys" : "environment")
         }
       ),
-      a.awsSource === "keys" ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
+      a.awsSource === "keys" ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
         textInput("Access key ID", a.username, (v) => edit((d) => d.auth.username = v), { field: "auth.username" }),
         secretInput("awsSecretAccessKey", "Secret access key"),
         secretInput("awsSessionToken", "Session token", true)
       ] }) : null
     ] }) : null,
-    m2 === "MONGODB-OIDC" ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
-      /* @__PURE__ */ jsx27(
+    m2 === "MONGODB-OIDC" ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
+      /* @__PURE__ */ jsx28(
         Select14,
         {
           label: "Sign-in",
@@ -12859,7 +12866,7 @@ function authSection(def) {
           onChange: (v) => edit((d) => d.auth.oidcFlow = v)
         }
       ),
-      a.oidcFlow === "browser" ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
+      a.oidcFlow === "browser" ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
         textInput("User name", a.username, (v) => edit((d) => d.auth.username = v), { placeholder: "Optional: fills in the sign-in page" }),
         numberInput("Redirect port", a.oidcRedirectPort, (v) => edit((d) => d.auth.oidcRedirectPort = v ?? 27097), "27097", "auth.oidcRedirectPort"),
         /* @__PURE__ */ jsxs24(Text24, { muted: true, size: "sm", children: [
@@ -12874,30 +12881,30 @@ function authSection(def) {
 }
 function tlsSection(def) {
   const tls = def.tls;
-  return /* @__PURE__ */ jsx27(Collapsible13, { title: "TLS", description: tls.enabled ? "On" : "Off", defaultOpen: tls.enabled, children: /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
-    /* @__PURE__ */ jsx27(Switch6, { label: "Use TLS", checked: tls.enabled, onChange: (v) => edit((d) => d.tls.enabled = v) }),
-    errorFor("tls.enabled") ? /* @__PURE__ */ jsx27(Text24, { tone: "danger", size: "sm", children: errorFor("tls.enabled") }) : null,
-    tls.enabled ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
+  return /* @__PURE__ */ jsx28(Collapsible13, { title: "TLS", description: tls.enabled ? "On" : "Off", defaultOpen: tls.enabled, children: /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
+    /* @__PURE__ */ jsx28(Switch6, { label: "Use TLS", checked: tls.enabled, onChange: (v) => edit((d) => d.tls.enabled = v) }),
+    errorFor("tls.enabled") ? /* @__PURE__ */ jsx28(Text24, { tone: "danger", size: "sm", children: errorFor("tls.enabled") }) : null,
+    tls.enabled ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
       pemInput("CA certificate", tls.ca, "tlsCaPem", (s) => edit((d) => d.tls.ca = s), "tls.ca"),
       pemInput("Client certificate and key", tls.clientCert, "tlsCertPem", (s) => edit((d) => d.tls.clientCert = s), "tls.clientCert"),
       tls.clientCert.kind !== "none" ? secretInput("tlsKeyPassword", "Key password", true) : null,
-      /* @__PURE__ */ jsx27(Checkbox9, { label: "Allow invalid host names", description: "Accept a certificate issued for another name.", checked: tls.allowInvalidHostnames, onChange: (v) => edit((d) => d.tls.allowInvalidHostnames = v) }),
-      /* @__PURE__ */ jsx27(Checkbox9, { label: "Allow invalid certificates", description: "Skip certificate checks. Only for local testing.", checked: tls.allowInvalidCertificates, onChange: (v) => edit((d) => d.tls.allowInvalidCertificates = v) })
+      /* @__PURE__ */ jsx28(Checkbox9, { label: "Allow invalid host names", description: "Accept a certificate issued for another name.", checked: tls.allowInvalidHostnames, onChange: (v) => edit((d) => d.tls.allowInvalidHostnames = v) }),
+      /* @__PURE__ */ jsx28(Checkbox9, { label: "Allow invalid certificates", description: "Skip certificate checks. Only for local testing.", checked: tls.allowInvalidCertificates, onChange: (v) => edit((d) => d.tls.allowInvalidCertificates = v) })
     ] }) : null
   ] }) });
 }
 function sshSection(def) {
   const s = def.ssh;
-  return /* @__PURE__ */ jsx27(Collapsible13, { title: "SSH tunnel", description: s.enabled ? `${s.username}@${s.host}` : "None", defaultOpen: s.enabled, children: /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
-    /* @__PURE__ */ jsx27(Switch6, { label: "Connect through an SSH server", checked: s.enabled, onChange: (v) => edit((d) => d.ssh.enabled = v) }),
-    s.enabled ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
+  return /* @__PURE__ */ jsx28(Collapsible13, { title: "SSH tunnel", description: s.enabled ? `${s.username}@${s.host}` : "None", defaultOpen: s.enabled, children: /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
+    /* @__PURE__ */ jsx28(Switch6, { label: "Connect through an SSH server", checked: s.enabled, onChange: (v) => edit((d) => d.ssh.enabled = v) }),
+    s.enabled ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
       /* @__PURE__ */ jsxs24(Row23, { gap: "sm", align: "start", children: [
-        /* @__PURE__ */ jsx27(Box23, { grow: true, children: textInput("SSH host", s.host, (v) => edit((d) => d.ssh.host = v), { placeholder: "bastion.example.com", field: "ssh.host" }) }),
-        /* @__PURE__ */ jsx27(Box23, { width: 90, children: numberInput("Port", s.port, (v) => edit((d) => d.ssh.port = v ?? 22), "22", "ssh.port") })
+        /* @__PURE__ */ jsx28(Box24, { grow: true, children: textInput("SSH host", s.host, (v) => edit((d) => d.ssh.host = v), { placeholder: "bastion.example.com", field: "ssh.host" }) }),
+        /* @__PURE__ */ jsx28(Box24, { width: 90, children: numberInput("Port", s.port, (v) => edit((d) => d.ssh.port = v ?? 22), "22", "ssh.port") })
       ] }),
       textInput("SSH user name", s.username, (v) => edit((d) => d.ssh.username = v), { field: "ssh.username" }),
-      /* @__PURE__ */ jsx27(
-        RadioGroup10,
+      /* @__PURE__ */ jsx28(
+        RadioGroup9,
         {
           label: "Sign in with",
           orientation: "horizontal",
@@ -12906,28 +12913,28 @@ function sshSection(def) {
           onChange: (v) => edit((d) => d.ssh.method = v === "privateKey" ? "privateKey" : "password")
         }
       ),
-      s.method === "password" ? secretInput("sshPassword", "SSH password") : /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
+      s.method === "password" ? secretInput("sshPassword", "SSH password") : /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
         pemInput("Private key", s.privateKey, "sshPrivateKey", (k) => edit((d) => d.ssh.privateKey = k), "ssh.privateKey", false),
         secretInput("sshPassphrase", "Key passphrase", true)
       ] }),
-      s.knownHostKey ? /* @__PURE__ */ jsxs24(Box23, { gap: "xs", children: [
-        /* @__PURE__ */ jsx27(KeyValue10, { label: "SSH server", items: [{ label: "Trusted host key", value: `SHA256 ${s.knownHostKey.slice(0, 16)}…`, code: true }] }),
-        /* @__PURE__ */ jsx27(Button21, { size: "xs", variant: "ghost", icon: "remove", onPress: () => def.id && !read27(formIsNew) ? void forgetHostKey(def.id) : edit((d) => d.ssh.knownHostKey = ""), children: "Forget the trusted host key" })
-      ] }) : /* @__PURE__ */ jsx27(Text24, { muted: true, size: "sm", children: "The server's host key is trusted the first time you connect, and checked every time after." }),
-      def.hosts.length > 1 || def.topology === "srv" ? /* @__PURE__ */ jsx27(Callout21, { tone: "warning", icon: "info", children: "Through SSH, Mongo Studio connects to the first database host only." }) : null
+      s.knownHostKey ? /* @__PURE__ */ jsxs24(Box24, { gap: "xs", children: [
+        /* @__PURE__ */ jsx28(KeyValue10, { label: "SSH server", items: [{ label: "Trusted host key", value: `SHA256 ${s.knownHostKey.slice(0, 16)}…`, code: true }] }),
+        /* @__PURE__ */ jsx28(Button22, { size: "xs", variant: "ghost", icon: "remove", onPress: () => def.id && !read27(formIsNew) ? void forgetHostKey(def.id) : edit((d) => d.ssh.knownHostKey = ""), children: "Forget the trusted host key" })
+      ] }) : /* @__PURE__ */ jsx28(Text24, { muted: true, size: "sm", children: "The server's host key is trusted the first time you connect, and checked every time after." }),
+      def.hosts.length > 1 || def.topology === "srv" ? /* @__PURE__ */ jsx28(Callout21, { tone: "warning", icon: "info", children: "Through SSH, Mongo Studio connects to the first database host only." }) : null
     ] }) : null
   ] }) });
 }
 function advancedSection(def) {
   const o = def.options;
-  return /* @__PURE__ */ jsx27(Collapsible13, { title: "Advanced", description: `Read preference: ${o.readPreference}`, children: /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
-    /* @__PURE__ */ jsx27(Select14, { label: "Read preference", value: o.readPreference, options: READ_PREFS.map((r) => ({ value: r, label: r })), onChange: (v) => edit((d) => d.options.readPreference = v) }),
+  return /* @__PURE__ */ jsx28(Collapsible13, { title: "Advanced", description: `Read preference: ${o.readPreference}`, children: /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
+    /* @__PURE__ */ jsx28(Select14, { label: "Read preference", value: o.readPreference, options: READ_PREFS.map((r) => ({ value: r, label: r })), onChange: (v) => edit((d) => d.options.readPreference = v) }),
     textInput("Default database", o.defaultDatabase, (v) => edit((d) => d.options.defaultDatabase = v), { placeholder: "None" }),
     textInput("App name", o.appName, (v) => edit((d) => d.options.appName = v), { placeholder: "Shown in the server logs and currentOp" }),
     /* @__PURE__ */ jsxs24(Row23, { gap: "sm", wrap: true, children: [
-      /* @__PURE__ */ jsx27(Box23, { minWidth: 120, grow: true, children: numberInput("Connect timeout (ms)", o.connectTimeoutMS, (v) => edit((d) => d.options.connectTimeoutMS = v), "30000", "options.connectTimeoutMS") }),
-      /* @__PURE__ */ jsx27(Box23, { minWidth: 120, grow: true, children: numberInput("Server selection (ms)", o.serverSelectionTimeoutMS, (v) => edit((d) => d.options.serverSelectionTimeoutMS = v), "10000", "options.serverSelectionTimeoutMS") }),
-      /* @__PURE__ */ jsx27(Box23, { minWidth: 120, grow: true, children: numberInput("Socket timeout (ms)", o.socketTimeoutMS, (v) => edit((d) => d.options.socketTimeoutMS = v), "none", "options.socketTimeoutMS") })
+      /* @__PURE__ */ jsx28(Box24, { minWidth: 120, grow: true, children: numberInput("Connect timeout (ms)", o.connectTimeoutMS, (v) => edit((d) => d.options.connectTimeoutMS = v), "30000", "options.connectTimeoutMS") }),
+      /* @__PURE__ */ jsx28(Box24, { minWidth: 120, grow: true, children: numberInput("Server selection (ms)", o.serverSelectionTimeoutMS, (v) => edit((d) => d.options.serverSelectionTimeoutMS = v), "10000", "options.serverSelectionTimeoutMS") }),
+      /* @__PURE__ */ jsx28(Box24, { minWidth: 120, grow: true, children: numberInput("Socket timeout (ms)", o.socketTimeoutMS, (v) => edit((d) => d.options.socketTimeoutMS = v), "none", "options.socketTimeoutMS") })
     ] }),
     textInput("More options", o.extra, (v) => edit((d) => d.options.extra = v), { placeholder: "w=majority&retryWrites=false" })
   ] }) });
@@ -12935,7 +12942,7 @@ function advancedSection(def) {
 var STEP_ICON = { ok: "check", warning: "warning", failed: "error", skipped: "remove" };
 function testResult() {
   if (read27(testing)) {
-    return /* @__PURE__ */ jsx27(Callout21, { tone: "neutral", icon: "activity", children: "Testing… DNS, network, TLS and sign-in are checked in turn." });
+    return /* @__PURE__ */ jsx28(Callout21, { tone: "neutral", icon: "activity", children: "Testing… DNS, network, TLS and sign-in are checked in turn." });
   }
   const report2 = read27(testReport);
   if (!report2) return null;
@@ -12943,7 +12950,7 @@ function testResult() {
   const warned = report2.steps.some((s) => s.status === "warning");
   const tone = failed ? "danger" : warned ? "warning" : "success";
   const title = failed ? `Failed at "${failed.title}"` : warned ? "Connected, with warnings" : "Connected";
-  return /* @__PURE__ */ jsx27(Callout21, { tone, icon: failed ? "error" : warned ? "warning" : "check", title, children: /* @__PURE__ */ jsxs24(Box23, { gap: GAP.group, children: [
+  return /* @__PURE__ */ jsx28(Callout21, { tone, icon: failed ? "error" : warned ? "warning" : "check", title, children: /* @__PURE__ */ jsxs24(Box24, { gap: GAP.group, children: [
     report2.server ? /* @__PURE__ */ jsxs24(Text24, { size: "sm", children: [
       "MongoDB ",
       report2.server.version,
@@ -12951,19 +12958,19 @@ function testResult() {
       report2.server.topology,
       "."
     ] }) : null,
-    /* @__PURE__ */ jsx27(List, { label: "Test steps", children: report2.steps.map((s) => /* @__PURE__ */ jsx27(ListItem, { icon: STEP_ICON[s.status], title: `${s.title}${s.status === "skipped" ? "" : ` · ${s.ms} ms`}`, description: s.hint ? `${s.detail} ${s.hint}` : s.detail }, s.id)) })
+    /* @__PURE__ */ jsx28(List, { label: "Test steps", children: report2.steps.map((s) => /* @__PURE__ */ jsx28(ListItem, { icon: STEP_ICON[s.status], title: `${s.title}${s.status === "skipped" ? "" : ` · ${s.ms} ms`}`, description: s.hint ? `${s.detail} ${s.hint}` : s.detail }, s.id)) })
   ] }) });
 }
 function groupField(def) {
   const groups = read27(savedGroups).filter((g) => g.ids.some((id) => id !== def.id)).map((g) => g.name);
   const { names, hidden, filtered } = suggestGroups(groups, def.group);
   const label = filtered ? "Matching groups:" : def.group.trim() ? "Other groups:" : "Existing groups:";
-  return /* @__PURE__ */ jsxs24(Box23, { gap: "xs", children: [
+  return /* @__PURE__ */ jsxs24(Box24, { gap: "xs", children: [
     textInput("Group", def.group, (v) => editMeta((d) => d.group = v), { placeholder: "Optional, e.g. Clients or Staging" }),
     names.length ? /* @__PURE__ */ jsxs24(Row23, { gap: "xs", align: "center", wrap: true, children: [
-      /* @__PURE__ */ jsx27(Text24, { muted: true, size: "xs", children: label }),
-      names.map((g) => /* @__PURE__ */ jsx27(Button21, { size: "xs", variant: "outline", icon: "folder", tooltip: `Put this connection in ${g}`, onPress: () => editMeta((d) => d.group = g), children: g }, g)),
-      hidden ? /* @__PURE__ */ jsx27(Text24, { muted: true, size: "xs", children: `and ${hidden} more; type to narrow them down` }) : null
+      /* @__PURE__ */ jsx28(Text24, { muted: true, size: "xs", children: label }),
+      names.map((g) => /* @__PURE__ */ jsx28(Button22, { size: "xs", variant: "outline", icon: "folder", tooltip: `Put this connection in ${g}`, onPress: () => editMeta((d) => d.group = g), children: g }, g)),
+      hidden ? /* @__PURE__ */ jsx28(Text24, { muted: true, size: "xs", children: `and ${hidden} more; type to narrow them down` }) : null
     ] }) : null
   ] });
 }
@@ -12975,17 +12982,17 @@ function ConnectionForm() {
   const errors = read27(formErrors);
   const flags = read27(formFlags);
   const hasPassword = flags.password === true || typeof read27(formSecrets).password === "string";
-  return /* @__PURE__ */ jsxs24(Box23, { gap: "md", children: [
-    /* @__PURE__ */ jsx27(Heading, { level: 2, children: read27(formIsNew) ? "New connection" : `Edit ${def.name || "connection"}` }),
-    /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
+  return /* @__PURE__ */ jsxs24(Box24, { gap: "md", children: [
+    /* @__PURE__ */ jsx28(Heading, { level: 2, children: read27(formIsNew) ? "New connection" : `Edit ${def.name || "connection"}` }),
+    /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
       textInput("Name", def.name, (v) => editMeta((d) => d.name = v), { placeholder: "Production cluster", field: "name" }),
       groupField(def),
-      /* @__PURE__ */ jsxs24(Box23, { gap: "none", children: [
-        /* @__PURE__ */ jsx27(Switch6, { label: "Read only", checked: def.readOnly, onChange: (v) => editMeta((d) => d.readOnly = v) }),
-        /* @__PURE__ */ jsx27(Text24, { muted: true, size: "xs", children: "Mongo Studio refuses every change through this connection: edits, imports, copies into it, administration and shell writes. Reading, exporting and comparing still work." })
+      /* @__PURE__ */ jsxs24(Box24, { gap: "none", children: [
+        /* @__PURE__ */ jsx28(Switch6, { label: "Read only", checked: def.readOnly, onChange: (v) => editMeta((d) => d.readOnly = v) }),
+        /* @__PURE__ */ jsx28(Text24, { muted: true, size: "xs", children: "Mongo Studio refuses every change through this connection: edits, imports, copies into it, administration and shell writes. Reading, exporting and comparing still work." })
       ] }),
-      /* @__PURE__ */ jsx27(
-        RadioGroup10,
+      /* @__PURE__ */ jsx28(
+        RadioGroup9,
         {
           label: "Edit as",
           orientation: "horizontal",
@@ -12995,24 +13002,24 @@ function ConnectionForm() {
         }
       )
     ] }),
-    mode === "uri" ? /* @__PURE__ */ jsxs24(Box23, { gap: "sm", children: [
-      /* @__PURE__ */ jsx27(Field3, { label: "Connection string", description: "mongodb:// or mongodb+srv://. A password in it is saved encrypted, apart from the string.", ...problem.error ? { error: problem.error } : {}, children: /* @__PURE__ */ jsx27(Textarea10, { label: "Connection string", labelHidden: true, rows: 4, value: read27(uriText), onChange: editUri, invalid: Boolean(problem.error) }) }),
-      problem.warnings.map((w) => /* @__PURE__ */ jsx27(Text24, { tone: "warning", size: "sm", children: w }, w)),
-      /* @__PURE__ */ jsx27(Text24, { muted: true, size: "sm", children: "Set the SSH tunnel, pasted certificates and AWS keys in Form mode." })
-    ] }) : /* @__PURE__ */ jsxs24(Box23, { gap: GAP.group, children: [
+    mode === "uri" ? /* @__PURE__ */ jsxs24(Box24, { gap: "sm", children: [
+      /* @__PURE__ */ jsx28(Field3, { label: "Connection string", description: "mongodb:// or mongodb+srv://. A password in it is saved encrypted, apart from the string.", ...problem.error ? { error: problem.error } : {}, children: /* @__PURE__ */ jsx28(Textarea10, { label: "Connection string", labelHidden: true, rows: 4, value: read27(uriText), onChange: editUri, invalid: Boolean(problem.error) }) }),
+      problem.warnings.map((w) => /* @__PURE__ */ jsx28(Text24, { tone: "warning", size: "sm", children: w }, w)),
+      /* @__PURE__ */ jsx28(Text24, { muted: true, size: "sm", children: "Set the SSH tunnel, pasted certificates and AWS keys in Form mode." })
+    ] }) : /* @__PURE__ */ jsxs24(Box24, { gap: GAP.group, children: [
       serverSection(def),
       authSection(def),
       tlsSection(def),
       sshSection(def),
       advancedSection(def)
     ] }),
-    mode === "form" ? /* @__PURE__ */ jsx27(CodeView15, { label: "Connection string", code: buildConnectionString(def, hasPassword ? { maskPassword: true } : {}), language: "text", wrap: true }) : null,
-    errors.length ? /* @__PURE__ */ jsx27(Callout21, { tone: "danger", icon: "error", title: "Fix these to save", children: /* @__PURE__ */ jsx27(Box23, { gap: "xs", children: errors.map((e) => /* @__PURE__ */ jsx27(Text24, { size: "sm", children: e.message }, `${e.field}:${e.message}`)) }) }) : null,
+    mode === "form" ? /* @__PURE__ */ jsx28(CodeView15, { label: "Connection string", code: buildConnectionString(def, hasPassword ? { maskPassword: true } : {}), language: "text", wrap: true }) : null,
+    errors.length ? /* @__PURE__ */ jsx28(Callout21, { tone: "danger", icon: "error", title: "Fix these to save", children: /* @__PURE__ */ jsx28(Box24, { gap: "xs", children: errors.map((e) => /* @__PURE__ */ jsx28(Text24, { size: "sm", children: e.message }, `${e.field}:${e.message}`)) }) }) : null,
     testResult(),
     /* @__PURE__ */ jsxs24(Row23, { gap: "xs", wrap: true, children: [
-      /* @__PURE__ */ jsx27(Button21, { icon: "play", disabled: read27(testing), onPress: runTest, children: read27(testing) ? "Testing…" : "Test connection" }),
-      /* @__PURE__ */ jsx27(Button21, { variant: "solid", tone: "accent", icon: "check", disabled: read27(saving), onPress: saveForm, children: "Save" }),
-      /* @__PURE__ */ jsx27(Button21, { variant: "ghost", onPress: closeForm, children: "Cancel" })
+      /* @__PURE__ */ jsx28(Button22, { icon: "play", disabled: read27(testing), onPress: runTest, children: read27(testing) ? "Testing…" : "Test connection" }),
+      /* @__PURE__ */ jsx28(Button22, { variant: "solid", tone: "accent", icon: "check", disabled: read27(saving), onPress: saveForm, children: "Save" }),
+      /* @__PURE__ */ jsx28(Button22, { variant: "ghost", onPress: closeForm, children: "Cancel" })
     ] })
   ] });
 }
@@ -13231,13 +13238,13 @@ function resetLayoutRun() {
 }
 
 // src/panel/transfer-view.tsx
-import { Box as Box24, Button as Button22, Callout as Callout22, Checkbox as Checkbox10, files as files3, Heading as Heading2, read as read29, Row as Row24, set as set13, Text as Text25, Textarea as Textarea11 } from "orca";
-import { jsx as jsx28, jsxs as jsxs25 } from "orca/jsx-runtime";
+import { Box as Box25, Button as Button23, Callout as Callout22, Checkbox as Checkbox10, files as files3, Heading as Heading2, read as read29, Row as Row24, set as set13, Text as Text25, Textarea as Textarea11 } from "orca";
+import { jsx as jsx29, jsxs as jsxs25 } from "orca/jsx-runtime";
 function importSection() {
   const result = read29(importResult);
-  return /* @__PURE__ */ jsxs25(Box24, { gap: "sm", children: [
-    /* @__PURE__ */ jsx28(Heading2, { level: 3, children: "Import" }),
-    /* @__PURE__ */ jsx28(
+  return /* @__PURE__ */ jsxs25(Box25, { gap: "sm", children: [
+    /* @__PURE__ */ jsx29(Heading2, { level: 3, children: "Import" }),
+    /* @__PURE__ */ jsx29(
       Textarea11,
       {
         label: "Connection strings or an export file's JSON",
@@ -13248,16 +13255,16 @@ function importSection() {
         onSubmit: () => void runImport()
       }
     ),
-    /* @__PURE__ */ jsx28(Text25, { muted: true, size: "sm", children: "One connection string per line, or the JSON of a Mongo Studio or MongoDB Compass export. Passwords in connection strings are saved encrypted." }),
-    /* @__PURE__ */ jsx28(Row24, { gap: "xs", children: /* @__PURE__ */ jsx28(Button22, { variant: "solid", tone: "accent", icon: "download", disabled: !read29(importText).trim(), onPress: runImport, children: "Import" }) }),
-    result ? /* @__PURE__ */ jsx28(Callout22, { tone: result.errors.length ? result.imported.length ? "warning" : "danger" : "success", icon: result.errors.length ? "warning" : "check", title: `Imported ${result.imported.length} connection${result.imported.length === 1 ? "" : "s"}`, children: /* @__PURE__ */ jsxs25(Box24, { gap: "xs", children: [
-      result.tasks?.length ? /* @__PURE__ */ jsx28(Text25, { size: "sm", children: `With ${result.tasks.length} saved task${result.tasks.length === 1 ? "" : "s"}: ${result.tasks.join(", ")}.` }) : null,
+    /* @__PURE__ */ jsx29(Text25, { muted: true, size: "sm", children: "One connection string per line, or the JSON of a Mongo Studio or MongoDB Compass export. Passwords in connection strings are saved encrypted." }),
+    /* @__PURE__ */ jsx29(Row24, { gap: "xs", children: /* @__PURE__ */ jsx29(Button23, { variant: "solid", tone: "accent", icon: "download", disabled: !read29(importText).trim(), onPress: runImport, children: "Import" }) }),
+    result ? /* @__PURE__ */ jsx29(Callout22, { tone: result.errors.length ? result.imported.length ? "warning" : "danger" : "success", icon: result.errors.length ? "warning" : "check", title: `Imported ${result.imported.length} connection${result.imported.length === 1 ? "" : "s"}`, children: /* @__PURE__ */ jsxs25(Box25, { gap: "xs", children: [
+      result.tasks?.length ? /* @__PURE__ */ jsx29(Text25, { size: "sm", children: `With ${result.tasks.length} saved task${result.tasks.length === 1 ? "" : "s"}: ${result.tasks.join(", ")}.` }) : null,
       result.imported.flatMap((i) => i.warnings.map((w) => /* @__PURE__ */ jsxs25(Text25, { size: "sm", children: [
         i.name,
         ": ",
         w
       ] }, `${i.id}:${w}`))),
-      result.errors.map((e) => /* @__PURE__ */ jsx28(Text25, { size: "sm", tone: "danger", children: e }, e))
+      result.errors.map((e) => /* @__PURE__ */ jsx29(Text25, { size: "sm", tone: "danger", children: e }, e))
     ] }) }) : null
   ] });
 }
@@ -13270,10 +13277,10 @@ function exportSection() {
     set13(exportSelection, on ? [.../* @__PURE__ */ new Set([...chosen, id])] : chosen.filter((x) => x !== id));
     void refreshExport();
   };
-  return /* @__PURE__ */ jsxs25(Box24, { gap: "sm", children: [
-    /* @__PURE__ */ jsx28(Heading2, { level: 3, children: "Export" }),
-    all.length === 0 ? /* @__PURE__ */ jsx28(Text25, { muted: true, children: "There are no connections to export yet." }) : /* @__PURE__ */ jsx28(Box24, { gap: GAP.tight, children: all.map((c) => /* @__PURE__ */ jsx28(Checkbox10, { label: c.name, description: c.group ? `${c.group} · ${c.subtitle}` : c.subtitle, checked: chosen.includes(c.id), onChange: (on) => toggle(c.id, on) }, c.id)) }),
-    all.length ? /* @__PURE__ */ jsx28(
+  return /* @__PURE__ */ jsxs25(Box25, { gap: "sm", children: [
+    /* @__PURE__ */ jsx29(Heading2, { level: 3, children: "Export" }),
+    all.length === 0 ? /* @__PURE__ */ jsx29(Text25, { muted: true, children: "There are no connections to export yet." }) : /* @__PURE__ */ jsx29(Box25, { gap: GAP.tight, children: all.map((c) => /* @__PURE__ */ jsx29(Checkbox10, { label: c.name, description: c.group ? `${c.group} · ${c.subtitle}` : c.subtitle, checked: chosen.includes(c.id), onChange: (on) => toggle(c.id, on) }, c.id)) }),
+    all.length ? /* @__PURE__ */ jsx29(
       Checkbox10,
       {
         label: "Include saved tasks",
@@ -13285,9 +13292,9 @@ function exportSection() {
         }
       }
     ) : null,
-    /* @__PURE__ */ jsx28(Callout22, { tone: "neutral", icon: "info", children: "Passwords, keys and pasted certificates are never exported. Whoever imports the file enters them again." }),
-    /* @__PURE__ */ jsx28(Row24, { gap: "xs", children: /* @__PURE__ */ jsx28(
-      Button22,
+    /* @__PURE__ */ jsx29(Callout22, { tone: "neutral", icon: "info", children: "Passwords, keys and pasted certificates are never exported. Whoever imports the file enters them again." }),
+    /* @__PURE__ */ jsx29(Row24, { gap: "xs", children: /* @__PURE__ */ jsx29(
+      Button23,
       {
         variant: "solid",
         tone: "accent",
@@ -13303,17 +13310,17 @@ function exportSection() {
   ] });
 }
 function TransferView() {
-  return /* @__PURE__ */ jsxs25(Box24, { gap: "lg", children: [
+  return /* @__PURE__ */ jsxs25(Box25, { gap: "lg", children: [
     importSection(),
     exportSection(),
-    /* @__PURE__ */ jsx28(Row24, { children: /* @__PURE__ */ jsx28(Button22, { variant: "ghost", onPress: () => set13(view, "tree"), children: "Back to connections" }) })
+    /* @__PURE__ */ jsx29(Row24, { children: /* @__PURE__ */ jsx29(Button23, { variant: "ghost", onPress: () => set13(view, "tree"), children: "Back to connections" }) })
   ] });
 }
 
 // src/panel/tree-view.tsx
 import {
-  Box as Box25,
-  Button as Button23,
+  Box as Box26,
+  Button as Button24,
   Callout as Callout23,
   CodeView as CodeView16,
   EmptyState as EmptyState4,
@@ -13327,11 +13334,11 @@ import {
   set as set14,
   Skeleton as Skeleton14,
   Text as Text26,
-  Toolbar as Toolbar16,
+  Toolbar as Toolbar17,
   Tree as Tree5,
   update as update11
 } from "orca";
-import { jsx as jsx29, jsxs as jsxs26 } from "orca/jsx-runtime";
+import { jsx as jsx30, jsxs as jsxs26 } from "orca/jsx-runtime";
 var ICONS2 = {
   group: "folder",
   conn: "database",
@@ -13425,7 +13432,7 @@ function pasteButton(at) {
   if (!clip2) return null;
   const fits2 = at.collection !== void 0 ? clip2.kind !== "database" : at.db !== void 0 ? true : clip2.kind === "database";
   if (!fits2) return null;
-  return /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "copy", variant: "ghost", tone: "accent", onPress: act(async () => paste(clip2, at)), children: "Paste" });
+  return /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "copy", variant: "ghost", tone: "accent", onPress: act(async () => paste(clip2, at)), children: "Paste" });
 }
 function copied(clip2) {
   copyToClipboard(clip2);
@@ -13438,15 +13445,15 @@ function actionBar(key2) {
     const renaming = read30(renamingGroup);
     if (renaming) {
       return /* @__PURE__ */ jsxs26(Row25, { gap: "xs", align: "end", children: [
-        /* @__PURE__ */ jsx29(Input16, { label: "Group name", value: renaming.to, onChange: (to) => set14(renamingGroup, { from: group, to }), onSubmit: (to) => act(() => renameGroup(group, to))() }),
-        /* @__PURE__ */ jsx29(Button23, { variant: "solid", tone: "accent", onPress: act(() => renameGroup(group, renaming.to)), children: "Rename" }),
-        /* @__PURE__ */ jsx29(Button23, { variant: "ghost", onPress: () => set14(renamingGroup, null), children: "Cancel" })
+        /* @__PURE__ */ jsx30(Input16, { label: "Group name", value: renaming.to, onChange: (to) => set14(renamingGroup, { from: group, to }), onSubmit: (to) => act(() => renameGroup(group, to))() }),
+        /* @__PURE__ */ jsx30(Button24, { variant: "solid", tone: "accent", onPress: act(() => renameGroup(group, renaming.to)), children: "Rename" }),
+        /* @__PURE__ */ jsx30(Button24, { variant: "ghost", onPress: () => set14(renamingGroup, null), children: "Cancel" })
       ] });
     }
-    return /* @__PURE__ */ jsxs26(Toolbar16, { label: "Group actions", gap: "xs", children: [
-      /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "add", onPress: () => openNewConnection(group), children: "New connection here" }),
-      /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "edit", variant: "ghost", onPress: () => set14(renamingGroup, { from: group, to: group }), children: "Rename group" }),
-      /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "remove", variant: "ghost", onPress: act(() => renameGroup(group, "")), children: "Ungroup" })
+    return /* @__PURE__ */ jsxs26(Toolbar17, { label: "Group actions", gap: "xs", children: [
+      /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "add", onPress: () => openNewConnection(group), children: "New connection here" }),
+      /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "edit", variant: "ghost", onPress: () => set14(renamingGroup, { from: group, to: group }), children: "Rename group" }),
+      /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "remove", variant: "ghost", onPress: act(() => renameGroup(group, "")), children: "Ungroup" })
     ] });
   }
   const real = realKey(key2);
@@ -13454,20 +13461,20 @@ function actionBar(key2) {
   const id = connectionIdOf(real);
   if (!meta || !id) return null;
   const isFavourite = state?.favourites.some((f) => f.key === real) ?? false;
-  const favourite = meta.kind === "conn" || meta.kind === "message" ? null : /* @__PURE__ */ jsx29(IconButton17, { icon: "star", label: isFavourite ? "Remove from favourites" : "Add to favourites", variant: isFavourite ? "solid" : "ghost", tone: isFavourite ? "accent" : "neutral", size: "sm", onPress: act(() => toggleFavourite(real)) });
-  const refresh = /* @__PURE__ */ jsx29(IconButton17, { icon: "refresh", label: "Refresh", variant: "ghost", size: "sm", onPress: act(() => refreshNode(real)) });
+  const favourite = meta.kind === "conn" || meta.kind === "message" ? null : /* @__PURE__ */ jsx30(IconButton17, { icon: "star", label: isFavourite ? "Remove from favourites" : "Add to favourites", variant: isFavourite ? "solid" : "ghost", tone: isFavourite ? "accent" : "neutral", size: "sm", onPress: act(() => toggleFavourite(real)) });
+  const refresh = /* @__PURE__ */ jsx30(IconButton17, { icon: "refresh", label: "Refresh", variant: "ghost", size: "sm", onPress: act(() => refreshNode(real)) });
   if (meta.kind === "conn") {
     const summary2 = state?.connections.find((c) => c.id === id);
     const connected = summary2?.connected ?? false;
-    return /* @__PURE__ */ jsxs26(Toolbar16, { label: "Connection actions", gap: "xs", children: [
-      connected ? /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "stop", onPress: act(() => disconnect(id)), children: "Disconnect" }) : /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "play", variant: "solid", tone: "accent", disabled: read30(busy) === real, onPress: act(() => connect(id)), children: read30(busy) === real ? "Connecting…" : "Connect" }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "edit", label: "Edit connection", variant: "ghost", size: "sm", onPress: act(() => openEditConnection(id)) }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "copy", label: "Clone connection", variant: "ghost", size: "sm", onPress: act(() => cloneConnection(id)) }),
+    return /* @__PURE__ */ jsxs26(Toolbar17, { label: "Connection actions", gap: "xs", children: [
+      connected ? /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "stop", onPress: act(() => disconnect(id)), children: "Disconnect" }) : /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "play", variant: "solid", tone: "accent", disabled: read30(busy) === real, onPress: act(() => connect(id)), children: read30(busy) === real ? "Connecting…" : "Connect" }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "edit", label: "Edit connection", variant: "ghost", size: "sm", onPress: act(() => openEditConnection(id)) }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "copy", label: "Clone connection", variant: "ghost", size: "sm", onPress: act(() => cloneConnection(id)) }),
       connected ? refresh : null,
-      connected ? /* @__PURE__ */ jsx29(IconButton17, { icon: "gauge", label: "Server status and operations", variant: "ghost", size: "sm", onPress: act(() => openServer(id)) }) : null,
-      connected ? /* @__PURE__ */ jsx29(IconButton17, { icon: "add", label: "New database", variant: "ghost", size: "sm", onPress: act(async () => openNewDatabase(id)) }) : null,
+      connected ? /* @__PURE__ */ jsx30(IconButton17, { icon: "gauge", label: "Server status and operations", variant: "ghost", size: "sm", onPress: act(() => openServer(id)) }) : null,
+      connected ? /* @__PURE__ */ jsx30(IconButton17, { icon: "add", label: "New database", variant: "ghost", size: "sm", onPress: act(async () => openNewDatabase(id)) }) : null,
       connected ? pasteButton({ connectionId: id }) : null,
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "delete", label: "Delete connection", variant: "ghost", tone: "danger", size: "sm", onPress: () => set14(confirmDelete, { id, name: summary2?.name ?? "" }) })
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "delete", label: "Delete connection", variant: "ghost", tone: "danger", size: "sm", onPress: () => set14(confirmDelete, { id, name: summary2?.name ?? "" }) })
     ] });
   }
   const openable = meta.kind === "coll" || meta.kind === "view" || meta.kind === "timeseries";
@@ -13476,12 +13483,12 @@ function actionBar(key2) {
   const collKind = () => parseNodeKey(real).find((s) => s.kind === "coll" || s.kind === "timeseries")?.kind ?? "coll";
   if (meta.kind === "db" && target.db) {
     const db = target.db;
-    return /* @__PURE__ */ jsxs26(Toolbar16, { label: `${meta.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "settings", variant: "solid", tone: "accent", onPress: act(() => openDatabase(id, db)), children: "Manage" }),
-      /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "agent", variant: "ghost", onPress: act(() => openUsers(id, db)), children: "Users" }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "download", label: "Import into this database: a file, pasted documents or a mongodump folder", variant: "ghost", size: "sm", onPress: () => openImport({ connectionId: id, db }) }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "upload", label: "Export or copy the whole database", variant: "ghost", size: "sm", onPress: () => openExport({ kind: "database", connectionId: id, db }) }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "copy", label: "Copy the database, to paste on a connection", variant: "ghost", size: "sm", onPress: () => copied({ kind: "database", connectionId: id, db }) }),
+    return /* @__PURE__ */ jsxs26(Toolbar17, { label: `${meta.label} actions`, gap: "xs", children: [
+      /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "settings", variant: "solid", tone: "accent", onPress: act(() => openDatabase(id, db)), children: "Manage" }),
+      /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "agent", variant: "ghost", onPress: act(() => openUsers(id, db)), children: "Users" }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "download", label: "Import into this database: a file, pasted documents or a mongodump folder", variant: "ghost", size: "sm", onPress: () => openImport({ connectionId: id, db }) }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "upload", label: "Export or copy the whole database", variant: "ghost", size: "sm", onPress: () => openExport({ kind: "database", connectionId: id, db }) }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "copy", label: "Copy the database, to paste on a connection", variant: "ghost", size: "sm", onPress: () => copied({ kind: "database", connectionId: id, db }) }),
       pasteButton({ connectionId: id, db }),
       refresh,
       favourite
@@ -13489,8 +13496,8 @@ function actionBar(key2) {
   }
   if ((meta.kind === "indexes" || meta.kind === "index") && ns) {
     const index = meta.kind === "index" ? meta.label : void 0;
-    return /* @__PURE__ */ jsxs26(Toolbar16, { label: `${meta.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "settings", variant: "solid", tone: "accent", onPress: act(() => openManage(ns, collKind(), { section: "indexes", ...index ? { index } : {} })), children: "Manage indexes" }),
+    return /* @__PURE__ */ jsxs26(Toolbar17, { label: `${meta.label} actions`, gap: "xs", children: [
+      /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "settings", variant: "solid", tone: "accent", onPress: act(() => openManage(ns, collKind(), { section: "indexes", ...index ? { index } : {} })), children: "Manage indexes" }),
       refresh,
       favourite
     ] });
@@ -13498,8 +13505,8 @@ function actionBar(key2) {
   if (meta.kind === "bucket" && ns) {
     const db = ns.db;
     const bucket = ns.collection;
-    return /* @__PURE__ */ jsxs26(Toolbar16, { label: `${meta.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "package", variant: "solid", tone: "accent", onPress: act(() => openGridfs(id, db, bucket)), children: "Browse files" }),
+    return /* @__PURE__ */ jsxs26(Toolbar17, { label: `${meta.label} actions`, gap: "xs", children: [
+      /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "package", variant: "solid", tone: "accent", onPress: act(() => openGridfs(id, db, bucket)), children: "Browse files" }),
       refresh,
       favourite
     ] });
@@ -13507,21 +13514,21 @@ function actionBar(key2) {
   if ((meta.kind === "users" || meta.kind === "user" || meta.kind === "roles" || meta.kind === "role") && target.db) {
     const db = target.db;
     const focus = meta.kind === "user" ? { user: meta.label } : meta.kind === "role" ? { role: meta.label } : void 0;
-    return /* @__PURE__ */ jsxs26(Toolbar16, { label: `${meta.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "agent", variant: "solid", tone: "accent", onPress: act(() => openUsers(id, db, focus)), children: "Manage users and roles" }),
+    return /* @__PURE__ */ jsxs26(Toolbar17, { label: `${meta.label} actions`, gap: "xs", children: [
+      /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "agent", variant: "solid", tone: "accent", onPress: act(() => openUsers(id, db, focus)), children: "Manage users and roles" }),
       refresh,
       favourite
     ] });
   }
-  return /* @__PURE__ */ jsxs26(Toolbar16, { label: `${meta.label} actions`, gap: "xs", children: [
-    openable ? /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "open-external", variant: "solid", tone: "accent", onPress: act(() => openCollection(real)), children: meta.kind === "view" ? "Open view" : "Open" }) : null,
-    openable ? /* @__PURE__ */ jsx29(Button23, { size: "sm", icon: "layers", variant: "ghost", onPress: act(() => openAggregationForNode(real)), children: "Aggregate" }) : null,
-    openable && ns ? /* @__PURE__ */ jsx29(IconButton17, { icon: "settings", label: meta.kind === "view" ? "Manage the view" : "Manage the collection: indexes, validation, rename, drop", variant: "ghost", size: "sm", onPress: act(() => openManage(ns, meta.kind)) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx29(IconButton17, { icon: "bar-chart-3", label: "Schema: sample the fields and their types", variant: "ghost", size: "sm", onPress: act(() => openSchema(ns, meta.kind)) }) : null,
-    openable && ns && meta.kind !== "view" ? /* @__PURE__ */ jsx29(IconButton17, { icon: "download", label: "Import into this collection", variant: "ghost", size: "sm", onPress: () => openImport(ns) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx29(IconButton17, { icon: "upload", label: "Export: JSON, CSV, BSON or another collection", variant: "ghost", size: "sm", onPress: () => openExport({ kind: "query", ns, collKind: meta.kind }) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx29(IconButton17, { icon: "branch", label: "Compare with another collection", variant: "ghost", size: "sm", onPress: () => openCompare(ns, meta.kind) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx29(IconButton17, { icon: "copy", label: "Copy, to paste into another database or connection", variant: "ghost", size: "sm", onPress: () => copied({ kind: "collection", ns, collKind: meta.kind }) }) : null,
+  return /* @__PURE__ */ jsxs26(Toolbar17, { label: `${meta.label} actions`, gap: "xs", children: [
+    openable ? /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "open-external", variant: "solid", tone: "accent", onPress: act(() => openCollection(real)), children: meta.kind === "view" ? "Open view" : "Open" }) : null,
+    openable ? /* @__PURE__ */ jsx30(Button24, { size: "sm", icon: "layers", variant: "ghost", onPress: act(() => openAggregationForNode(real)), children: "Aggregate" }) : null,
+    openable && ns ? /* @__PURE__ */ jsx30(IconButton17, { icon: "settings", label: meta.kind === "view" ? "Manage the view" : "Manage the collection: indexes, validation, rename, drop", variant: "ghost", size: "sm", onPress: act(() => openManage(ns, meta.kind)) }) : null,
+    openable && ns ? /* @__PURE__ */ jsx30(IconButton17, { icon: "bar-chart-3", label: "Schema: sample the fields and their types", variant: "ghost", size: "sm", onPress: act(() => openSchema(ns, meta.kind)) }) : null,
+    openable && ns && meta.kind !== "view" ? /* @__PURE__ */ jsx30(IconButton17, { icon: "download", label: "Import into this collection", variant: "ghost", size: "sm", onPress: () => openImport(ns) }) : null,
+    openable && ns ? /* @__PURE__ */ jsx30(IconButton17, { icon: "upload", label: "Export: JSON, CSV, BSON or another collection", variant: "ghost", size: "sm", onPress: () => openExport({ kind: "query", ns, collKind: meta.kind }) }) : null,
+    openable && ns ? /* @__PURE__ */ jsx30(IconButton17, { icon: "branch", label: "Compare with another collection", variant: "ghost", size: "sm", onPress: () => openCompare(ns, meta.kind) }) : null,
+    openable && ns ? /* @__PURE__ */ jsx30(IconButton17, { icon: "copy", label: "Copy, to paste into another database or connection", variant: "ghost", size: "sm", onPress: () => copied({ kind: "collection", ns, collKind: meta.kind }) }) : null,
     openable && ns && meta.kind !== "view" ? pasteButton({ connectionId: ns.connectionId, db: ns.db, collection: ns.collection }) : null,
     refresh,
     favourite
@@ -13535,17 +13542,17 @@ function detailsBlock() {
   const d = read30(details);
   const key2 = read30(selected);
   if (!d || !key2 || d.key !== realKey(key2)) return null;
-  if (d.status === "loading") return /* @__PURE__ */ jsx29(Skeleton14, { lines: 4, label: "Loading details" });
-  if (d.status === "error") return /* @__PURE__ */ jsx29(Callout23, { tone: "danger", icon: "error", children: d.error });
+  if (d.status === "loading") return /* @__PURE__ */ jsx30(Skeleton14, { lines: 4, label: "Loading details" });
+  if (d.status === "error") return /* @__PURE__ */ jsx30(Callout23, { tone: "danger", icon: "error", children: d.error });
   const data = d.data;
-  return /* @__PURE__ */ jsxs26(Box25, { gap: "sm", children: [
-    /* @__PURE__ */ jsx29(Separator3, {}),
-    /* @__PURE__ */ jsxs26(Box25, { gap: "none", children: [
-      /* @__PURE__ */ jsx29(Text26, { weight: "semibold", truncate: true, children: data.title }),
-      /* @__PURE__ */ jsx29(Text26, { muted: true, size: "xs", children: data.subtitle })
+  return /* @__PURE__ */ jsxs26(Box26, { gap: "sm", children: [
+    /* @__PURE__ */ jsx30(Separator3, {}),
+    /* @__PURE__ */ jsxs26(Box26, { gap: "none", children: [
+      /* @__PURE__ */ jsx30(Text26, { weight: "semibold", truncate: true, children: data.title }),
+      /* @__PURE__ */ jsx30(Text26, { muted: true, size: "xs", children: data.subtitle })
     ] }),
-    data.items.length ? /* @__PURE__ */ jsx29(KeyValue11, { label: `${data.title} details`, items: data.items }) : null,
-    data.json ? /* @__PURE__ */ jsx29(CodeView16, { label: data.subtitle === "Connection" ? "Connection string" : "Definition", code: data.json, language: data.subtitle === "Connection" ? "text" : "json", wrap: true, maxHeight: "md" }) : null
+    data.items.length ? /* @__PURE__ */ jsx30(KeyValue11, { label: `${data.title} details`, items: data.items }) : null,
+    data.json ? /* @__PURE__ */ jsx30(CodeView16, { label: data.subtitle === "Connection" ? "Connection string" : "Definition", code: data.json, language: data.subtitle === "Connection" ? "text" : "json", wrap: true, maxHeight: "md" }) : null
   ] });
 }
 function TreeView() {
@@ -13555,36 +13562,36 @@ function TreeView() {
   const sign = read30(oidc);
   const n2 = read30(notice);
   const clip2 = read30(clipboard);
-  const noticeView = n2 ? /* @__PURE__ */ jsx29(NoticeCallout, { notice: n2, onDismiss: () => set14(notice, null) }) : null;
-  return /* @__PURE__ */ jsxs26(Box25, { gap: "md", children: [
-    /* @__PURE__ */ jsxs26(Toolbar16, { label: "Connections", children: [
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "add", label: "New connection", variant: "solid", tone: "accent", onPress: () => openNewConnection() }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "download", label: "Import connections", onPress: () => set14(view, "transfer") }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "upload", label: "Export connections", onPress: () => set14(view, "transfer") }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "rocket", label: "Saved tasks", onPress: () => openTasks() }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "settings", label: "Settings", onPress: () => openSettings() }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "refresh", label: "Refresh all", onPress: act(async () => {
+  const noticeView = n2 ? /* @__PURE__ */ jsx30(NoticeCallout, { notice: n2, onDismiss: () => set14(notice, null) }) : null;
+  return /* @__PURE__ */ jsxs26(Box26, { gap: "md", children: [
+    /* @__PURE__ */ jsxs26(Toolbar17, { label: "Connections", children: [
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "add", label: "New connection", variant: "solid", tone: "accent", onPress: () => openNewConnection() }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "download", label: "Import connections", onPress: () => set14(view, "transfer") }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "upload", label: "Export connections", onPress: () => set14(view, "transfer") }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "rocket", label: "Saved tasks", onPress: () => openTasks() }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "settings", label: "Settings", onPress: () => openSettings() }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "refresh", label: "Refresh all", onPress: act(async () => {
         await refreshState();
         for (const key2 of read30(expanded)) if (/^conn:[^/]+$/.test(key2)) await refreshNode(key2);
       }) })
     ] }),
-    state?.secretsProtection === "unavailable" ? /* @__PURE__ */ jsx29(Callout23, { tone: "warning", icon: "warning", title: "Secrets are not saved", children: "Orca can't encrypt secrets on this computer, so passwords and keys are kept only until the plugin stops. Set up your system keyring to save them." }) : null,
+    state?.secretsProtection === "unavailable" ? /* @__PURE__ */ jsx30(Callout23, { tone: "warning", icon: "warning", title: "Secrets are not saved", children: "Orca can't encrypt secrets on this computer, so passwords and keys are kept only until the plugin stops. Set up your system keyring to save them." }) : null,
     sign ? /* @__PURE__ */ jsxs26(Callout23, { tone: "accent", icon: "link", title: `Sign in to ${sign.name}`, children: [
-      /* @__PURE__ */ jsx29(Link, { href: sign.url, children: "Open the sign-in page" }),
+      /* @__PURE__ */ jsx30(Link, { href: sign.url, children: "Open the sign-in page" }),
       " in your browser. Mongo Studio connects once you have signed in."
     ] }) : null,
     clip2 ? /* @__PURE__ */ jsxs26(Row25, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ jsx29(Text26, { size: "xs", muted: true, truncate: true, children: `Clipboard: ${clipText(clip2)}` }),
-      /* @__PURE__ */ jsx29(IconButton17, { icon: "close", label: "Clear the clipboard", variant: "ghost", size: "xs", onPress: () => set14(clipboard, null) })
+      /* @__PURE__ */ jsx30(Text26, { size: "xs", muted: true, truncate: true, children: `Clipboard: ${clipText(clip2)}` }),
+      /* @__PURE__ */ jsx30(IconButton17, { icon: "close", label: "Clear the clipboard", variant: "ghost", size: "xs", onPress: () => set14(clipboard, null) })
     ] }) : null,
     !state || state.connections.length === 0 ? noticeView : null,
-    !state ? /* @__PURE__ */ jsx29(Skeleton14, { lines: 5, label: "Loading connections" }) : state.connections.length === 0 ? /* @__PURE__ */ jsx29(EmptyState4, { icon: "database", title: "No connections yet", description: "Add a MongoDB server or Atlas cluster, or import connection strings or a Compass export.", children: /* @__PURE__ */ jsxs26(Row25, { gap: "xs", justify: "center", children: [
-      /* @__PURE__ */ jsx29(Button23, { variant: "solid", tone: "accent", icon: "add", onPress: () => openNewConnection(), children: "New connection" }),
-      /* @__PURE__ */ jsx29(Button23, { icon: "download", onPress: () => set14(view, "transfer"), children: "Import" })
-    ] }) }) : /* @__PURE__ */ jsxs26(Box25, { gap: "md", children: [
-      /* @__PURE__ */ jsxs26(Box25, { gap: "sm", children: [
-        /* @__PURE__ */ jsx29(Input16, { label: "Filter", labelHidden: true, type: "search", placeholder: "Filter loaded connections, databases and collections", value: read30(filter), onChange: (v) => set14(filter, v) }),
-        /* @__PURE__ */ jsx29(
+    !state ? /* @__PURE__ */ jsx30(Skeleton14, { lines: 5, label: "Loading connections" }) : state.connections.length === 0 ? /* @__PURE__ */ jsx30(EmptyState4, { icon: "database", title: "No connections yet", description: "Add a MongoDB server or Atlas cluster, or import connection strings or a Compass export.", children: /* @__PURE__ */ jsxs26(Row25, { gap: "xs", justify: "center", children: [
+      /* @__PURE__ */ jsx30(Button24, { variant: "solid", tone: "accent", icon: "add", onPress: () => openNewConnection(), children: "New connection" }),
+      /* @__PURE__ */ jsx30(Button24, { icon: "download", onPress: () => set14(view, "transfer"), children: "Import" })
+    ] }) }) : /* @__PURE__ */ jsxs26(Box26, { gap: "md", children: [
+      /* @__PURE__ */ jsxs26(Box26, { gap: "sm", children: [
+        /* @__PURE__ */ jsx30(Input16, { label: "Filter", labelHidden: true, type: "search", placeholder: "Filter loaded connections, databases and collections", value: read30(filter), onChange: (v) => set14(filter, v) }),
+        /* @__PURE__ */ jsx30(
           Tree5,
           {
             label: "Connections",
@@ -13607,18 +13614,18 @@ function TreeView() {
           }
         )
       ] }),
-      /* @__PURE__ */ jsx29(Separator3, {}),
-      sel ? actionBar(sel) : /* @__PURE__ */ jsx29(Text26, { muted: true, size: "xs", children: "Select a connection or collection to see its actions and details. Enter connects, or opens a collection." }),
+      /* @__PURE__ */ jsx30(Separator3, {}),
+      sel ? actionBar(sel) : /* @__PURE__ */ jsx30(Text26, { muted: true, size: "xs", children: "Select a connection or collection to see its actions and details. Enter connects, or opens a collection." }),
       noticeView,
-      pending ? /* @__PURE__ */ jsx29(Callout23, { tone: "danger", icon: "warning", title: `Delete "${pending.name}"?`, children: /* @__PURE__ */ jsxs26(Box25, { gap: "sm", children: [
-        /* @__PURE__ */ jsx29(Text26, { children: "The connection, its saved passwords and keys, and the saved tasks that use it are removed. Your databases are not touched." }),
+      pending ? /* @__PURE__ */ jsx30(Callout23, { tone: "danger", icon: "warning", title: `Delete "${pending.name}"?`, children: /* @__PURE__ */ jsxs26(Box26, { gap: "sm", children: [
+        /* @__PURE__ */ jsx30(Text26, { children: "The connection, its saved passwords and keys, and the saved tasks that use it are removed. Your databases are not touched." }),
         /* @__PURE__ */ jsxs26(Row25, { gap: "xs", children: [
-          /* @__PURE__ */ jsx29(Button23, { variant: "solid", tone: "danger", onPress: act(async () => {
+          /* @__PURE__ */ jsx30(Button24, { variant: "solid", tone: "danger", onPress: act(async () => {
             closeTabsFor(pending.id);
             closeAdminTabsFor(pending.id);
             await deleteConnection(pending.id);
           }), children: "Delete connection" }),
-          /* @__PURE__ */ jsx29(Button23, { variant: "ghost", onPress: () => set14(confirmDelete, null), children: "Cancel" })
+          /* @__PURE__ */ jsx30(Button24, { variant: "ghost", onPress: () => set14(confirmDelete, null), children: "Cancel" })
         ] })
       ] }) }) : null,
       detailsBlock()
@@ -13631,31 +13638,31 @@ function rootKeys() {
 }
 
 // src/panel/settings-view.tsx
-import { Box as Box26, Button as Button24, Callout as Callout24, Card as Card7, Checkbox as Checkbox11, IconButton as IconButton18, read as read31, Row as Row26, Select as Select15, Stack, Text as Text27 } from "orca";
-import { jsx as jsx30, jsxs as jsxs27 } from "orca/jsx-runtime";
+import { Box as Box27, Button as Button25, Callout as Callout24, Card as Card7, Checkbox as Checkbox11, IconButton as IconButton18, read as read31, Row as Row26, Select as Select15, Stack, Text as Text27 } from "orca";
+import { jsx as jsx31, jsxs as jsxs27 } from "orca/jsx-runtime";
 var LAST = { value: "last", label: "Last used" };
 function choices(labels) {
   return [LAST, ...Object.entries(labels).map(([value, label]) => ({ value, label }))];
 }
 function Toggle({ s, name, label, description }) {
-  return /* @__PURE__ */ jsx30(Checkbox11, { label, description, checked: s[name], onChange: (on) => void changeSettings({ [name]: on }) });
+  return /* @__PURE__ */ jsx31(Checkbox11, { label, description, checked: s[name], onChange: (on) => void changeSettings({ [name]: on }) });
 }
 function SettingsView() {
   const s = settings();
   const error = read31(settingsError);
-  return /* @__PURE__ */ jsxs27(Box26, { gap: "sm", children: [
+  return /* @__PURE__ */ jsxs27(Box27, { gap: "sm", children: [
     /* @__PURE__ */ jsxs27(Row26, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ jsxs27(Box26, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ jsx30(Text27, { weight: "semibold", children: "Settings" }),
-        /* @__PURE__ */ jsx30(Text27, { size: "xs", muted: true, children: "Kept across reloads and restarts, apart from your saved connections, which never change here. Orca's Settings shows them under Mongo Studio too." })
+      /* @__PURE__ */ jsxs27(Box27, { gap: "none", grow: true, children: [
+        /* @__PURE__ */ jsx31(Text27, { weight: "semibold", children: "Settings" }),
+        /* @__PURE__ */ jsx31(Text27, { size: "xs", muted: true, children: "Kept across reloads and restarts, apart from your saved connections, which never change here. Orca's Settings shows them under Mongo Studio too." })
       ] }),
-      /* @__PURE__ */ jsx30(IconButton18, { icon: "close", label: "Close settings", variant: "ghost", size: "sm", onPress: closeSettings })
+      /* @__PURE__ */ jsx31(IconButton18, { icon: "close", label: "Close settings", variant: "ghost", size: "sm", onPress: closeSettings })
     ] }),
-    error ? /* @__PURE__ */ jsx30(Callout24, { tone: "danger", icon: "error", title: "Setting not saved", children: error }) : null,
-    /* @__PURE__ */ jsx30(Card7, { title: "Results", description: "How new tabs, opened documents and new JSON exports start. Tabs already open keep their own.", children: /* @__PURE__ */ jsxs27(Stack, { gap: "sm", children: [
-      /* @__PURE__ */ jsx30(Select15, { label: "Results view", value: s.resultView, options: choices(RESULT_VIEWS), onChange: (v) => void changeSettings({ resultView: oneOf(v, ["last", ...RESULT_VIEW_KEYS], s.resultView) }) }),
-      /* @__PURE__ */ jsx30(Select15, { label: "Document view", value: s.docView, options: choices(DOC_VIEWS), onChange: (v) => void changeSettings({ docView: oneOf(v, ["last", ...DOC_VIEW_KEYS], s.docView) }) }),
-      /* @__PURE__ */ jsx30(
+    error ? /* @__PURE__ */ jsx31(Callout24, { tone: "danger", icon: "error", title: "Setting not saved", children: error }) : null,
+    /* @__PURE__ */ jsx31(Card7, { title: "Results", description: "How new tabs, opened documents and new JSON exports start. Tabs already open keep their own.", children: /* @__PURE__ */ jsxs27(Stack, { gap: "sm", children: [
+      /* @__PURE__ */ jsx31(Select15, { label: "Results view", value: s.resultView, options: choices(RESULT_VIEWS), onChange: (v) => void changeSettings({ resultView: oneOf(v, ["last", ...RESULT_VIEW_KEYS], s.resultView) }) }),
+      /* @__PURE__ */ jsx31(Select15, { label: "Document view", value: s.docView, options: choices(DOC_VIEWS), onChange: (v) => void changeSettings({ docView: oneOf(v, ["last", ...DOC_VIEW_KEYS], s.docView) }) }),
+      /* @__PURE__ */ jsx31(
         Select15,
         {
           label: "Page size",
@@ -13664,7 +13671,7 @@ function SettingsView() {
           onChange: (v) => void changeSettings({ pageSize: v === "last" ? "last" : oneOf(Number(v), PAGE_SIZES, s.pageSize === "last" ? PAGE_SIZES[1] : s.pageSize) })
         }
       ),
-      /* @__PURE__ */ jsx30(
+      /* @__PURE__ */ jsx31(
         Select15,
         {
           label: "Extended JSON",
@@ -13676,25 +13683,25 @@ function SettingsView() {
           onChange: (v) => void changeSettings({ ejson: oneOf(v, ["relaxed", "canonical"], s.ejson) })
         }
       ),
-      /* @__PURE__ */ jsx30(Text27, { size: "xs", muted: true, children: "Extended JSON applies to result and document JSON views, shell results, and the Relaxed option of new JSON exports." })
+      /* @__PURE__ */ jsx31(Text27, { size: "xs", muted: true, children: "Extended JSON applies to result and document JSON views, shell results, and the Relaxed option of new JSON exports." })
     ] }) }),
-    /* @__PURE__ */ jsx30(Card7, { title: "Query bar", children: /* @__PURE__ */ jsxs27(Stack, { gap: "sm", children: [
-      /* @__PURE__ */ jsx30(Toggle, { s, name: "liveCheck", label: "Check fields as you type", description: "Say what doesn't parse while it is typed. Off, errors wait for Run." }),
-      /* @__PURE__ */ jsx30(Toggle, { s, name: "formatButtons", label: "Format buttons", description: "A button beside the filter, projection, sort and collation that lays the query out on indented lines." }),
-      /* @__PURE__ */ jsx30(Toggle, { s, name: "sampleFields", label: "Suggest fields from a sample", description: "Opening a collection reads 100 random documents in the background, so the query bar suggests fields the first page doesn't have. Not for views." })
+    /* @__PURE__ */ jsx31(Card7, { title: "Query bar", children: /* @__PURE__ */ jsxs27(Stack, { gap: "sm", children: [
+      /* @__PURE__ */ jsx31(Toggle, { s, name: "liveCheck", label: "Check fields as you type", description: "Say what doesn't parse while it is typed. Off, errors wait for Run." }),
+      /* @__PURE__ */ jsx31(Toggle, { s, name: "formatButtons", label: "Format buttons", description: "A button beside the filter, projection, sort and collation that lays the query out on indented lines." }),
+      /* @__PURE__ */ jsx31(Toggle, { s, name: "sampleFields", label: "Suggest fields from a sample", description: "Opening a collection reads 100 random documents in the background, so the query bar suggests fields the first page doesn't have. Not for views." })
     ] }) }),
-    /* @__PURE__ */ jsx30(Card7, { title: "Confirmations", description: "Read-only connections refuse every write whatever these say.", children: /* @__PURE__ */ jsxs27(Stack, { gap: "sm", children: [
-      /* @__PURE__ */ jsx30(Toggle, { s, name: "confirmDeleteDocs", label: "Ask before deleting documents", description: "The selected rows, or the open document." }),
-      /* @__PURE__ */ jsx30(Toggle, { s, name: "confirmDrop", label: "Ask before dropping collections and indexes", description: "Dropping a collection, a view or an index, or deleting all of a collection's documents." }),
-      /* @__PURE__ */ jsx30(Toggle, { s, name: "confirmByName", label: "Type the name to confirm", description: "Before dropping a database, or updating every document of a collection." }),
-      /* @__PURE__ */ jsx30(Text27, { size: "xs", muted: true, children: "These always ask: deleting a saved connection, dropping a user or a role, deleting a GridFS file, killing an operation, $out and $merge, and imports, copies, renames and tasks that drop or replace a collection." })
+    /* @__PURE__ */ jsx31(Card7, { title: "Confirmations", description: "Read-only connections refuse every write whatever these say.", children: /* @__PURE__ */ jsxs27(Stack, { gap: "sm", children: [
+      /* @__PURE__ */ jsx31(Toggle, { s, name: "confirmDeleteDocs", label: "Ask before deleting documents", description: "The selected rows, or the open document." }),
+      /* @__PURE__ */ jsx31(Toggle, { s, name: "confirmDrop", label: "Ask before dropping collections and indexes", description: "Dropping a collection, a view or an index, or deleting all of a collection's documents." }),
+      /* @__PURE__ */ jsx31(Toggle, { s, name: "confirmByName", label: "Type the name to confirm", description: "Before dropping a database, or updating every document of a collection." }),
+      /* @__PURE__ */ jsx31(Text27, { size: "xs", muted: true, children: "These always ask: deleting a saved connection, dropping a user or a role, deleting a GridFS file, killing an operation, $out and $merge, and imports, copies, renames and tasks that drop or replace a collection." })
     ] }) }),
-    /* @__PURE__ */ jsx30(Row26, { children: /* @__PURE__ */ jsx30(Button24, { icon: "refresh", variant: "ghost", disabled: isDefault(s), onPress: () => void resetSettings(), children: "Reset to defaults" }) })
+    /* @__PURE__ */ jsx31(Row26, { children: /* @__PURE__ */ jsx31(Button25, { icon: "refresh", variant: "ghost", disabled: isDefault(s), onPress: () => void resetSettings(), children: "Reset to defaults" }) })
   ] });
 }
 
 // src/panel.tsx
-import { jsx as jsx31, jsxs as jsxs28 } from "orca/jsx-runtime";
+import { jsx as jsx32, jsxs as jsxs28 } from "orca/jsx-runtime";
 function setup(ctx) {
   resetLayoutRun();
   resetQueryModeRun();
@@ -13735,19 +13742,19 @@ function Panel() {
   read32(connections);
   scheduleLayoutSave();
   return /* @__PURE__ */ jsxs28(Tabs, { label: "Mongo Studio", value: current, onChange: changeView, children: [
-    /* @__PURE__ */ jsx31(Tab, { value: "tree", label: "Connections", icon: "database", children: /* @__PURE__ */ jsx31(TreeView, {}) }),
-    def ? /* @__PURE__ */ jsx31(Tab, { value: "form", label: read32(formIsNew) ? "New connection" : def.name || "Connection", icon: "edit", children: /* @__PURE__ */ jsx31(ConnectionForm, {}) }) : null,
-    current === "transfer" ? /* @__PURE__ */ jsx31(Tab, { value: "transfer", label: "Import / export", icon: "upload", children: /* @__PURE__ */ jsx31(TransferView, {}) }) : null,
-    read32(tasksOpen) ? /* @__PURE__ */ jsx31(Tab, { value: TASKS_TAB, label: "Tasks", icon: "rocket", children: /* @__PURE__ */ jsx31(TasksView, {}) }) : null,
-    read32(settingsOpen) ? /* @__PURE__ */ jsx31(Tab, { value: SETTINGS_TAB, label: "Settings", icon: "settings", children: /* @__PURE__ */ jsx31(SettingsView, {}) }) : null,
-    read32(shellRun) ? /* @__PURE__ */ jsx31(Tab, { value: SHELL_TAB, label: "Shell", icon: "terminal", children: /* @__PURE__ */ jsx31(ShellTab, {}) }) : null,
+    /* @__PURE__ */ jsx32(Tab, { value: "tree", label: "Connections", icon: "database", children: /* @__PURE__ */ jsx32(TreeView, {}) }),
+    def ? /* @__PURE__ */ jsx32(Tab, { value: "form", label: read32(formIsNew) ? "New connection" : def.name || "Connection", icon: "edit", children: /* @__PURE__ */ jsx32(ConnectionForm, {}) }) : null,
+    current === "transfer" ? /* @__PURE__ */ jsx32(Tab, { value: "transfer", label: "Import / export", icon: "upload", children: /* @__PURE__ */ jsx32(TransferView, {}) }) : null,
+    read32(tasksOpen) ? /* @__PURE__ */ jsx32(Tab, { value: TASKS_TAB, label: "Tasks", icon: "rocket", children: /* @__PURE__ */ jsx32(TasksView, {}) }) : null,
+    read32(settingsOpen) ? /* @__PURE__ */ jsx32(Tab, { value: SETTINGS_TAB, label: "Settings", icon: "settings", children: /* @__PURE__ */ jsx32(SettingsView, {}) }) : null,
+    read32(shellRun) ? /* @__PURE__ */ jsx32(Tab, { value: SHELL_TAB, label: "Shell", icon: "terminal", children: /* @__PURE__ */ jsx32(ShellTab, {}) }) : null,
     read32(tabOrder).map((id) => {
       const t = read32(collTabs)[id];
       if (t) {
-        return /* @__PURE__ */ jsx31(Tab, { value: id, label: t.title, icon: t.agg ? "layers" : TAB_ICONS[t.kind] ?? "file-text", children: t.agg ? /* @__PURE__ */ jsx31(AggregationTab, { id }) : /* @__PURE__ */ jsx31(CollectionTab, { id }) }, id);
+        return /* @__PURE__ */ jsx32(Tab, { value: id, label: t.title, icon: t.agg ? "layers" : TAB_ICONS[t.kind] ?? "file-text", children: t.agg ? /* @__PURE__ */ jsx32(AggregationTab, { id }) : /* @__PURE__ */ jsx32(CollectionTab, { id }) }, id);
       }
       const a = read32(adminTabs)[id];
-      return a ? /* @__PURE__ */ jsx31(Tab, { value: id, label: a.title, icon: ADMIN_ICONS[a.kind], children: /* @__PURE__ */ jsx31(AdminTabView, { id }) }, id) : null;
+      return a ? /* @__PURE__ */ jsx32(Tab, { value: id, label: a.title, icon: ADMIN_ICONS[a.kind], children: /* @__PURE__ */ jsx32(AdminTabView, { id }) }, id) : null;
     })
   ] });
 }
