@@ -28,7 +28,7 @@ import {
 import { createView, explainAggregate, explainFind, PipelineLibraryStore, previewStage } from './worker/aggregate'
 import { ClientPool } from './worker/client'
 import { testConnection } from './worker/diagnose'
-import { deleteDocuments, getDocument, insertDocuments, readWhole, QueryLibraryStore, QuerySessions, replaceDocument, updateField } from './worker/query'
+import { deleteDocuments, distinctValues, getDocument, insertDocuments, readWhole, QueryLibraryStore, QuerySessions, replaceDocument, updateField } from './worker/query'
 import { analyzeSchema } from './worker/schema'
 import { checkUpdate, previewUpdate, updateMany } from './worker/update'
 import { currentOps, killOp, serverStatus, sleep } from './worker/server'
@@ -37,12 +37,14 @@ import { ConnectionStore } from './worker/store'
 import { treeChildren, treeDetails, type TreeContext } from './worker/tree'
 import { dropRole, dropUser, listUsers, saveRole, saveUser } from './worker/users'
 import { diffPair, runCompare, runSync } from './worker/compare'
-import { runExport, sampleFields } from './worker/export'
+import { runExport, sampleCollectionFields, sampleFields } from './worker/export'
 import { deleteFile, downloadFile, listFiles, previewFile, renameFile, uploadFile } from './worker/gridfs'
 import { previewImport, runImport } from './worker/import'
 import { Jobs, Uploads } from './worker/jobs'
 import { TaskStore } from './worker/tasks'
 import { systemClipboard } from './worker/clipboard'
+import { openStudioTab } from './worker/studio-tab'
+import { readLegacyPanelState } from './worker/panel-state'
 import { toJsonText } from './shared/ejson-view'
 import { readOnlyMessage, writeStageOf } from './shared/read-only'
 import { resultSummary, type TaskRequest } from './shared/tasks'
@@ -281,6 +283,11 @@ export default function activate(orca: OrcaWorkerApi): void {
     return sessions.page(queryId, ns, spec, offset, pageSize)
   })
   orca.panels.handle('query.count', ({ ns, spec }) => sessions.count(ns, spec))
+  orca.panels.handle('query.distinct', async ({ ns, field, filter, collation }) => {
+    await requireDef(ns.connectionId)
+    const client = await clientFor(ns.connectionId)
+    return distinctValues(client.db(ns.db).collection(ns.collection), field, filter, collation)
+  })
   orca.panels.handle('query.close', async ({ queryId }) => {
     await sessions.close(queryId)
     return null
@@ -298,6 +305,11 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('doc.insert', async ({ ns, docs }) => {
     await writable(ns.connectionId, 'inserting documents')
     return insertDocuments(await clientFor(ns.connectionId), ns, docs)
+  })
+  orca.panels.handle('clipboard.copyText', async ({ text }) => {
+    if (typeof text !== 'string' || !text) throw invalid('Nothing to copy.')
+    await systemClipboard.write(text)
+    return null
   })
   orca.panels.handle('clipboard.copyDocuments', async ({ ns, items, relaxed }) => {
     const docs: JsonObject[] = []
@@ -504,6 +516,8 @@ export default function activate(orca: OrcaWorkerApi): void {
   orca.panels.handle('import.start', async ({ source, options, ns }) => ({ jobId: await startImport(source, options, ns) }))
   orca.panels.handle('export.start', async ({ source, options, destination }) => ({ jobId: await startExport(source, options, destination) }))
   orca.panels.handle('export.fields', async ({ ns, filter }) => ({ fields: await sampleFields(await nsOf(ns), ns, filter) }))
+  // Fewer than export's 200: it only feeds suggestions, and runs on every collection opened.
+  orca.panels.handle('query.fields', async ({ ns }) => ({ fields: await sampleCollectionFields(await nsOf(ns), ns, 100) }))
   orca.panels.handle('data.count', async ({ ns }) => {
     const client = await nsOf(ns)
     const db = client.db(ns.db)
@@ -637,6 +651,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     await requireDef(connectionId)
     return shells.complete(connectionId, db, collection)
   })
+
+  orca.panels.handle('studio.openTab', () => openStudioTab(orca))
+  orca.panels.handle('panel.legacyState', ({ workspace }) => readLegacyPanelState(orca, workspace))
 
   const navigate = (view: NavigateView): string => {
     orca.panels.post('ui.navigate', { view })

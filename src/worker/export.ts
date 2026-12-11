@@ -376,11 +376,20 @@ async function copyParts(source: MongoClient, target: MongoClient, from: ExportS
   return result
 }
 
-/** Dotted fields of a sample of documents, for choosing CSV columns. */
-export async function sampleFields(client: MongoClient, ns: Namespace, filter?: JsonObject): Promise<string[]> {
+/** Dotted fields of a sample of documents, for choosing CSV columns and suggesting fields. */
+/** sampleFields for the query bar's suggestions, on a plain collection only: a view would run its
+ *  whole pipeline and a time-series collection unpack every bucket before `$sample` picks any.
+ *  Whatever the panel took the namespace to be, the server says what it is. */
+export async function sampleCollectionFields(client: MongoClient, ns: Namespace, size = 100): Promise<string[]> {
+  const [info] = await client.db(ns.db).listCollections({ name: ns.collection }, { nameOnly: false, authorizedCollections: true }).toArray()
+  if (!info || (info.type !== undefined && info.type !== 'collection')) return []
+  return sampleFields(client, ns, undefined, size)
+}
+
+export async function sampleFields(client: MongoClient, ns: Namespace, filter?: JsonObject, size = 200): Promise<string[]> {
   const pipeline: Document[] = []
   if (filter && Object.keys(filter).length) pipeline.push({ $match: toBson<Document>(filter) })
-  pipeline.push({ $sample: { size: 200 } })
+  pipeline.push({ $sample: { size } })
   const docs = await client.db(ns.db).collection(ns.collection).aggregate(pipeline, { ...EXACT, maxTimeMS: 30_000 }).toArray()
   const out = new Set<string>()
   for (const d of docs) fieldPaths(toCanonical(d), '', out)

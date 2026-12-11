@@ -53,7 +53,7 @@ const csvPreview: ImportPreview = {
 
 type Calls = Record<string, unknown[]>
 
-function setup(extra: MockRequests = {}) {
+function setup(extra: MockRequests = {}, mode: 'shell' | 'fields' = 'fields') {
   const calls: Calls = {}
   const log = (name: string, input: unknown) => {
     ;(calls[name] ??= []).push(input)
@@ -68,6 +68,8 @@ function setup(extra: MockRequests = {}) {
   }
   const content = Buffer.from('{"a":1}\n{"a":2}\n')
   const host = mockHost({
+    // Filled-in fields unless a test starts in Shell mode, the default.
+    storage: { 'mongo-studio.queryMode': mode },
     requests: {
       'connections.state': state,
       'tree.children': ({ key }) =>
@@ -201,7 +203,7 @@ describe('export', () => {
     const { host, calls, content } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
     await view.press({ text: 'Open' })
-    await view.type({ type: 'Input', label: 'Filter' }, "{ status: 'shipped' }")
+    await view.type({ type: 'Textarea', label: 'Filter' }, "{ status: 'shipped' }")
     await view.press({ label: 'Export this query: JSON, CSV, BSON or another collection' })
     assert.equal(view.valueOf({ type: 'Input', label: 'Filter' }), "{ status: 'shipped' }")
     await view.press({ type: 'Button', text: 'Export' })

@@ -5,6 +5,14 @@ import { arrayText, chunkForHighlight, chunkLabel, HIGHLIGHT_CHARS_MAX, HIGHLIGH
 const doc = (n: number): string => JSON.stringify({ _id: n, name: `doc ${n}` }, null, 2)
 
 describe('chunkForHighlight', () => {
+  test('with a highlighter that has no limits, every document goes in one chunk', () => {
+    const long = `{ a: '${'x'.repeat(HIGHLIGHT_LINE_MAX * 2)}' }`
+    const texts = [long, ...Array.from({ length: 300 }, () => `{ b: '${'y'.repeat(400)}' }`)]
+    assert.deepEqual(chunkForHighlight(texts, true), [{ from: 0, texts }])
+    assert.deepEqual(chunkForHighlight([], true), [])
+    assert.ok(chunkForHighlight(texts).length > 1, 'split for Orca')
+  })
+
   test('keeps small documents in one chunk', () => {
     const texts = [doc(1), doc(2), doc(3)]
     assert.deepEqual(chunkForHighlight(texts), [{ from: 0, texts }])

@@ -17,8 +17,8 @@
         "id": "mongo-studio",
         "title": "Mongo Studio",
         "icon": "database",
-        "entry": "dist/panel.js",
-        "ui": "components"
+        "entry": "dist/panel.html",
+        "ui": "html"
       }
     ],
     "commands": [
@@ -138,7 +138,14 @@
       {
         "key": "formatButtons",
         "title": "Query bar Format buttons",
-        "description": "Format a filter, projection, sort or collation onto several lines.",
+        "description": "A button beside the filter, projection, sort and collation that lays the query out on indented lines.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "sampleFields",
+        "title": "Suggest fields from a sample",
+        "description": "Opening a collection reads 100 random documents in the background, so the query bar suggests fields the first page doesn't have. Not for views.",
         "type": "boolean",
         "default": true
       },
@@ -183,6 +190,15 @@
         ],
         "entry": "src/editor/main.ts",
         "frame": "isolated"
+      },
+      {
+        "id": "studio",
+        "title": "Mongo Studio",
+        "extensions": [
+          ".mongostudio"
+        ],
+        "entry": "dist/studio.html",
+        "frame": "isolated"
       }
     ],
     "newFiles": [
@@ -203,6 +219,12 @@
     },
     {
       "kind": "settings:own"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
     }
   ],
   "license": "MIT",

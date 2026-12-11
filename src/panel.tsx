@@ -1,9 +1,9 @@
 // Mongo Studio's right-sidebar panel. Connections, the connection editor, import/export and each
 // open collection are tabs, and so is each administration view (collection, database, users,
-// server, schema). Everything is drawn with Orca's
-// own components, so every Orca theme applies.
+// server, schema). Written for Orca's components panel; the HTML runtime in src/html/ draws it
+// until Orca's components offer what it needs, from Orca's theme, so every Orca theme applies.
 import { Box, plugin, read, set, Tab, Tabs, type IconName, type OrcaNode, type PanelContext } from 'orca'
-import { collTabs, tabOrder } from './panel/collection-state'
+import { collTabs, resetQueryModeRun, tabOrder } from './panel/collection-state'
 import { adminTabs } from './panel/admin-state'
 import { ADMIN_ICONS, AdminTabView } from './panel/admin-view'
 import { AggregationTab } from './panel/aggregate-view'
@@ -12,6 +12,8 @@ import { ConnectionForm } from './panel/connection-form'
 import {
   connections,
   errorText,
+  inTab,
+  STUDIO_TAB,
   expanded,
   formDef,
   formIsNew,
@@ -27,6 +29,7 @@ import {
 } from './panel/state'
 import { restoreLayout, resetLayoutRun, scheduleLayoutSave } from './panel/layout-state'
 import { TransferView } from './panel/transfer-view'
+import { StudioTabButton, studioButtonInTabs } from './panel/studio-tab'
 import { loadLatestRun, SHELL_TAB, shellRun, showRun } from './panel/shell-state'
 import { ShellTab } from './panel/shell-view'
 import { TreeView } from './panel/tree-view'
@@ -36,7 +39,9 @@ import { loadSettings, openSettings, SETTINGS_TAB, settingsOpen } from './panel/
 import { SettingsView } from './panel/settings-view'
 
 export function setup(ctx: PanelContext): void {
+  set(inTab, ctx.panel.id === STUDIO_TAB)
   resetLayoutRun()
+  resetQueryModeRun()
   ctx.subscriptions.push(
     plugin.on('connections.changed', (state) => setConnections(state)),
     plugin.on('ui.navigate', ({ view: target }) => {
@@ -73,6 +78,12 @@ function changeView(next: string): void {
   if (v === 'transfer') void refreshExport()
 }
 
+/** The fullscreen button at the right of the tab strip, where Tabs take `actions` (the HTML
+ *  runtime's own glyph name; Orca's icon set has none). */
+function tabActions(): { actions?: OrcaNode } {
+  return studioButtonInTabs() ? { actions: <StudioTabButton icon={'fullscreen' as IconName} /> } : {}
+}
+
 const TAB_ICONS: Record<string, IconName> = { view: 'filter', timeseries: 'activity' }
 
 export default function Panel(): OrcaNode {
@@ -84,7 +95,7 @@ export default function Panel(): OrcaNode {
   read(connections)
   scheduleLayoutSave()
   return (
-    <Tabs label="Mongo Studio" value={current} onChange={changeView}>
+    <Tabs label="Mongo Studio" value={current} onChange={changeView} {...tabActions()}>
       <Tab value="tree" label="Connections" icon="database">
         <TreeView />
       </Tab>

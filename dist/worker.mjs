@@ -32107,10 +32107,10 @@ var require_dist_cjs10 = __commonJS({
     var { setCredentialFeature: setCredentialFeature2 } = (init_client3(), __toCommonJS(client_exports2));
     var { CredentialsProviderError: CredentialsProviderError2, parseKnownFiles: parseKnownFiles2, getProfileName: getProfileName2 } = (init_config2(), __toCommonJS(config_exports));
     var { HttpRequest: HttpRequest2 } = (init_protocols(), __toCommonJS(protocols_exports));
-    var { createHash: createHash7, createPrivateKey, createPublicKey, sign } = __require("node:crypto");
+    var { createHash: createHash8, createPrivateKey, createPublicKey, sign } = __require("node:crypto");
     var { promises } = __require("node:fs");
     var { homedir: homedir3 } = __require("node:os");
-    var { dirname: dirname2, join: join9 } = __require("node:path");
+    var { dirname: dirname2, join: join11 } = __require("node:path");
     var LoginCredentialsFetcher = class _LoginCredentialsFetcher {
       profileData;
       init;
@@ -32276,10 +32276,10 @@ var require_dist_cjs10 = __commonJS({
         await promises.writeFile(tokenFilePath, JSON.stringify(token, null, 2), "utf8");
       }
       getTokenFilePath() {
-        const directory = process.env.AWS_LOGIN_CACHE_DIRECTORY ?? join9(homedir3(), ".aws", "login", "cache");
+        const directory = process.env.AWS_LOGIN_CACHE_DIRECTORY ?? join11(homedir3(), ".aws", "login", "cache");
         const loginSessionBytes = Buffer.from(this.loginSession, "utf8");
-        const loginSessionSha256 = createHash7("sha256").update(loginSessionBytes).digest("hex");
-        return join9(directory, `${loginSessionSha256}.json`);
+        const loginSessionSha256 = createHash8("sha256").update(loginSessionBytes).digest("hex");
+        return join11(directory, `${loginSessionSha256}.json`);
       }
       derToRawSignature(derSignature) {
         let offset = 2;
@@ -33445,11 +33445,11 @@ var require_dist_cjs12 = __commonJS({
         throw new TokenProviderError2(`Value not present for '${key}' in SSO Token${forRefresh ? ". Cannot refresh" : ""}. ${REFRESH_MESSAGE}`, false);
       }
     };
-    var { writeFile } = promises;
+    var { writeFile: writeFile2 } = promises;
     var writeSSOTokenToFile = (id, ssoToken) => {
       const tokenFilepath = getSSOTokenFilepath2(id);
       const tokenString = JSON.stringify(ssoToken, null, 2);
-      return writeFile(tokenFilepath, tokenString);
+      return writeFile2(tokenFilepath, tokenString);
     };
     var lastRefreshAttemptTimes = /* @__PURE__ */ new Map();
     var inFlightRefreshes = /* @__PURE__ */ new Map();
@@ -61606,7 +61606,7 @@ var require_keyParser = __commonJS({
     var {
       createDecipheriv,
       createECDH,
-      createHash: createHash7,
+      createHash: createHash8,
       createHmac: createHmac3,
       createSign,
       createVerify,
@@ -62294,11 +62294,11 @@ ${formatted}-----END ${type} KEY-----`;
                 );
               }
               const ivSlice = bufferSlice(cipherIV, 0, 8);
-              let cipherKey = createHash7("md5").update(passphrase).update(ivSlice).digest();
+              let cipherKey = createHash8("md5").update(passphrase).update(ivSlice).digest();
               while (cipherKey.length < encInfo.keyLen) {
                 cipherKey = combineBuffers(
                   cipherKey,
-                  createHash7("md5").update(cipherKey).update(passphrase).update(ivSlice).digest()
+                  createHash8("md5").update(cipherKey).update(passphrase).update(ivSlice).digest()
                 );
               }
               if (cipherKey.length > encInfo.keyLen)
@@ -62463,8 +62463,8 @@ ${formatted}-----END ${type} KEY-----`;
         if (encrypted) {
           const encInfo = CIPHER_INFO[cipherName];
           let cipherKey = combineBuffers(
-            createHash7("sha1").update(PPK_PP1).update(passphrase).digest(),
-            createHash7("sha1").update(PPK_PP2).update(passphrase).digest()
+            createHash8("sha1").update(PPK_PP1).update(passphrase).digest(),
+            createHash8("sha1").update(PPK_PP2).update(passphrase).digest()
           );
           if (cipherKey.length > encInfo.keyLen)
             cipherKey = bufferSlice(cipherKey, 0, encInfo.keyLen);
@@ -62504,7 +62504,7 @@ ${formatted}-----END ${type} KEY-----`;
           passphrase = EMPTY_PASSPHRASE;
         const calcMAC = createHmac3(
           "sha1",
-          createHash7("sha1").update("putty-private-key-file-mac-key").update(passphrase).digest()
+          createHash8("sha1").update("putty-private-key-file-mac-key").update(passphrase).digest()
         ).update(macData).digest("hex");
         if (calcMAC !== mac) {
           if (encrypted) {
@@ -62847,7 +62847,7 @@ var require_agent = __commonJS({
     var { Socket } = __require("net");
     var { Duplex } = __require("stream");
     var { resolve } = __require("path");
-    var { readFile: readFile5 } = __require("fs");
+    var { readFile: readFile6 } = __require("fs");
     var { execFile, spawn: spawn2 } = __require("child_process");
     var { isParsedKey, parseKey } = require_keyParser();
     var {
@@ -63065,7 +63065,7 @@ var require_agent = __commonJS({
           cb = once(cb);
           let socketPath = this.socketPath;
           let triedCygpath = false;
-          readFile5(socketPath, function readCygsocket(err, data) {
+          readFile6(socketPath, function readCygsocket(err, data) {
             if (err) {
               if (triedCygpath)
                 return cb(new Error("Invalid cygwin unix socket path"));
@@ -63074,7 +63074,7 @@ var require_agent = __commonJS({
                   return cb(new Error("Invalid cygwin unix socket path"));
                 triedCygpath = true;
                 socketPath = stdout.toString().replace(/[\r\n]/g, "");
-                readFile5(socketPath, readCygsocket);
+                readFile6(socketPath, readCygsocket);
               });
               return;
             }
@@ -64826,7 +64826,7 @@ var require_kex = __commonJS({
       createDiffieHellman,
       createDiffieHellmanGroup,
       createECDH,
-      createHash: createHash7,
+      createHash: createHash8,
       createPublicKey,
       diffieHellman,
       generateKeyPairSync,
@@ -65252,7 +65252,7 @@ var require_kex = __commonJS({
               DISCONNECT_REASON.KEY_EXCHANGE_FAILED
             );
           }
-          const hash = createHash7(this.hashName);
+          const hash = createHash8(this.hashName);
           hashString(hash, isServer ? this._remoteIdentRaw : this._identRaw);
           hashString(hash, isServer ? this._identRaw : this._remoteIdentRaw);
           hashString(hash, isServer ? this._remoteKexinit : this._kexinit);
@@ -66260,9 +66260,9 @@ var require_kex = __commonJS({
     function generateKEXVal(len, hashName, secret, exchangeHash, sessionID, char) {
       let ret;
       if (len) {
-        let digest = createHash7(hashName).update(secret).update(exchangeHash).update(char).update(sessionID).digest();
+        let digest = createHash8(hashName).update(secret).update(exchangeHash).update(char).update(sessionID).digest();
         while (digest.length < len) {
-          const chunk = createHash7(hashName).update(secret).update(exchangeHash).update(digest).digest();
+          const chunk = createHash8(hashName).update(secret).update(exchangeHash).update(digest).digest();
           const extended = Buffer.allocUnsafe(digest.length + chunk.length);
           extended.set(digest, 0);
           extended.set(chunk, digest.length);
@@ -71697,7 +71697,7 @@ var require_client = __commonJS({
   "node_modules/ssh2/lib/client.js"(exports, module) {
     "use strict";
     var {
-      createHash: createHash7,
+      createHash: createHash8,
       getHashes,
       randomFillSync
     } = __require("crypto");
@@ -71919,7 +71919,7 @@ var require_client = __commonJS({
           }
           hostVerifier = (key, verify) => {
             if (hashAlgo)
-              key = createHash7(hashAlgo).update(key).digest("hex");
+              key = createHash8(hashAlgo).update(key).digest("hex");
             const ret = hashCb(key, verify);
             if (ret !== void 0)
               verify(ret);
@@ -75220,7 +75220,7 @@ var require_lib4 = __commonJS({
 });
 
 // src/worker.ts
-import { randomUUID as randomUUID4 } from "node:crypto";
+import { randomUUID as randomUUID5 } from "node:crypto";
 
 // src/shared/model.ts
 var SECRET_KEYS = [
@@ -76636,6 +76636,264 @@ var QUERY_TEXT_MAX = 4e3;
 var import_mongodb = __toESM(require_lib2(), 1);
 import { createHash as createHash4 } from "node:crypto";
 
+// src/shared/js-scan.ts
+var PUNCTUATORS = [
+  ">>>=",
+  "...",
+  "===",
+  "!==",
+  "**=",
+  "<<=",
+  ">>=",
+  ">>>",
+  "&&=",
+  "||=",
+  "??=",
+  "=>",
+  "==",
+  "!=",
+  "<=",
+  ">=",
+  "&&",
+  "||",
+  "??",
+  "?.",
+  "++",
+  "--",
+  "+=",
+  "-=",
+  "*=",
+  "/=",
+  "%=",
+  "&=",
+  "|=",
+  "^=",
+  "**",
+  "<<",
+  ">>"
+];
+var REGEX_AFTER_WORDS = /* @__PURE__ */ new Set(["return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await"]);
+var IDENT_START = /[A-Za-z_$\u0080-￿]/;
+var IDENT_PART = /[A-Za-z0-9_$\u0080-￿]/;
+function regexAllowed(prev) {
+  if (!prev) return true;
+  if (prev.type === "punct") return prev.value !== ")" && prev.value !== "]" && prev.value !== "}";
+  if (prev.type === "ident") return REGEX_AFTER_WORDS.has(prev.value);
+  return false;
+}
+function lex(src, from, stopAtUnmatchedBrace, keepComments) {
+  const tokens = [];
+  let i6 = from;
+  let nl = false;
+  let braces = 0;
+  let prev;
+  const push = (t) => {
+    tokens.push(t);
+    if (t.type !== "comment") prev = t;
+    nl = false;
+  };
+  while (i6 < src.length) {
+    const c6 = src[i6];
+    if (c6 === "\n" || c6 === "\r" || c6 === "\u2028" || c6 === "\u2029") {
+      nl = true;
+      i6++;
+      continue;
+    }
+    if (c6 === " " || c6 === "	" || c6 === "\f" || c6 === "\v" || c6 === "\uFEFF" || c6 === " ") {
+      i6++;
+      continue;
+    }
+    const start = i6;
+    if (c6 === "/" && src[i6 + 1] === "/") {
+      while (i6 < src.length && src[i6] !== "\n" && src[i6] !== "\r") i6++;
+      if (keepComments) tokens.push({ type: "comment", value: src.slice(start, i6), start, end: i6, nl });
+      continue;
+    }
+    if (c6 === "/" && src[i6 + 1] === "*") {
+      const close = src.indexOf("*/", i6 + 2);
+      i6 = close < 0 ? src.length : close + 2;
+      const text = src.slice(start, i6);
+      if (/[\n\r]/.test(text)) nl = true;
+      if (keepComments) tokens.push({ type: "comment", value: text, start, end: i6, nl, ...close < 0 ? { open: true } : {} });
+      continue;
+    }
+    if (c6 === '"' || c6 === "'") {
+      i6++;
+      let closed = false;
+      while (i6 < src.length) {
+        const d6 = src[i6];
+        if (d6 === "\\") i6 += 2;
+        else if (d6 === c6) {
+          i6++;
+          closed = true;
+          break;
+        } else if (d6 === "\n" || d6 === "\r") break;
+        else i6++;
+      }
+      i6 = Math.min(i6, src.length);
+      push({ type: "string", value: src.slice(start, i6), start, end: i6, nl, ...closed ? {} : { open: true } });
+      continue;
+    }
+    if (c6 === "`") {
+      i6++;
+      let closed = false;
+      while (i6 < src.length) {
+        const d6 = src[i6];
+        if (d6 === "\\") i6 += 2;
+        else if (d6 === "`") {
+          i6++;
+          closed = true;
+          break;
+        } else if (d6 === "$" && src[i6 + 1] === "{") {
+          const inner = lex(src, i6 + 2, true, false);
+          i6 = inner.end;
+        } else i6++;
+      }
+      i6 = Math.min(i6, src.length);
+      const text = src.slice(start, i6);
+      push({ type: "template", value: text, start, end: i6, nl, ...closed ? {} : { open: true } });
+      continue;
+    }
+    if (c6 === "/" && regexAllowed(prev)) {
+      i6++;
+      let inClass = false;
+      let closed = false;
+      while (i6 < src.length) {
+        const d6 = src[i6];
+        if (d6 === "\\") i6 += 2;
+        else if (d6 === "\n" || d6 === "\r") break;
+        else if (inClass) {
+          if (d6 === "]") inClass = false;
+          i6++;
+        } else if (d6 === "[") {
+          inClass = true;
+          i6++;
+        } else if (d6 === "/") {
+          i6++;
+          closed = true;
+          break;
+        } else i6++;
+      }
+      if (closed) while (i6 < src.length && IDENT_PART.test(src[i6])) i6++;
+      i6 = Math.min(i6, src.length);
+      push({ type: "regex", value: src.slice(start, i6), start, end: i6, nl, ...closed ? {} : { open: true } });
+      continue;
+    }
+    if (/[0-9]/.test(c6) || c6 === "." && /[0-9]/.test(src[i6 + 1] ?? "")) {
+      i6++;
+      while (i6 < src.length && /[0-9A-Za-z_.]/.test(src[i6])) {
+        if ((src[i6] === "e" || src[i6] === "E") && (src[i6 + 1] === "+" || src[i6 + 1] === "-") && !/^0[xX]/.test(src.slice(start, i6))) i6 += 2;
+        else i6++;
+      }
+      push({ type: "number", value: src.slice(start, i6), start, end: i6, nl });
+      continue;
+    }
+    if (IDENT_START.test(c6) || c6 === "\\") {
+      i6++;
+      while (i6 < src.length && (IDENT_PART.test(src[i6]) || src[i6] === "\\")) i6++;
+      push({ type: "ident", value: src.slice(start, i6), start, end: i6, nl });
+      continue;
+    }
+    if (c6 === "#" && IDENT_START.test(src[i6 + 1] ?? "")) {
+      i6++;
+      while (i6 < src.length && IDENT_PART.test(src[i6])) i6++;
+      push({ type: "ident", value: src.slice(start, i6), start, end: i6, nl });
+      continue;
+    }
+    if (stopAtUnmatchedBrace) {
+      if (c6 === "{") braces++;
+      else if (c6 === "}") {
+        if (braces === 0) return { tokens, end: i6 + 1 };
+        braces--;
+      }
+    }
+    let p3 = PUNCTUATORS.find((q3) => src.startsWith(q3, i6));
+    if (p3 === "?." && /[0-9]/.test(src[i6 + 2] ?? "")) p3 = void 0;
+    const value = p3 ?? c6;
+    i6 += value.length;
+    push({ type: "punct", value, start, end: i6, nl });
+  }
+  return { tokens, end: src.length };
+}
+function tokenize(src, options = {}) {
+  return lex(src, 0, false, options.comments === true).tokens;
+}
+var OPEN = /* @__PURE__ */ new Set(["(", "[", "{"]);
+var CLOSE = /* @__PURE__ */ new Set([")", "]", "}"]);
+var CONTINUES_AFTER = (t) => {
+  if (t.type === "punct") return !CLOSE.has(t.value) && t.value !== "++" && t.value !== "--" && t.value !== ";";
+  if (t.type === "ident") return t.value === "else" || t.value === "do" || t.value === "in" || t.value === "instanceof" || t.value === "of" || t.value === "new" || t.value === "typeof" || t.value === "void" || t.value === "delete" || t.value === "await" || t.value === "yield";
+  return false;
+};
+var CONTINUES_BEFORE = (t) => {
+  if (t.type === "template") return true;
+  if (t.type === "punct") return !["++", "--", "!", "~", "{", ";"].includes(t.value);
+  if (t.type === "ident") return t.value === "else" || t.value === "catch" || t.value === "finally" || t.value === "in" || t.value === "instanceof" || t.value === "of";
+  return false;
+};
+function lineCol(src, offset) {
+  let line = 1;
+  let last = -1;
+  for (let i6 = 0; i6 < offset; i6++) {
+    if (src[i6] === "\n") {
+      line++;
+      last = i6;
+    }
+  }
+  return { line, column: offset - last };
+}
+function splitStatements(src) {
+  const tokens = tokenize(src);
+  const out = [];
+  let first = -1;
+  let depth = 0;
+  let headerDepth = -1;
+  let headerClosedAt = -1;
+  let startsWithDo = false;
+  const finish = (lastIndex) => {
+    if (first < 0) return;
+    const start = tokens[first].start;
+    const end = tokens[lastIndex].end;
+    out.push({ start, end, text: src.slice(start, end), ...lineCol(src, start) });
+    first = -1;
+    depth = 0;
+    headerDepth = -1;
+    headerClosedAt = -1;
+    startsWithDo = false;
+  };
+  for (let k6 = 0; k6 < tokens.length; k6++) {
+    const t = tokens[k6];
+    if (first >= 0 && depth === 0 && t.nl) {
+      const prev = tokens[k6 - 1];
+      const go = CONTINUES_AFTER(prev) || CONTINUES_BEFORE(t) || headerClosedAt === k6 - 1 || startsWithDo && prev.value === "}" && t.value === "while";
+      if (!go) finish(k6 - 1);
+    }
+    if (first < 0) {
+      if (t.type === "punct" && t.value === ";") continue;
+      first = k6;
+      startsWithDo = t.type === "ident" && t.value === "do";
+    }
+    if (t.type === "ident" && depth === 0 && (t.value === "if" || t.value === "for" || t.value === "while" || t.value === "with") && tokens[k6 + 1]?.value === "(") {
+      headerDepth = 0;
+    }
+    if (t.type === "punct") {
+      if (OPEN.has(t.value)) depth++;
+      else if (CLOSE.has(t.value)) {
+        depth = Math.max(0, depth - 1);
+        if (depth === 0 && headerDepth === 0 && t.value === ")") {
+          headerClosedAt = k6;
+          headerDepth = -1;
+        }
+      } else if (t.value === ";" && depth === 0) {
+        finish(k6);
+        continue;
+      }
+    }
+  }
+  if (first >= 0) finish(tokens.length - 1);
+  return out;
+}
+
 // src/shared/pipeline.ts
 var STAGE_TEMPLATES = [
   { op: "$match", body: "{ }", info: "Keeps documents that match a query." },
@@ -76683,6 +76941,7 @@ var DEPTH_MAX = 80;
 var FIND_MAX_TIME_MS = 6e4;
 var EXACT = { promoteValues: false, promoteLongs: false, bsonRegExp: true };
 var COUNT_MAX_TIME_MS = 1e4;
+var DISTINCT_MAX = 1e3;
 var IDLE_CURSOR_MS = 10 * 6e4;
 var STRING_MAX = 4e3;
 var STRING_PREVIEW = 500;
@@ -76952,6 +77211,28 @@ async function countMatching(coll, filter, options = {}) {
     }
     return { count: null, approximate: false, ms: Date.now() - started, error: e6.message ?? String(error) };
   }
+}
+async function distinctValues(coll, field, filter, collation) {
+  if (typeof field !== "string" || !field) throw invalid("distinct needs a field name.");
+  if (!isObject(filter)) throw invalid("The filter must be a document.");
+  const started = Date.now();
+  const options = { maxTimeMS: FIND_MAX_TIME_MS };
+  if (collation && Object.keys(collation).length) options.collation = toBson(collation);
+  const all = await coll.distinct(field, toBson(filter), options);
+  const values = [];
+  let cut = false;
+  let bytes = 0;
+  let objects = 0;
+  for (const raw of all.slice(0, DISTINCT_MAX)) {
+    const s2 = shrink(toCanonical({ v: raw }).v);
+    const size = hostSize(s2.value);
+    if (bytes + size.bytes > PAGE_BYTE_BUDGET || objects + size.objects > PAGE_OBJECT_BUDGET) break;
+    bytes += size.bytes;
+    objects += size.objects;
+    cut ||= s2.cut;
+    values.push(s2.value);
+  }
+  return { values, total: all.length, cut, ms: Date.now() - started };
 }
 function sameId(a6, b6) {
   return JSON.stringify(toCanonical({ v: toBson({ v: a6 }).v })) === JSON.stringify(toCanonical({ v: toBson({ v: b6 }).v }));
@@ -79749,264 +80030,6 @@ import { randomUUID } from "node:crypto";
 import { createRequire as createRequire2 } from "node:module";
 import { MessageChannel, Worker } from "node:worker_threads";
 
-// src/shared/js-scan.ts
-var PUNCTUATORS = [
-  ">>>=",
-  "...",
-  "===",
-  "!==",
-  "**=",
-  "<<=",
-  ">>=",
-  ">>>",
-  "&&=",
-  "||=",
-  "??=",
-  "=>",
-  "==",
-  "!=",
-  "<=",
-  ">=",
-  "&&",
-  "||",
-  "??",
-  "?.",
-  "++",
-  "--",
-  "+=",
-  "-=",
-  "*=",
-  "/=",
-  "%=",
-  "&=",
-  "|=",
-  "^=",
-  "**",
-  "<<",
-  ">>"
-];
-var REGEX_AFTER_WORDS = /* @__PURE__ */ new Set(["return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await"]);
-var IDENT_START = /[A-Za-z_$\u0080-￿]/;
-var IDENT_PART = /[A-Za-z0-9_$\u0080-￿]/;
-function regexAllowed(prev) {
-  if (!prev) return true;
-  if (prev.type === "punct") return prev.value !== ")" && prev.value !== "]" && prev.value !== "}";
-  if (prev.type === "ident") return REGEX_AFTER_WORDS.has(prev.value);
-  return false;
-}
-function lex(src, from, stopAtUnmatchedBrace, keepComments) {
-  const tokens = [];
-  let i6 = from;
-  let nl = false;
-  let braces = 0;
-  let prev;
-  const push = (t) => {
-    tokens.push(t);
-    if (t.type !== "comment") prev = t;
-    nl = false;
-  };
-  while (i6 < src.length) {
-    const c6 = src[i6];
-    if (c6 === "\n" || c6 === "\r" || c6 === "\u2028" || c6 === "\u2029") {
-      nl = true;
-      i6++;
-      continue;
-    }
-    if (c6 === " " || c6 === "	" || c6 === "\f" || c6 === "\v" || c6 === "\uFEFF" || c6 === " ") {
-      i6++;
-      continue;
-    }
-    const start = i6;
-    if (c6 === "/" && src[i6 + 1] === "/") {
-      while (i6 < src.length && src[i6] !== "\n" && src[i6] !== "\r") i6++;
-      if (keepComments) tokens.push({ type: "comment", value: src.slice(start, i6), start, end: i6, nl });
-      continue;
-    }
-    if (c6 === "/" && src[i6 + 1] === "*") {
-      const close = src.indexOf("*/", i6 + 2);
-      i6 = close < 0 ? src.length : close + 2;
-      const text = src.slice(start, i6);
-      if (/[\n\r]/.test(text)) nl = true;
-      if (keepComments) tokens.push({ type: "comment", value: text, start, end: i6, nl, ...close < 0 ? { open: true } : {} });
-      continue;
-    }
-    if (c6 === '"' || c6 === "'") {
-      i6++;
-      let closed = false;
-      while (i6 < src.length) {
-        const d6 = src[i6];
-        if (d6 === "\\") i6 += 2;
-        else if (d6 === c6) {
-          i6++;
-          closed = true;
-          break;
-        } else if (d6 === "\n" || d6 === "\r") break;
-        else i6++;
-      }
-      i6 = Math.min(i6, src.length);
-      push({ type: "string", value: src.slice(start, i6), start, end: i6, nl, ...closed ? {} : { open: true } });
-      continue;
-    }
-    if (c6 === "`") {
-      i6++;
-      let closed = false;
-      while (i6 < src.length) {
-        const d6 = src[i6];
-        if (d6 === "\\") i6 += 2;
-        else if (d6 === "`") {
-          i6++;
-          closed = true;
-          break;
-        } else if (d6 === "$" && src[i6 + 1] === "{") {
-          const inner = lex(src, i6 + 2, true, false);
-          i6 = inner.end;
-        } else i6++;
-      }
-      i6 = Math.min(i6, src.length);
-      const text = src.slice(start, i6);
-      push({ type: "template", value: text, start, end: i6, nl, ...closed ? {} : { open: true } });
-      continue;
-    }
-    if (c6 === "/" && regexAllowed(prev)) {
-      i6++;
-      let inClass = false;
-      let closed = false;
-      while (i6 < src.length) {
-        const d6 = src[i6];
-        if (d6 === "\\") i6 += 2;
-        else if (d6 === "\n" || d6 === "\r") break;
-        else if (inClass) {
-          if (d6 === "]") inClass = false;
-          i6++;
-        } else if (d6 === "[") {
-          inClass = true;
-          i6++;
-        } else if (d6 === "/") {
-          i6++;
-          closed = true;
-          break;
-        } else i6++;
-      }
-      if (closed) while (i6 < src.length && IDENT_PART.test(src[i6])) i6++;
-      i6 = Math.min(i6, src.length);
-      push({ type: "regex", value: src.slice(start, i6), start, end: i6, nl, ...closed ? {} : { open: true } });
-      continue;
-    }
-    if (/[0-9]/.test(c6) || c6 === "." && /[0-9]/.test(src[i6 + 1] ?? "")) {
-      i6++;
-      while (i6 < src.length && /[0-9A-Za-z_.]/.test(src[i6])) {
-        if ((src[i6] === "e" || src[i6] === "E") && (src[i6 + 1] === "+" || src[i6 + 1] === "-") && !/^0[xX]/.test(src.slice(start, i6))) i6 += 2;
-        else i6++;
-      }
-      push({ type: "number", value: src.slice(start, i6), start, end: i6, nl });
-      continue;
-    }
-    if (IDENT_START.test(c6) || c6 === "\\") {
-      i6++;
-      while (i6 < src.length && (IDENT_PART.test(src[i6]) || src[i6] === "\\")) i6++;
-      push({ type: "ident", value: src.slice(start, i6), start, end: i6, nl });
-      continue;
-    }
-    if (c6 === "#" && IDENT_START.test(src[i6 + 1] ?? "")) {
-      i6++;
-      while (i6 < src.length && IDENT_PART.test(src[i6])) i6++;
-      push({ type: "ident", value: src.slice(start, i6), start, end: i6, nl });
-      continue;
-    }
-    if (stopAtUnmatchedBrace) {
-      if (c6 === "{") braces++;
-      else if (c6 === "}") {
-        if (braces === 0) return { tokens, end: i6 + 1 };
-        braces--;
-      }
-    }
-    let p3 = PUNCTUATORS.find((q3) => src.startsWith(q3, i6));
-    if (p3 === "?." && /[0-9]/.test(src[i6 + 2] ?? "")) p3 = void 0;
-    const value = p3 ?? c6;
-    i6 += value.length;
-    push({ type: "punct", value, start, end: i6, nl });
-  }
-  return { tokens, end: src.length };
-}
-function tokenize(src, options = {}) {
-  return lex(src, 0, false, options.comments === true).tokens;
-}
-var OPEN = /* @__PURE__ */ new Set(["(", "[", "{"]);
-var CLOSE = /* @__PURE__ */ new Set([")", "]", "}"]);
-var CONTINUES_AFTER = (t) => {
-  if (t.type === "punct") return !CLOSE.has(t.value) && t.value !== "++" && t.value !== "--" && t.value !== ";";
-  if (t.type === "ident") return t.value === "else" || t.value === "do" || t.value === "in" || t.value === "instanceof" || t.value === "of" || t.value === "new" || t.value === "typeof" || t.value === "void" || t.value === "delete" || t.value === "await" || t.value === "yield";
-  return false;
-};
-var CONTINUES_BEFORE = (t) => {
-  if (t.type === "template") return true;
-  if (t.type === "punct") return !["++", "--", "!", "~", "{", ";"].includes(t.value);
-  if (t.type === "ident") return t.value === "else" || t.value === "catch" || t.value === "finally" || t.value === "in" || t.value === "instanceof" || t.value === "of";
-  return false;
-};
-function lineCol(src, offset) {
-  let line = 1;
-  let last = -1;
-  for (let i6 = 0; i6 < offset; i6++) {
-    if (src[i6] === "\n") {
-      line++;
-      last = i6;
-    }
-  }
-  return { line, column: offset - last };
-}
-function splitStatements(src) {
-  const tokens = tokenize(src);
-  const out = [];
-  let first = -1;
-  let depth = 0;
-  let headerDepth = -1;
-  let headerClosedAt = -1;
-  let startsWithDo = false;
-  const finish = (lastIndex) => {
-    if (first < 0) return;
-    const start = tokens[first].start;
-    const end = tokens[lastIndex].end;
-    out.push({ start, end, text: src.slice(start, end), ...lineCol(src, start) });
-    first = -1;
-    depth = 0;
-    headerDepth = -1;
-    headerClosedAt = -1;
-    startsWithDo = false;
-  };
-  for (let k6 = 0; k6 < tokens.length; k6++) {
-    const t = tokens[k6];
-    if (first >= 0 && depth === 0 && t.nl) {
-      const prev = tokens[k6 - 1];
-      const go = CONTINUES_AFTER(prev) || CONTINUES_BEFORE(t) || headerClosedAt === k6 - 1 || startsWithDo && prev.value === "}" && t.value === "while";
-      if (!go) finish(k6 - 1);
-    }
-    if (first < 0) {
-      if (t.type === "punct" && t.value === ";") continue;
-      first = k6;
-      startsWithDo = t.type === "ident" && t.value === "do";
-    }
-    if (t.type === "ident" && depth === 0 && (t.value === "if" || t.value === "for" || t.value === "while" || t.value === "with") && tokens[k6 + 1]?.value === "(") {
-      headerDepth = 0;
-    }
-    if (t.type === "punct") {
-      if (OPEN.has(t.value)) depth++;
-      else if (CLOSE.has(t.value)) {
-        depth = Math.max(0, depth - 1);
-        if (depth === 0 && headerDepth === 0 && t.value === ")") {
-          headerClosedAt = k6;
-          headerDepth = -1;
-        }
-      } else if (t.value === ";" && depth === 0) {
-        finish(k6);
-        continue;
-      }
-    }
-  }
-  if (first >= 0) finish(tokens.length - 1);
-  return out;
-}
-
 // src/shared/shell-prepare.ts
 function blank(text) {
   return text.replace(/[^\n]/g, " ");
@@ -82740,10 +82763,15 @@ async function copyParts(source, target, from, parts, db, options, job, result) 
   if (failed) throw firstError;
   return result;
 }
-async function sampleFields(client, ns, filter) {
+async function sampleCollectionFields(client, ns, size = 100) {
+  const [info] = await client.db(ns.db).listCollections({ name: ns.collection }, { nameOnly: false, authorizedCollections: true }).toArray();
+  if (!info || info.type !== void 0 && info.type !== "collection") return [];
+  return sampleFields(client, ns, void 0, size);
+}
+async function sampleFields(client, ns, filter, size = 200) {
   const pipeline = [];
   if (filter && Object.keys(filter).length) pipeline.push({ $match: toBson(filter) });
-  pipeline.push({ $sample: { size: 200 } });
+  pipeline.push({ $sample: { size } });
   const docs2 = await client.db(ns.db).collection(ns.collection).aggregate(pipeline, { ...EXACT, maxTimeMS: 3e4 }).toArray();
   const out = /* @__PURE__ */ new Set();
   for (const d6 of docs2) fieldPaths(toCanonical(d6), "", out);
@@ -83114,6 +83142,92 @@ async function writeClipboard(text, platform2 = process.platform, env2 = process
 }
 var systemClipboard = { write: (text) => writeClipboard(text) };
 
+// src/worker/studio-tab.ts
+import { mkdir as mkdir2, writeFile } from "node:fs/promises";
+import { join as join9 } from "node:path";
+var STUDIO_DIR = ".mongo-studio";
+var STUDIO_FILE = "studio.mongostudio";
+var coded = (code, message) => Object.assign(new Error(message), { code });
+async function ensureStudioFile(workspacePath) {
+  const dir = join9(workspacePath, STUDIO_DIR);
+  await mkdir2(dir, { recursive: true });
+  const write = (name, text) => writeFile(join9(dir, name), text, { flag: "wx" }).catch((error) => {
+    if (error.code !== "EEXIST") throw error;
+  });
+  await write(".gitignore", "# Written by Mongo Studio: nothing in this folder is committed.\n*\n");
+  await write(STUDIO_FILE, '{ "mongoStudio": "Opens Mongo Studio in an editor tab. Safe to delete." }\n');
+}
+function focusedRow(workspaces, context) {
+  const id = context.workspaceId;
+  const byName = workspaces.filter((w) => w.name === context.displayName && (w.branch ?? "") === context.branch);
+  return workspaces.find((w) => w.id === id) ?? workspaces.find((w) => w.path === id || Boolean(id?.endsWith(`::${w.path}`))) ?? (byName.length === 1 ? byName[0] : void 0);
+}
+async function openStudioTab(orca) {
+  if (!orca.host.has("editor.open") || !orca.host.has("workspace.list")) {
+    throw coded("unavailable", "This version of Orca cannot open Mongo Studio in a tab. Update Orca to use it.");
+  }
+  const context = await orca.host.call("workspace.readContext");
+  if (!context?.workspaceId) throw coded("unavailable", "Open a workspace in Orca first: Mongo Studio opens as one of its tabs.");
+  const { workspaces } = await orca.host.call("workspace.list");
+  const workspace = focusedRow(workspaces, context);
+  if (!workspace) throw coded("unavailable", "Orca did not list the focused workspace. Focus it again and retry.");
+  if (workspace.hostId && workspace.hostId !== "local") {
+    throw coded("unavailable", `"${workspace.name}" is on another machine. Focus a workspace on this machine to open Mongo Studio in a tab.`);
+  }
+  await ensureStudioFile(workspace.path);
+  await orca.host.call("editor.open", { workspaceId: workspace.id, path: `${STUDIO_DIR}/${STUDIO_FILE}` });
+  return null;
+}
+
+// src/worker/panel-state.ts
+import { createHash as createHash7, randomUUID as randomUUID4 } from "node:crypto";
+import { readdir as readdir2, readFile as readFile5 } from "node:fs/promises";
+import { join as join10 } from "node:path";
+var NONE = { plugin: {}, workspace: {} };
+var PROBE = "html-panel.probe";
+function isStored(v) {
+  return typeof v === "object" && v !== null && typeof v.version === "number" && "value" in v;
+}
+function legacyAtoms(all, workspace) {
+  if (typeof all !== "object" || all === null) return NONE;
+  const prefix = `workspace/${createHash7("sha256").update(workspace).digest("hex").slice(0, 16)}/`;
+  const out = { plugin: {}, workspace: {} };
+  for (const [key, value] of Object.entries(all)) {
+    if (!isStored(value)) continue;
+    if (key.startsWith("plugin/")) out.plugin[key.slice("plugin/".length)] = value;
+    else if (workspace && key.startsWith(prefix)) out.workspace[key.slice(prefix.length)] = value;
+  }
+  return out;
+}
+async function ownDataFolder(orca, dataRoot) {
+  const root6 = join10(dataRoot, "plugins-data");
+  const nonce = randomUUID4();
+  await orca.storage.set(PROBE, nonce);
+  try {
+    for (const name of await readdir2(root6)) {
+      const text = await readFile5(join10(root6, name, "storage.json"), "utf8").catch(() => "");
+      if (text.includes(nonce)) return join10(root6, name);
+    }
+    return null;
+  } finally {
+    await orca.storage.delete(PROBE);
+  }
+}
+var folders = /* @__PURE__ */ new Map();
+async function readLegacyPanelState(orca, workspace, dataRoot = process.env.ORCA_USER_DATA_PATH) {
+  if (!dataRoot) return NONE;
+  try {
+    let found = folders.get(dataRoot);
+    if (!found) folders.set(dataRoot, found = ownDataFolder(orca, dataRoot));
+    const dir = await found;
+    if (!dir) return NONE;
+    const text = await readFile5(join10(dir, "panel-state.json"), "utf8").catch(() => null);
+    return text === null ? NONE : legacyAtoms(JSON.parse(text), workspace);
+  } catch {
+    return NONE;
+  }
+}
+
 // src/worker.ts
 var pool;
 var queries;
@@ -83204,7 +83318,7 @@ function activate(orca) {
     const next = cloneDef(def);
     const now = Date.now();
     if (!existing) {
-      next.id = def.id || randomUUID4();
+      next.id = def.id || randomUUID5();
       next.createdAt = now;
     }
     next.updatedAt = now;
@@ -83222,7 +83336,7 @@ function activate(orca) {
   orca.panels.handle("connections.clone", async ({ id }) => {
     const source = await requireDef(id);
     const copy = cloneDef(source);
-    copy.id = randomUUID4();
+    copy.id = randomUUID5();
     copy.name = `${source.name} (copy)`;
     copy.createdAt = copy.updatedAt = Date.now();
     await store.put(copy);
@@ -83250,7 +83364,7 @@ function activate(orca) {
   });
   orca.panels.handle("connections.import", async ({ text }) => {
     const now = Date.now();
-    const result = importConnections(text, () => randomUUID4(), now, (id) => emptyConnection(id, now));
+    const result = importConnections(text, () => randomUUID5(), now, (id) => emptyConnection(id, now));
     const report = { imported: [], errors: result.errors };
     const saved = await store.list();
     const groups = existingGroups(saved);
@@ -83309,7 +83423,7 @@ function activate(orca) {
   };
   orca.panels.handle("query.run", async ({ ns, spec, pageSize, text }) => {
     await requireDef(ns.connectionId);
-    const page = await sessions.page(randomUUID4(), ns, spec, 0, pageSize);
+    const page = await sessions.page(randomUUID5(), ns, spec, 0, pageSize);
     if (text) await library.record(ns, text, Date.now()).catch((error) => orca.log(`Could not record query history: ${String(error)}`));
     return page;
   });
@@ -83318,6 +83432,11 @@ function activate(orca) {
     return sessions.page(queryId, ns, spec, offset, pageSize);
   });
   orca.panels.handle("query.count", ({ ns, spec }) => sessions.count(ns, spec));
+  orca.panels.handle("query.distinct", async ({ ns, field, filter, collation }) => {
+    await requireDef(ns.connectionId);
+    const client = await clientFor(ns.connectionId);
+    return distinctValues(client.db(ns.db).collection(ns.collection), field, filter, collation);
+  });
   orca.panels.handle("query.close", async ({ queryId }) => {
     await sessions.close(queryId);
     return null;
@@ -83334,6 +83453,11 @@ function activate(orca) {
   orca.panels.handle("doc.insert", async ({ ns, docs: docs2 }) => {
     await writable(ns.connectionId, "inserting documents");
     return insertDocuments(await clientFor(ns.connectionId), ns, docs2);
+  });
+  orca.panels.handle("clipboard.copyText", async ({ text }) => {
+    if (typeof text !== "string" || !text) throw invalid3("Nothing to copy.");
+    await systemClipboard.write(text);
+    return null;
   });
   orca.panels.handle("clipboard.copyDocuments", async ({ ns, items, relaxed }) => {
     const docs2 = [];
@@ -83381,7 +83505,7 @@ function activate(orca) {
   orca.panels.handle("agg.run", async ({ ns, pipeline, options, pageSize }) => {
     await requireDef(ns.connectionId);
     await pipelineWritable(ns, pipeline);
-    return sessions.pageAggregate(randomUUID4(), ns, pipeline, options ?? {}, 0, pageSize, true);
+    return sessions.pageAggregate(randomUUID5(), ns, pipeline, options ?? {}, 0, pageSize, true);
   });
   orca.panels.handle("agg.page", async ({ queryId, ns, pipeline, options, offset, pageSize }) => {
     await requireDef(ns.connectionId);
@@ -83524,6 +83648,7 @@ function activate(orca) {
   orca.panels.handle("import.start", async ({ source, options, ns }) => ({ jobId: await startImport(source, options, ns) }));
   orca.panels.handle("export.start", async ({ source, options, destination }) => ({ jobId: await startExport(source, options, destination) }));
   orca.panels.handle("export.fields", async ({ ns, filter }) => ({ fields: await sampleFields(await nsOf(ns), ns, filter) }));
+  orca.panels.handle("query.fields", async ({ ns }) => ({ fields: await sampleCollectionFields(await nsOf(ns), ns, 100) }));
   orca.panels.handle("data.count", async ({ ns }) => {
     const client = await nsOf(ns);
     const db = client.db(ns.db);
@@ -83646,6 +83771,8 @@ function activate(orca) {
     await requireDef(connectionId);
     return shells.complete(connectionId, db, collection);
   });
+  orca.panels.handle("studio.openTab", () => openStudioTab(orca));
+  orca.panels.handle("panel.legacyState", ({ workspace }) => readLegacyPanelState(orca, workspace));
   const navigate = (view) => {
     orca.panels.post("ui.navigate", { view });
     return "Shown in the Mongo Studio panel. If you do not see it, open Mongo Studio from the right sidebar.";

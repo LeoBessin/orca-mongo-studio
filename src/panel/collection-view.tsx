@@ -15,7 +15,6 @@ import {
   Separator,
   Table,
   Text,
-  Textarea,
   Toolbar,
   type OrcaNode
 } from 'orca'
@@ -31,9 +30,7 @@ import {
   applyBuilder,
   change,
   clearHistory,
-  compactField,
   formatField,
-  isMultiline,
   closeTab,
   collTabs,
   deleteSaved,
@@ -43,18 +40,25 @@ import {
   loadBuilderFromFilter,
   nsLabel,
   resetQuery,
-  runQuery,
   sampledFields,
   saveQuery,
   setBuilder,
   setText,
   specFromText,
   useQuery,
+  hasShellMode,
+  tab,
   type CollTab,
+  type QueryMode,
   type QueryField
 } from './collection-state'
 import { openAggregation } from './aggregate-state'
+import { runBar, setQueryMode, setShellText, syncFromShell } from './statement-state'
+import { StatementOfferView } from './statement-view'
+import { isShellStatement } from '../shared/shell-call'
 import { DocumentView } from './document-view'
+import { Segmented, type Segment } from './segmented'
+import { QueryCodeInput } from './code-input'
 import { Editors } from './editors-view'
 import { UpdateMany } from './update-view'
 import { ExplainSection } from './explain-view'
@@ -71,25 +75,20 @@ import { GAP } from './layout'
 function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: QueryField; label: string; placeholder: string }): OrcaNode {
   const error = t.fieldErrors[field]
   const value = t.text[field]
-  const box = { label, labelHidden: true, placeholder, value, invalid: Boolean(error), onChange: (v: string) => setText(t.id, field, v), onSubmit: () => void guard(t.id, () => runQuery(t.id))() }
-  // Skip and limit are numbers: nothing to format.
-  const formats = field !== 'skip' && field !== 'limit'
-  const multi = formats && isMultiline(t, field)
-  // With the Format buttons turned off in Settings, a one-line field has none; a multi-line one
-  // keeps "one line", so it can always be put back.
-  const button = formats && (multi || settings().formatButtons)
-  const name = label.toLowerCase()
-  const input = multi ? <Textarea {...box} rows={Math.min(12, Math.max(3, value.split('\n').length))} /> : <Input {...box} />
+  const box = { label, labelHidden: true, placeholder, value, invalid: Boolean(error), onChange: (v: string) => setText(t.id, field, v), onSubmit: () => void guard(t.id, () => runBar(t.id))() }
+  // Skip and limit are numbers: one line, nothing to format. The others are always a
+  // multi-line box, where Enter breaks the line and Ctrl/Cmd+Enter runs.
+  const kind = field === 'skip' || field === 'limit' ? undefined : field
+  const input = kind ? <QueryCodeInput box={box} kind={kind} multi fields={sampledFields(t)} error={error} /> : <Input {...box} />
+  const statement = field === 'filter' && !t.shell && isShellStatement(value)
+  // Said once, under the first field, rather than under each box.
+  const hint = statement ? { description: 'A shell statement: Run reads it into the query bar, or opens it where it belongs.' } : field === 'filter' ? { description: 'Ctrl+Enter or Cmd+Enter runs the query.' } : {}
   return (
-    <Field label={label} {...(error ? { error } : multi ? { description: 'Ctrl+Enter or Cmd+Enter runs the query.' } : {})}>
-      {button ? (
+    <Field label={label} {...(error ? { error } : hint)}>
+      {kind && settings().formatButtons ? (
         <Box direction="row" gap="xs" align="start">
           <Box grow>{input}</Box>
-          {multi ? (
-            <IconButton icon="collapse" label={`Put the ${name} on one line`} variant="ghost" size="sm" onPress={() => compactField(t.id, field)} />
-          ) : (
-            <IconButton icon="code" label={`Format the ${name} on several lines`} variant="ghost" size="sm" disabled={!value.trim()} onPress={() => formatField(t.id, field)} />
-          )}
+          <IconButton icon="code" label={`Format the ${label.toLowerCase()}`} variant="ghost" size="sm" disabled={!value.trim()} onPress={() => formatField(t.id, field)} />
         </Box>
       ) : (
         input
@@ -98,10 +97,49 @@ function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: Query
   )
 }
 
+const QUERY_MODES: Segment<QueryMode>[] = [
+  { value: 'shell', label: 'Shell' },
+  { value: 'fields', label: 'Filter, projection, sort' }
+]
+
+/** Shell mode: the query as one statement, `db.getCollection("orders").find({})` to start with. */
+function ShellInput({ t }: { t: CollTab }): OrcaNode {
+  return (
+    <Field label="Statement" {...(t.shellError ? { error: t.shellError } : { description: 'find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct. Ctrl+Enter or Cmd+Enter runs it.' })}>
+      <QueryCodeInput
+        box={{
+          label: 'Statement',
+          labelHidden: true,
+          placeholder: `db.getCollection(${JSON.stringify(t.ns.collection)}).find({})`,
+          value: t.shellText,
+          invalid: Boolean(t.shellError),
+          onChange: (v) => setShellText(t.id, v),
+          onSubmit: () => void guard(t.id, () => runBar(t.id))()
+        }}
+        kind="statement"
+        multi
+        fields={sampledFields(t)}
+        error={t.shellError}
+      />
+    </Field>
+  )
+}
+
 function QueryBar({ t }: { t: CollTab }): OrcaNode {
   const extras = [t.text.collation && 'collation', t.text.skip && `skip ${t.text.skip}`, t.text.limit && `limit ${t.text.limit}`].filter(Boolean).join(', ')
+  const modes = hasShellMode(t)
+  const switcher = modes ? <Segmented label="Query as" value={t.queryMode} options={QUERY_MODES} onChange={(v) => setQueryMode(t.id, v)} /> : null
+  if (modes && t.queryMode === 'shell') {
+    return (
+      <Box gap={GAP.group}>
+        {switcher}
+        <ShellInput t={t} />
+      </Box>
+    )
+  }
   return (
     <Box gap={GAP.group}>
+      {switcher}
       <QueryInput t={t} field="filter" label="Filter" placeholder="{ status: 'shipped', total: { $gt: 100 } }" />
       <Box columns={2} gap="xs">
         <QueryInput t={t} field="projection" label="Projection" placeholder="{ name: 1, _id: 0 }" />
@@ -267,14 +305,18 @@ function Library({ t }: { t: CollTab }): OrcaNode {
 // ---- The tab ----
 
 /** The aggregation tab of this collection, started from the query in the bar when it parses. */
-function openAsAggregation(t: CollTab): Promise<void> {
+function openAsAggregation(from: CollTab): Promise<void> {
+  syncFromShell(from.id)
+  const t = tab(from.id) ?? from
   const { spec } = specFromText(t.text)
   const typed = spec && (Object.keys(spec.filter).length || spec.projection || spec.sort || spec.skip || spec.limit)
   return openAggregation(t.ns, t.kind, typed ? stagesFromFind(spec) : undefined, typed ? 'the query bar' : undefined)
 }
 
 /** The Export tab, with the query in the bar (as typed: it is checked there). */
-function exportQuery(t: CollTab): void {
+function exportQuery(from: CollTab): void {
+  syncFromShell(from.id)
+  const t = tab(from.id) ?? from
   openExport({ kind: 'query', ns: t.ns, collKind: t.kind }, queryText(t.text))
 }
 
@@ -310,11 +352,14 @@ export function CollectionTab({ id }: { id: string }): OrcaNode {
       <Box gap="sm">
         <QueryBar t={t} />
         <Toolbar label="Query actions" gap="xs">
-          <Button variant="solid" tone="accent" icon="play" disabled={t.loading} onPress={guard(t.id, () => runQuery(t.id))}>
+          <Button variant="solid" tone="accent" icon="play" disabled={t.loading} onPress={guard(t.id, () => runBar(t.id))}>
             {t.loading ? 'Running…' : 'Run'}
           </Button>
           <IconButton icon="refresh" label="Reset the query" variant="ghost" onPress={guard(t.id, () => resetQuery(t.id))} />
-          <IconButton icon="gauge" label="Explain the query" variant="ghost" onPress={guard(t.id, () => runExplain(t.id))} />
+          <IconButton icon="gauge" label="Explain the query" variant="ghost" onPress={guard(t.id, () => {
+            syncFromShell(t.id)
+            return runExplain(t.id)
+          })} />
           <IconButton icon="layers" label="Open in the aggregation editor" variant="ghost" onPress={guard(t.id, () => openAsAggregation(t))} />
           {t.shell ? null : <IconButton icon="upload" label="Export this query: JSON, CSV, BSON or another collection" variant="ghost" onPress={guard(t.id, () => exportQuery(t))} />}
           {t.shell ? null : <IconButton icon="bar-chart-3" label="Schema of this collection" variant="ghost" onPress={guard(t.id, () => openSchema(t.ns, t.kind))} />}
@@ -326,6 +371,7 @@ export function CollectionTab({ id }: { id: string }): OrcaNode {
           {t.shell || t.readOnly ? null : <IconButton icon="download" label="Import into this collection" variant="ghost" size="sm" onPress={() => openImport(t.ns)} />}
           {t.shell ? null : <IconButton icon="settings" label="Manage: indexes, validation, rename, drop" variant="ghost" size="sm" onPress={guard(t.id, () => openManage(t.ns, t.kind))} />}
         </Toolbar>
+        <StatementOfferView t={t} />
         <TabNoticeView id={t.id} at="top" places={COLLECTION_PLACES} />
         {t.error ? <Callout tone="danger" icon="error" title="The query failed">{t.error}</Callout> : null}
         <Builder t={t} />

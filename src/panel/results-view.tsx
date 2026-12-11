@@ -67,6 +67,7 @@ import {
 import { copyToClipboard } from './data-state'
 import { guardAt } from './guard'
 import { arrayText, chunkForHighlight, chunkLabel, shortenLongStrings } from '../shared/code-chunks'
+import { highlightsWhole } from './highlight'
 import { LongValues } from './long-values-view'
 import { GAP } from './layout'
 
@@ -290,7 +291,7 @@ function ResultJson({ t }: { t: CollTab }): OrcaNode {
   // would stop colouring (see code-chunks): usually one view.
   const short = shortenLongStrings(docs)
   const shown = t.fullValues ? docs : short.value
-  const chunks = chunkForHighlight(shown.map((d) => toJsonText(d, t.relaxed)))
+  const chunks = chunkForHighlight(shown.map((d) => toJsonText(d, t.relaxed)), highlightsWhole())
   return (
     <Box gap="sm">
       <Row gap="xs" align="center" justify="between" wrap>

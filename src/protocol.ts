@@ -121,6 +121,10 @@ export type QueryPage = {
 
 export type CountResult = { count: number | null; approximate: boolean; ms: number; error?: string }
 
+/** `values` in canonical Extended JSON, the first 1,000 at most and fewer when they would not fit
+ *  a page; `total` counts them all, `cut` says a value was shortened. */
+export type DistinctResult = { values: JsonValue[]; total: number; cut: boolean; ms: number }
+
 export type WriteResult = { matched: number; modified: number }
 
 /** What an update many would do, before it runs. */
@@ -554,11 +558,18 @@ declare module 'orca' {
     'tree.details': { input: { key: string }; output: NodeDetails }
     /** Runs a find and answers its first page; `text` is recorded in the query history. */
     'query.run': { input: { ns: Namespace; spec: QuerySpec; pageSize: number; text?: QueryText }; output: QueryPage }
+    /** Dotted field names from a small random sample of a collection, for the query bar's
+     *  suggestions. None for a view or a time-series collection: `$sample` would run the view's
+     *  whole pipeline, or unpack every bucket, first. */
+    'query.fields': { input: { ns: Namespace }; output: { fields: string[] } }
     /** Another page of a query: read on from its cursor, or re-run with skip when needed. */
     'query.page': { input: { queryId: string; ns: Namespace; spec: QuerySpec; offset: number; pageSize: number }; output: QueryPage }
     /** Counted separately, with a time limit, so the first page never waits for it. */
     'query.count': { input: { ns: Namespace; spec: QuerySpec }; output: CountResult }
     'query.close': { input: { queryId: string }; output: null }
+    /** A field's distinct values among the documents a filter matches, as a `distinct` statement
+     *  read in the query bar asks. At most 1,000 values, each shortened like a page's. */
+    'query.distinct': { input: { ns: Namespace; field: string; filter: JsonObject; collation?: JsonObject }; output: DistinctResult }
     /** The whole document by `_id`, untruncated, for editing. */
     'doc.get': { input: { ns: Namespace; id: JsonValue }; output: { doc: JsonObject | null } }
     /** Sets (or with `remove`, unsets) one field by path; array items are numbers in the path. */
@@ -571,6 +582,8 @@ declare module 'orca' {
      *  asks for it to be read again whole by its `_id` from `ns` (a collection), for values the
      *  page shortened; one no longer there is copied as the page holds it, and counted in `gone`. */
     'clipboard.copyDocuments': { input: { ns?: Namespace; items: CopyItem[]; relaxed: boolean }; output: { copied: number; reread: number; gone: number } }
+    /** Copies text to the system clipboard: a statement to paste into the Mongo Shell. */
+    'clipboard.copyText': { input: { text: string }; output: null }
     /** Counts what an update many reaches and tries it on one document, saving nothing. */
     'doc.updatePreview': { input: { ns: Namespace; scope: UpdateScope; update: UpdateSpec }; output: UpdatePreview }
     /** Starts `updateMany` on the documents of a scope (these `_id`s, a filter, or the whole
@@ -641,6 +654,11 @@ declare module 'orca' {
     /** Samples documents and answers a SchemaReport as JSON text (one string is cheap in Orca's
      *  size measure, where a report's many small objects are not). */
     'schema.analyze': { input: { ns: Namespace; size: number; filter?: JsonObject }; output: { report: string } }
+    /** What the components panel kept (its `plugin` atoms, and its `workspace` ones for this
+     *  workspace id), for the HTML panel's first run (src/worker/panel-state.ts). */
+    'panel.legacyState': { input: { workspace: string }; output: { plugin: Record<string, { version: number; value: JsonValue }>; workspace: Record<string, { version: number; value: JsonValue }> } }
+    /** Opens Mongo Studio full size, as a tab of the focused workspace (src/worker/studio-tab.ts). */
+    'studio.openTab': { output: null }
   }
   interface PluginPanelEvents {
     /** Saved connections, favourites or connection states changed. */

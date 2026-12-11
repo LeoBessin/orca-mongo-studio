@@ -41,6 +41,7 @@ import { openImport } from './import-state'
 import { openTasks } from './tasks-state'
 import { NoticeCallout } from './notice-view'
 import { openSettings } from './settings-state'
+import { StudioTabButton, studioButtonInTabs } from './studio-tab'
 import { closeTabsFor, openCollection } from './collection-state'
 import {
   busy,
@@ -365,6 +366,7 @@ export function TreeView(): OrcaNode {
         <IconButton icon="upload" label="Export connections" onPress={() => set(view, 'transfer')} />
         <IconButton icon="rocket" label="Saved tasks" onPress={() => openTasks()} />
         <IconButton icon="settings" label="Settings" onPress={() => openSettings()} />
+        {studioButtonInTabs() ? null : <StudioTabButton icon="open-external" />}
         <IconButton icon="refresh" label="Refresh all" onPress={act(async () => {
           await refreshState()
           for (const key of read(expanded)) if (/^conn:[^/]+$/.test(key)) await refreshNode(key)
