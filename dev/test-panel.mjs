@@ -5,7 +5,7 @@
 //   node dev/test-panel.mjs [file …]     (MONGO_STUDIO_TEST_LOG=1 shows the page's console)
 import { spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -18,7 +18,8 @@ function specs(dir) {
   })
 }
 
-const files = process.argv.length > 2 ? process.argv.slice(2) : specs(join(root, 'src')).sort()
+// Files given are relative to where the command runs; node --test runs from the repository root.
+const files = process.argv.length > 2 ? process.argv.slice(2).map((f) => relative(root, resolve(f))) : specs(join(root, 'src')).sort()
 if (!files.length) {
   console.error('No *.spec.tsx files under src/.')
   process.exit(1)

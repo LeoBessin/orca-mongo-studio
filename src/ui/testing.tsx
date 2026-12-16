@@ -11,7 +11,7 @@ import { DEFAULT_SETTINGS, SETTING_KEYS, storedSetting } from '../shared/setting
 import { CodeInput, CodeView } from './code'
 import { EditorView } from './codemirror'
 import * as components from './components'
-import { startPage, storageKey, type Page, type PanelModule } from './page'
+import { focusedWorkspace, startPage, storageKey, type Page, type PanelModule } from './page'
 import { changed, keyedAtoms, renderPending } from './store'
 import type { Disposable, JsonValue, TableColumn, TableRow, TreeItem } from './types'
 
@@ -551,11 +551,13 @@ export async function mount(panel: PanelModule, opts: MountOptions = {}): Promis
   logs.errors = []
   logs.warnings = []
   document.documentElement.classList.toggle('dark', opts.theme === 'dark')
+  // Under the workspace the page will read them for: the host's answer, which a test may change.
+  const workspace = opts.persisted ? await focusedWorkspace() : WORKSPACE
   for (const [scope, values] of [['plugin', opts.persisted?.plugin], ['workspace', opts.persisted?.workspace]] as const) {
     for (const [key, value] of Object.entries(values ?? {})) {
       const box = keyedAtoms().find((b) => b.key === key && b.options?.persist === scope)
       if (!box) throw new Error(`mount: no atom "${key}" persisted per ${scope}`)
-      await host.frame.storage.set(storageKey(box, WORKSPACE), { v: box.options?.version ?? 0, value: value as JsonValue })
+      await host.frame.storage.set(storageKey(box, workspace), { v: box.options?.version ?? 0, value: value as JsonValue })
     }
   }
   const root = document.createElement('div')

@@ -57,8 +57,9 @@ Then Read the PNG. Check the JSON's `errors`, `settled` and `pendingRequests`.
 `orca plugin shot` captures the panel but never drives it: `--act` and `--scenario` are for
 components panels, and Mongo Studio's is an HTML panel. **On niri (the usual session here)
 `--theme` is refused too**: it needs Orca's window hidden or minimized. To show a particular
-view, have the worker push it to an **open** panel (`dev/shots.sh` does this for the tree and the
-Shell tab), or open it by hand and shoot it (`dev/shots.sh NAME`). For the Shell tab with results:
+view, have the worker push it to an **open** panel (`dev/shots.sh --shell` does this for the
+Shell tab, on the demo set only; it runs shell code, so ask first), or open it by hand and shoot
+it (`dev/shots.sh NAME`). For the Shell tab with results:
 
 1. `orca plugin open local.mongo-studio`. The worker posts `shell.results` only to panels open
    when the run finishes; a panel opened later shows its tree, not the Shell tab.

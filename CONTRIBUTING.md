@@ -79,7 +79,8 @@ Plugins** after changing any of them, and keep an eye on the release size (`npm 
 - Each screenshot pairs two panel shots taken at `--width 640` (the Shell one pairs a 760-wide
   editor shot with a 520-wide panel shot), joined with a 1px divider and scaled to fit 1280×800.
 - `orca plugin shot` captures the panel as Orca draws it but can't drive it, so open each view
-  first: `dev/shots.sh` shoots the tree and the Shell tab (the worker fills it), and
+  first: `dev/shots.sh` shoots the tree, `dev/shots.sh --shell` the Shell tab too (the worker
+  fills it from a find on the demo set), and
   `dev/shots.sh NAME` the view you opened by hand. Switch the theme in Orca's settings between
   runs (`--theme` only works while Orca's window is hidden). Shooting from a copy of the folder
   loaded under another id (with its keybindings removed, so they don't clash) keeps your own

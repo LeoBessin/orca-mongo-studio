@@ -1718,8 +1718,7 @@ function Link2({ href, onPress, children: children2 }) {
       role: "link",
       class: "ms-link",
       onClick: () => {
-        if (href) void openExternal(href).catch(() => {
-        });
+        if (href) void openExternal(href).catch((error) => console.error("Mongo Studio: could not open the link:", error));
         onPress?.();
       },
       children: children2

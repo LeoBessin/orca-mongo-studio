@@ -4,11 +4,12 @@
 // panel takes nothing from `orca` at run time: such an import fails here, as it would in the page.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { dirname, join } from 'node:path'
+import { dirname, join, sep } from 'node:path'
 import { transform } from 'esbuild'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const src = join(root, 'src') + '/'
+// Compared with paths from fileURLToPath, which use the platform's separator.
+const src = join(root, 'src') + sep
 const SOURCE = /\.(?:ts|tsx|mts)$/
 
 const isFile = (path) => existsSync(path) && statSync(path).isFile()

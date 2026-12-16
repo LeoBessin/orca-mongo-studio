@@ -55,20 +55,29 @@ export function tableMenuOf(tabId: string, target: TableMenuTarget): Menu {
   return tableMenu(tabId, target, { columns, keys: columnKeys(columns) })
 }
 
-/** A results Table cell, row or header: right-clicks it (a row outside the selection is
- *  selected first), then picks `label`. */
-export async function onRow(view: TestPanel, _tabId: string, target: TableMenuTarget, label: string | RegExp): Promise<void> {
+/** Shows the panel's tab `tabId` (selecting fails when it isn't open), so a right click lands in
+ *  that tab's view. */
+async function showTab(view: TestPanel, tabId: string): Promise<void> {
+  if (view.valueOf({ type: 'Tabs' }) !== tabId) await view.select({ type: 'Tabs' }, tabId)
+}
+
+/** A results Table cell, row or header in the tab `tabId`: right-clicks it (a row outside the
+ *  selection is selected first), then picks `label`. */
+export async function onRow(view: TestPanel, tabId: string, target: TableMenuTarget, label: string | RegExp): Promise<void> {
+  await showTab(view, tabId)
   const at = target.row !== undefined ? { row: target.row, ...(target.column !== undefined ? { column: target.column } : {}) } : { column: target.column! }
   await pick(view, await view.openMenu({ type: 'Table', label: 'Documents' }, at), label)
 }
 
-/** A document or field in the results' Tree view (`r0`, `r0/status`). */
-export async function onResultItem(view: TestPanel, _tabId: string, key: string, label: string | RegExp): Promise<void> {
+/** A document or field in the results' Tree view of the tab `tabId` (`r0`, `r0/status`). */
+export async function onResultItem(view: TestPanel, tabId: string, key: string, label: string | RegExp): Promise<void> {
+  await showTab(view, tabId)
   await pick(view, await view.openMenu({ type: 'Tree', label: 'Documents' }, { item: key }), label)
 }
 
-/** A field of the document open on its own (`r0/status`). */
-export async function onField(view: TestPanel, _tabId: string, key: string, label: string | RegExp): Promise<void> {
+/** A field of the document open on its own in the tab `tabId` (`r0/status`). */
+export async function onField(view: TestPanel, tabId: string, key: string, label: string | RegExp): Promise<void> {
+  await showTab(view, tabId)
   await pick(view, await view.openMenu({ type: 'Tree', label: 'Fields' }, { item: key }), label)
 }
 

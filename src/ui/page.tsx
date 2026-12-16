@@ -102,7 +102,7 @@ async function readStored(box: Box, workspace: string, legacy: () => Promise<Leg
 }
 
 /** The focused workspace, which `workspace` atoms are kept for. */
-async function focusedWorkspace(): Promise<string> {
+export async function focusedWorkspace(): Promise<string> {
   try {
     const context = (await hostCall('workspace.readContext')) as { workspaceId?: string } | null
     return context?.workspaceId ?? 'none'

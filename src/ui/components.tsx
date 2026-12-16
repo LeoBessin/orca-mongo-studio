@@ -171,7 +171,9 @@ export function Link({ href, onPress, children }: LinkProps & Kids) {
       role="link"
       class="ms-link"
       onClick={() => {
-        if (href) void openExternal(href).catch(() => {})
+        // A refusal (no permission, no `shell` in this frame) goes to the console; the person
+        // cancelling is an answer, not an error.
+        if (href) void openExternal(href).catch((error: unknown) => console.error('Mongo Studio: could not open the link:', error))
         onPress?.()
       }}
     >
