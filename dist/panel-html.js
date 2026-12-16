@@ -42887,23 +42887,23 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
    the eye goes to it once; after that it sits still until Got it puts it away. */
 .ms-tip {
   position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-width: 0;
-  padding: 10px 12px; border-radius: calc(var(--ms-radius) + 2px); border: 1px solid transparent;
+  padding: 12px 16px; border-radius: calc(var(--ms-radius) + 2px); border: 1px solid transparent;
   background: linear-gradient(var(--ms-tip-bg), var(--ms-tip-bg)) padding-box,
     linear-gradient(120deg, var(--ms-info), var(--ms-tip-violet), var(--ms-tip-teal)) border-box;
 }
-.ms-tip-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ms-tip-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ms-tip-icon { color: var(--ms-warning); }
 .ms-tip-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--orca-foreground); }
 .ms-tip-head .ms-btn { border-radius: 9999px; border-color: color-mix(in srgb, var(--ms-tip-violet) 45%, var(--orca-border)); color: var(--ms-tip-text); }
 .ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-tip-violet) 16%, var(--orca-background)); }
-.ms-tip-lines { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 12px; align-items: baseline; }
+.ms-tip-lines { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 8px 20px; align-items: baseline; }
 .ms-tip-line { display: contents; }
-.ms-tip-line dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ms-tip-line dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .ms-tip-line dd { margin: 0; font-size: 12px; line-height: 18px; color: var(--orca-foreground); }
-.ms-tip-combo { display: inline-flex; align-items: center; gap: 4px; }
+.ms-tip-combo { display: inline-flex; align-items: center; gap: 6px; }
 .ms-tip-or, .ms-tip-plus { font-size: 11px; color: var(--ms-muted-text); }
 .ms-kbd {
-  display: inline-block; font: 600 11px/16px var(--ms-sans); white-space: nowrap; padding: 0 6px; border-radius: 4px;
+  display: inline-block; font: 600 11px/16px var(--ms-sans); white-space: nowrap; padding: 0 8px; border-radius: 4px;
   color: var(--orca-foreground); background: var(--orca-background);
   border: 1px solid var(--ms-field-border); border-bottom-width: 2px;
 }
