@@ -2,10 +2,10 @@
 // - CodeView: read-only code, highlighted, with arrays and objects that fold from the gutter,
 //   "Fold all", "Fold to level 2" (one line per document in a page of results) and "Unfold all".
 //   Copying still copies the full text: folding only hides lines.
-// - CodeInput: an editable code field (the query bar, the pipeline text): highlighting,
-//   suggestions filtered on the word before the cursor (`wordChars`), none inside a string
-//   (`quotes`), diagnostics underlined, and `rows`/`maxRows` with Enter or Cmd/Ctrl+Enter
-//   submitting.
+// - CodeInput: an editable code field (the query bar, the pipeline text, a whole document):
+//   highlighting, suggestions filtered on the word before the cursor (`wordChars`), none inside
+//   a string (`quotes`), diagnostics underlined, and `rows`/`maxRows` with Enter or
+//   Cmd/Ctrl+Enter submitting; line numbers and folding when asked for.
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks'
 import {
   acceptCompletion, Annotation, autocompletion, c, csharp, ensureSyntaxTree, javascriptLanguage, LanguageSupport, java, python, ruby, StreamLanguage, bracketMatching, codeFolding, Compartment, completionKeymap, defaultKeymap,
@@ -245,6 +245,8 @@ export function CodeInput(props: CodeInputProps) {
       // a query still being typed, and holds its error until Run.
       ...fieldLanguage(props.language),
       ...editorTheme(),
+      ...(props.lineNumbers ? [lineNumbers()] : []),
+      ...(props.fold ? [foldPlaceholder(), foldGutter({ openText: '▾', closedText: '▸' }), keymap.of(foldKeymap)] : []),
       EditorView.lineWrapping,
       editable.current.of(EditorView.editable.of(!props.disabled)),
       EditorView.contentAttributes.of({ 'aria-label': props.label, id }),
@@ -285,7 +287,7 @@ export function CodeInput(props: CodeInputProps) {
       v.destroy()
       view.current = null
     }
-  }, [props.language, rows, IS_MAC])
+  }, [props.language, rows, props.lineNumbers, props.fold, IS_MAC])
 
   // A changed `value` replaces the text; an echo of what was typed does not, even a late one
   // that arrives after more typing (what Orca's `$edit` acknowledgements do for its fields).

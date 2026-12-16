@@ -45,6 +45,9 @@ export type DocEditor = {
   id?: JsonValue
   syntax: 'shell' | 'ejson'
   text: string
+  /** The text as it was when Save (or a syntax switch) found it doesn't parse: its problem shows
+   *  even when checking as you type is off, or only says the text is unfinished. */
+  checked?: string
   error?: string
   saving?: boolean
 }
@@ -1063,9 +1066,26 @@ export function setDocSyntax(id: string, syntax: 'shell' | 'ejson'): void {
     try {
       return { editor: { ...e, syntax, text: docText(parseShell(e.text), syntax), error: undefined } }
     } catch (error) {
-      return { editor: { ...e, error: `Fix the document before switching: ${errorText(error)}` } }
+      return { editor: { ...e, checked: e.text, error: `Fix the document before switching: ${errorText(error)}` } }
     }
   })
+}
+
+/** Where a document's text stops parsing, if it does, and whether to show it now: as it is
+ *  typed (when the setting says to, and the text isn't only unfinished), or once Save found it. */
+export function docProblem(e: DocEditor, now = Date.now()): { problem?: ShellParseError; shown: boolean } {
+  const problem = shellProblem(e.text, 'document', { now })
+  if (!problem) return { shown: false }
+  return { problem, shown: e.checked === e.text || (settings().liveCheck && !problem.unfinished) }
+}
+
+/** Field names a document editor suggests: the collection's, as its query tab has seen and
+ *  sampled them, and the document's own. */
+export function editorFields(t: CollTab): string[] {
+  const query = queryTabFor(t.ns)
+  const seen = new Set([...t.seenFields, ...(query ? (tab(query)?.seenFields ?? []) : [])])
+  if (t.focus?.doc) fieldPaths(t.focus.doc, '', seen)
+  return [...seen]
 }
 
 /** The document text as a document, or why it can't be saved. */
@@ -1086,6 +1106,11 @@ export async function saveDocument(id: string): Promise<void> {
   const t = tab(id)
   const e = t?.editor
   if (!t || e?.kind !== 'doc') return
+  // A problem in the text is shown where it is, in the field, rather than as an error.
+  if (shellProblem(e.text, 'document', { now: Date.now() })) {
+    change(id, (x) => (x.editor?.kind === 'doc' ? { editor: { ...x.editor, checked: x.editor.text } } : {}))
+    return
+  }
   const { doc, error } = parseDocText(e.text)
   if (!doc) return editorError(id, error!)
   change(id, (x) => (x.editor ? { editor: { ...x.editor, saving: true, error: undefined } } : {}))

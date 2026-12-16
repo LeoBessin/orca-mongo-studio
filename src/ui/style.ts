@@ -279,8 +279,9 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-codeinput .cm-editor, .ms-codeinput .cm-gutters { background: transparent !important; }
 .ms-cm .cm-content { padding: 8px 0; }
 .ms-cm .cm-gutters { border-right: 1px solid var(--orca-border) !important; }
-.ms-cm .cm-foldGutter .cm-gutterElement { cursor: pointer; padding: 0 4px; color: var(--orca-muted-foreground); }
-.ms-cm .cm-foldGutter .cm-gutterElement:hover { color: var(--orca-foreground); }
+.ms-codeinput .cm-gutters { border-right: 1px solid var(--orca-border) !important; }
+.ms-cm .cm-foldGutter .cm-gutterElement, .ms-codeinput .cm-foldGutter .cm-gutterElement { cursor: pointer; padding: 0 4px; color: var(--orca-muted-foreground); }
+.ms-cm .cm-foldGutter .cm-gutterElement:hover, .ms-codeinput .cm-foldGutter .cm-gutterElement:hover { color: var(--orca-foreground); }
 .ms-cm .cm-foldPlaceholder, .ms-codeinput .cm-foldPlaceholder { cursor: pointer; padding: 0 4px; border-radius: 4px; background: var(--orca-accent); color: var(--orca-muted-foreground); font-family: var(--ms-sans); font-size: 11px; }
 .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--ms-mono); font-size: 12px; max-height: 16em; }
 .cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: 2px 8px; }

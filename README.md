@@ -80,7 +80,9 @@ Open **Mongo Studio** from Orca's right sidebar and add your first connection.
 - **Open** a document to see it whole, as a tree, Extended JSON or shell syntax, in a tab of its own
   next to its collection, so the results stay as they were beside it.
 - Edit fields with inputs that match their BSON type, or edit whole documents in the document's
-  tab. Insert and clone open a new document's editor in a tab that closes once it's inserted.
+  tab, highlighted in shell syntax or Extended JSON, with where the text stops parsing underlined
+  and field names suggested. Insert and clone open a new document's editor in a tab that closes
+  once it's inserted.
   Delete documents one at a time or in bulk.
 - **Update many:** apply update operators (`{ $set: { status: 'archived' } }`) or an update
   pipeline to the selected rows, every match of the query (not only the page shown), or the whole

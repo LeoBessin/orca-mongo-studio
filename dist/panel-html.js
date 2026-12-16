@@ -28550,6 +28550,8 @@ function CodeInput(props) {
       // a query still being typed, and holds its error until Run.
       ...fieldLanguage(props.language),
       ...editorTheme(),
+      ...props.lineNumbers ? [lineNumbers()] : [],
+      ...props.fold ? [foldPlaceholder(), foldGutter({ openText: "▾", closedText: "▸" }), keymap.of(foldKeymap)] : [],
       EditorView.lineWrapping,
       editable2.current.of(EditorView.editable.of(!props.disabled)),
       EditorView.contentAttributes.of({ "aria-label": props.label, id: id2 }),
@@ -28587,7 +28589,7 @@ function CodeInput(props) {
       v3.destroy();
       view2.current = null;
     };
-  }, [props.language, rows, IS_MAC2]);
+  }, [props.language, rows, props.lineNumbers, props.fold, IS_MAC2]);
   _2(() => {
     const v3 = view2.current;
     if (!v3 || props.value === void 0 || props.value === seen.current) return;
@@ -33260,9 +33262,20 @@ function setDocSyntax(id2, syntax) {
     try {
       return { editor: { ...e3, syntax, text: docText(parseShell(e3.text), syntax), error: void 0 } };
     } catch (error) {
-      return { editor: { ...e3, error: `Fix the document before switching: ${errorText(error)}` } };
+      return { editor: { ...e3, checked: e3.text, error: `Fix the document before switching: ${errorText(error)}` } };
     }
   });
+}
+function docProblem(e3, now = Date.now()) {
+  const problem = shellProblem(e3.text, "document", { now });
+  if (!problem) return { shown: false };
+  return { problem, shown: e3.checked === e3.text || settings2().liveCheck && !problem.unfinished };
+}
+function editorFields(t4) {
+  const query = queryTabFor(t4.ns);
+  const seen = /* @__PURE__ */ new Set([...t4.seenFields, ...query ? tab(query)?.seenFields ?? [] : []]);
+  if (t4.focus?.doc) fieldPaths(t4.focus.doc, "", seen);
+  return [...seen];
 }
 function parseDocText(text) {
   try {
@@ -33280,6 +33293,10 @@ async function saveDocument(id2) {
   const t4 = tab(id2);
   const e3 = t4?.editor;
   if (!t4 || e3?.kind !== "doc") return;
+  if (shellProblem(e3.text, "document", { now: Date.now() })) {
+    change(id2, (x2) => x2.editor?.kind === "doc" ? { editor: { ...x2.editor, checked: x2.editor.text } } : {});
+    return;
+  }
   const { doc: doc3, error } = parseDocText(e3.text);
   if (!doc3) return editorError(id2, error);
   change(id2, (x2) => x2.editor ? { editor: { ...x2.editor, saving: true, error: void 0 } } : {});
@@ -35494,6 +35511,11 @@ function queryCompletions(kind, fields) {
     case "statement":
       return [...names, ...STATEMENT, ...QUERY, ...HELPERS, ...LITERALS];
   }
+}
+function documentCompletions(paths) {
+  const names = /* @__PURE__ */ new Set();
+  for (const path of paths) for (const part of path.split(".")) if (part && !/^\d+$/.test(part)) names.add(part);
+  return [...[...names].map((label) => ({ label, detail: "field", kind: "field" })), ...HELPERS, ...LITERALS];
 }
 function queryDiagnostics(what, text, message, now = Date.now()) {
   if (!text.trim()) return [];
@@ -40767,8 +40789,9 @@ function docEditorHeading(t4, e3) {
   }
 }
 function DocEditorForm({ t: t4, e: e3 }) {
-  const problem = e3.syntax === "shell" ? shellProblem(e3.text, "document") : parseDocText(e3.text).error;
-  const problemText = problem ? typeof problem === "string" ? problem : problem.message : null;
+  const { problem, shown } = docProblem(e3);
+  const save = guard4(t4.id, () => saveDocument(t4.id));
+  const at = problem ? Math.min(problem.offset, Math.max(0, e3.text.length - 1)) : 0;
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(
       Select,
@@ -40782,11 +40805,29 @@ function DocEditorForm({ t: t4, e: e3 }) {
         onChange: (v3) => setDocSyntax(t4.id, v3)
       }
     ),
-    /* @__PURE__ */ u3(Textarea, { label: "Document", rows: 18, value: e3.text, invalid: Boolean(problemText), onChange: (v3) => setDocText(t4.id, v3), onSubmit: () => void guard4(t4.id, () => saveDocument(t4.id))() }),
-    problemText ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: problemText }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Ctrl+Enter saves." }),
+    /* @__PURE__ */ u3(Box, { gap: GAP.tight, children: [
+      /* @__PURE__ */ u3(
+        CodeInput,
+        {
+          label: "Document",
+          value: e3.text,
+          language: e3.syntax === "shell" ? "javascript" : "json",
+          rows: 12,
+          maxRows: 32,
+          lineNumbers: true,
+          fold: true,
+          invalid: shown,
+          diagnostics: problem && shown ? [{ from: at, to: at + 1, message: problem.reason }] : [],
+          ...e3.syntax === "shell" ? { completions: documentCompletions(editorFields(t4)), quotes: `'"\`` } : {},
+          onChange: (v3) => setDocText(t4.id, v3),
+          onSubmit: () => void save()
+        }
+      ),
+      problem && shown ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: problem.message }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Ctrl+Enter saves." })
+    ] }),
     e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: e3.error }) : null,
     /* @__PURE__ */ u3(Row, { gap: "xs", children: [
-      /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || Boolean(problemText), onPress: guard4(t4.id, () => saveDocument(t4.id)), children: e3.saving ? "Saving…" : e3.mode === "edit" ? "Save document" : "Insert" }),
+      /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || shown, onPress: save, children: e3.saving ? "Saving…" : e3.mode === "edit" ? "Save document" : "Insert" }),
       /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => closeEditor(t4.id), children: "Cancel" })
     ] })
   ] });
@@ -42758,8 +42799,9 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-codeinput .cm-editor, .ms-codeinput .cm-gutters { background: transparent !important; }
 .ms-cm .cm-content { padding: 8px 0; }
 .ms-cm .cm-gutters { border-right: 1px solid var(--orca-border) !important; }
-.ms-cm .cm-foldGutter .cm-gutterElement { cursor: pointer; padding: 0 4px; color: var(--orca-muted-foreground); }
-.ms-cm .cm-foldGutter .cm-gutterElement:hover { color: var(--orca-foreground); }
+.ms-codeinput .cm-gutters { border-right: 1px solid var(--orca-border) !important; }
+.ms-cm .cm-foldGutter .cm-gutterElement, .ms-codeinput .cm-foldGutter .cm-gutterElement { cursor: pointer; padding: 0 4px; color: var(--orca-muted-foreground); }
+.ms-cm .cm-foldGutter .cm-gutterElement:hover, .ms-codeinput .cm-foldGutter .cm-gutterElement:hover { color: var(--orca-foreground); }
 .ms-cm .cm-foldPlaceholder, .ms-codeinput .cm-foldPlaceholder { cursor: pointer; padding: 0 4px; border-radius: 4px; background: var(--orca-accent); color: var(--orca-muted-foreground); font-family: var(--ms-sans); font-size: 11px; }
 .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--ms-mono); font-size: 12px; max-height: 16em; }
 .cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: 2px 8px; }

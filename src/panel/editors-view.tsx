@@ -1,17 +1,18 @@
 // The field editor (one value, with an input that fits its BSON type, and the type as its own
 // choice), the document editor (the whole document as shell syntax or Extended JSON, in the
 // document's tab or a new document's) and the confirmation before deleting documents.
-import { Box, Button, Callout, Card, IconButton, Input, RadioGroup, Row, Select, Text, Textarea, type UiNode } from '../ui'
+import { Box, Button, Callout, Card, CodeInput, IconButton, Input, RadioGroup, Row, Select, Text, Textarea, type UiNode } from '../ui'
 import { BSON_TYPE_LABELS, bsonType, pathText, toShellInline } from '../shared/ejson-view'
 import { changeType, draftHint, EDIT_TYPES, valueFromDraft, type EditType, type FieldDraft } from '../shared/field-edit'
-import { shellProblem } from '../shared/shell-parse'
+import { documentCompletions } from '../shared/query-completions'
 import {
   closeEditor,
   closeTab,
   confirmDeletion,
   change,
+  docProblem,
+  editorFields,
   nsLabel,
-  parseDocText,
   removeField,
   saveDocument,
   saveField,
@@ -124,10 +125,12 @@ export function docEditorHeading(t: CollTab, e: DocEditor): { title: string; des
 }
 
 /** The whole document as text, in a document's tab (Edit document) or a new document's (Insert,
- *  Clone); the tab gives its heading. */
+ *  Clone); the tab gives its heading. Highlighted in the chosen syntax, with where it stops
+ *  parsing underlined, the message on hover and under the field. */
 export function DocEditorForm({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
-  const problem = e.syntax === 'shell' ? shellProblem(e.text, 'document') : parseDocText(e.text).error
-  const problemText = problem ? (typeof problem === 'string' ? problem : problem.message) : null
+  const { problem, shown } = docProblem(e)
+  const save = guard(t.id, () => saveDocument(t.id))
+  const at = problem ? Math.min(problem.offset, Math.max(0, e.text.length - 1)) : 0
   return (
     <Box gap="sm">
       <Select
@@ -139,11 +142,28 @@ export function DocEditorForm({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
         ]}
         onChange={(v) => setDocSyntax(t.id, v as 'shell' | 'ejson')}
       />
-      <Textarea label="Document" rows={18} value={e.text} invalid={Boolean(problemText)} onChange={(v) => setDocText(t.id, v)} onSubmit={() => void guard(t.id, () => saveDocument(t.id))()} />
-      {problemText ? <Text size="xs" tone="danger">{problemText}</Text> : <Text size="xs" muted>Ctrl+Enter saves.</Text>}
+      <Box gap={GAP.tight}>
+        <CodeInput
+          label="Document"
+          value={e.text}
+          language={e.syntax === 'shell' ? 'javascript' : 'json'}
+          rows={12}
+          maxRows={32}
+          lineNumbers
+          fold
+          invalid={shown}
+          diagnostics={problem && shown ? [{ from: at, to: at + 1, message: problem.reason }] : []}
+          // Field names and value helpers; Extended JSON writes its names in quotes, where
+          // nothing is suggested.
+          {...(e.syntax === 'shell' ? { completions: documentCompletions(editorFields(t)), quotes: `'"\`` } : {})}
+          onChange={(v) => setDocText(t.id, v)}
+          onSubmit={() => void save()}
+        />
+        {problem && shown ? <Text size="xs" tone="danger">{problem.message}</Text> : <Text size="xs" muted>Ctrl+Enter saves.</Text>}
+      </Box>
       {e.error ? <Callout tone="danger" icon="error">{e.error}</Callout> : null}
       <Row gap="xs">
-        <Button variant="solid" tone="accent" icon="check" disabled={e.saving || Boolean(problemText)} onPress={guard(t.id, () => saveDocument(t.id))}>
+        <Button variant="solid" tone="accent" icon="check" disabled={e.saving || shown} onPress={save}>
           {e.saving ? 'Saving…' : e.mode === 'edit' ? 'Save document' : 'Insert'}
         </Button>
         <Button variant="ghost" onPress={() => closeEditor(t.id)}>Cancel</Button>

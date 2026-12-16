@@ -313,6 +313,10 @@ export type CodeInputProps = Leaf & {
   /** Quotes that start a string, inside which nothing is suggested. */
   quotes?: string
   diagnostics?: readonly CodeDiagnostic[]
+  /** Line numbers in a gutter, for a field long enough that a problem names its line. */
+  lineNumbers?: boolean
+  /** Arrays and objects fold from the gutter, as in CodeView. */
+  fold?: boolean
   onChange?: (value: string) => void
   onSubmit?: (value: string) => void
 }
