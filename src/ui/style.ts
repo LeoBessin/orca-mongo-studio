@@ -278,6 +278,49 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-kv dt { color: var(--ms-muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .ms-kv dd[data-code=true] { font-family: var(--ms-mono); font-size: 12px; }
+/* Tip: how to use what it sits under, as keys and a few words. The first time it shows in a
+   panel run it slides in, a light sweeps across it, and its keys press one after the other, so
+   the eye goes to it once; after that it sits still until Got it puts it away. */
+.ms-tip {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 10px 12px; border-radius: calc(var(--ms-radius) + 2px);
+  border: 1px solid color-mix(in srgb, var(--ms-info) 45%, var(--orca-border)); background: var(--ms-info-bg);
+}
+.ms-tip-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ms-tip-icon { color: var(--ms-info-text); }
+.ms-tip-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--orca-foreground); }
+.ms-tip-head .ms-btn { border-radius: 9999px; border-color: color-mix(in srgb, var(--ms-info) 45%, var(--orca-border)); color: var(--ms-info-text); }
+.ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-info) 18%, var(--orca-background)); }
+.ms-tip-lines { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 12px; align-items: baseline; }
+.ms-tip-line { display: contents; }
+.ms-tip-line dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ms-tip-line dd { margin: 0; font-size: 12px; line-height: 18px; color: var(--orca-foreground); }
+.ms-tip-combo { display: inline-flex; align-items: center; gap: 4px; }
+.ms-tip-or, .ms-tip-plus { font-size: 11px; color: var(--ms-muted-text); }
+.ms-kbd {
+  display: inline-block; font: 600 11px/16px var(--ms-sans); white-space: nowrap; padding: 0 6px; border-radius: 4px;
+  color: var(--orca-foreground); background: var(--orca-background);
+  border: 1px solid var(--ms-field-border); border-bottom-width: 2px;
+}
+.ms-tip[data-fresh=true] { animation: ms-tip-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+.ms-tip[data-fresh=true]::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
+  background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--ms-info) 22%, transparent) 50%, transparent 75%);
+  animation: ms-tip-shine 1.1s .35s ease-in-out both;
+}
+.ms-tip[data-fresh=true] .ms-tip-icon { animation: ms-tip-glow 1.2s .3s ease-in-out both; }
+.ms-tip[data-fresh=true] .ms-kbd { animation: ms-key-press .45s ease-in-out both; animation-delay: calc(.6s + var(--i) * .14s); }
+@keyframes ms-tip-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ms-tip-shine { to { transform: translateX(110%); } }
+@keyframes ms-tip-glow { 0%, 100% { transform: none; } 30% { transform: scale(1.35) rotate(-12deg); filter: drop-shadow(0 0 6px var(--ms-info)); } 60% { transform: scale(1.1) rotate(8deg); } }
+@keyframes ms-key-press {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(1px); border-bottom-width: 1px; margin-bottom: 1px; background: color-mix(in srgb, var(--ms-info) 22%, var(--orca-background)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-info) 25%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-tip[data-fresh=true], .ms-tip[data-fresh=true]::after, .ms-tip[data-fresh=true] .ms-tip-icon, .ms-tip[data-fresh=true] .ms-kbd { animation: none; }
+  .ms-tip[data-fresh=true]::after { display: none; }
+}
 .ms-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
 /* Its own icon only: the buttons under it keep theirs. */
 .ms-empty > .ms-icon { width: 24px; height: 24px; color: var(--orca-muted-foreground); }

@@ -30,6 +30,7 @@ import { LongValues } from './long-values-view'
 import { shortenLongStrings } from '../shared/shown-docs'
 import { GAP } from './layout'
 import { DocEditorForm, docEditorHeading } from './editors-view'
+import { DocumentTip } from './tips'
 
 const VIEWS = Object.entries(DOC_VIEWS).map(([value, label]) => ({ value: value as DocView, label }))
 
@@ -53,11 +54,6 @@ function fieldItem(path: Path, v: JsonValue, expanded: Set<string>): TreeItem {
   return item
 }
 
-/** What a field's menu offers here: a document tab has no query to filter. */
-function fieldHint(t: CollTab): string {
-  return t.readOnly ? 'Right-click a field to copy its value or path.' : 'Right-click a field to edit or copy it. Enter edits.'
-}
-
 function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): UiNode {
   const expanded = new Set(f.expanded)
   const items = Object.entries(doc).map(([k, v]) => fieldItem([k], v, expanded))
@@ -77,7 +73,7 @@ function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): U
           if (!t.readOnly && path.length && path[0] !== '_id') void guard(t.id, () => editField(t.id, f.id, path))()
         }}
       />
-      <Text size="xs" muted>{fieldHint(t)}</Text>
+      <DocumentTip writable={!t.readOnly} />
     </Box>
   )
 }

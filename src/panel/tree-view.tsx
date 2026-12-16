@@ -60,6 +60,7 @@ import {
   toggleNode,
   view
 } from './state'
+import { ConnectionsTip } from './tips'
 
 const ICONS: Record<NodeKind, IconName> = {
   group: 'folder',
@@ -259,7 +260,7 @@ export function TreeView(): UiNode {
           />
           </Box>
           <Separator />
-          {renameRow() ?? <Text muted size="xs">Right-click a connection, database or collection for its actions, or select it and press Shift+F10. Enter connects, or opens a collection.</Text>}
+          {renameRow() ?? <ConnectionsTip />}
           {noticeView}
           {pending ? (
             <Callout tone="danger" icon="warning" title={`Delete "${pending.name}"?`}>

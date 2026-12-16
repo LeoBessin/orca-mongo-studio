@@ -4,7 +4,7 @@
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
 import { currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
-import { Tabs, Tab, Tree, Table } from './components'
+import { Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
 
@@ -200,6 +200,24 @@ describe('CodeInput', () => {
     assert.ok(v.dom.querySelector('.cm-lintRange-error'), 'underlined')
     await view.type({ type: 'CodeInput' }, ' ')
     assert.deepEqual(problems(v), [], 'gone once the text is not the one they were about')
+  })
+})
+
+describe('Tip', () => {
+  test('animates the first time it shows in a run, not when it is drawn again', async () => {
+    const show = atom(true)
+    const lines = [{ keys: [['Ctrl', 'click'], ['Shift', 'click']], does: 'Select several.' }]
+    const view = await page(() => (read(show) ? <Tip id="ui-spec-tip" label="Keys" title="Keys" lines={lines} /> : null))
+    const el = (): HTMLElement => view.find({ type: 'Tip' })!.element!
+    assert.equal(el().getAttribute('data-fresh'), 'true')
+    assert.deepEqual([...el().querySelectorAll('kbd')].map((k) => k.textContent), ['Ctrl', 'click', 'Shift', 'click'])
+    assert.match(el().textContent ?? '', /Ctrl\+click\s*or\s*Shift\+click/)
+    set(show, false)
+    await view.settled()
+    set(show, true)
+    await view.settled()
+    assert.equal(el().getAttribute('data-fresh'), 'false', 'coming back to it, it sits still')
+    assert.equal(view.find({ type: 'Button', text: 'Got it' }), null, 'no Got it without onDismiss')
   })
 })
 

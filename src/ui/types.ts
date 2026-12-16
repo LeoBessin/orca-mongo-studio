@@ -115,6 +115,12 @@ export type ListProps = WithChildren & { label?: string }
 /** With `onPress` the whole row is the press target, so it cannot contain other controls. */
 export type ListItemProps = WithChildren & { title?: string; description?: string; icon?: IconName; current?: boolean; disabled?: boolean; onPress?: Press }
 export type EmptyStateProps = WithChildren & { title: string; description?: string; icon?: IconName }
+/** One gesture of a Tip: its keys (each alternative a combination, `[['Ctrl', 'click'], ['Shift', 'click']]`)
+ *  and what it does. */
+export type TipLine = { keys: readonly (readonly string[])[]; does: string }
+/** How to use what it sits under, as key chips and a few words each. `id` names it, so it
+ *  animates only the first time it shows in a panel run; `onDismiss` adds Got it. */
+export type TipProps = Leaf & { id: string; label: string; title: string; lines: readonly TipLine[]; onDismiss?: Press }
 export type KeyValueItem = { label: string; value: string | number | boolean | null; tone?: Tone; code?: boolean }
 export type KeyValueProps = Leaf & { label?: string; items: readonly KeyValueItem[] }
 /** A placeholder while content loads; `label` names it for screen readers. */

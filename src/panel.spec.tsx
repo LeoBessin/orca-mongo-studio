@@ -349,6 +349,34 @@ describe('import and export', () => {
   })
 })
 
+describe('tips', () => {
+  test('Got it puts a tip away in every panel, and Settings shows the tips again', async () => {
+    const host = mockHost({ requests: { 'connections.state': oneConn } })
+    const view = await mount(panel, { host })
+    const tip = { type: 'Tip', label: 'Everything is in the right-click menu' }
+    const lines = view.find(tip)!.props.lines as { keys: string[][]; does: string }[]
+    assert.deepEqual(lines.map((l) => l.keys), [[['Right-click'], ['Shift', 'F10']], [['Enter']]])
+    assert.equal(view.find(tip)!.element!.querySelectorAll('kbd').length, 4, 'each key is a key chip')
+    await view.press({ type: 'Button', text: 'Got it' })
+    assert.equal(view.find(tip), null)
+    assert.deepEqual(host.data().storage['mongo-studio.dismissedTips'], ['connections'])
+
+    await view.press({ type: 'IconButton', label: 'Settings' })
+    await view.press({ text: 'Show tips again' })
+    assert.deepEqual(host.data().storage['mongo-studio.dismissedTips'], [])
+    assert.equal(view.find({ type: 'Button', text: 'Every tip is showing' })!.disabled, true)
+    await view.press({ label: 'Close settings' })
+    assert.ok(view.find(tip))
+    assert.deepEqual(view.errors, [])
+  })
+
+  test('a tip put away stays away in the next panel run', async () => {
+    const host = mockHost({ storage: { 'mongo-studio.dismissedTips': ['connections'] }, requests: { 'connections.state': oneConn } })
+    const view = await mount(panel, { host })
+    assert.equal(view.find({ type: 'Tip' }), null)
+  })
+})
+
 describe('settings tab', () => {
   test('opens from the tree, saves each change as an Orca setting and resets to the defaults', async () => {
     const host = mockHost({ storage: { 'connections.v1': { items: [] } }, requests: { 'connections.state': oneConn } })
@@ -472,7 +500,7 @@ describe("a group's right-click menu", () => {
       }
     })
     const view = await mount(panel, { host })
-    assert.ok(view.find({ text: /^Right-click a connection, database or collection for its actions/ }))
+    assert.ok(view.find({ type: 'Tip', label: 'Everything is in the right-click menu' }))
     await onNode(view, 'group:Clients', 'Rename group…')
     assert.equal(view.valueOf({ label: 'Group name' }), 'Clients')
     await view.type({ label: 'Group name' }, 'Customers', { replace: true })

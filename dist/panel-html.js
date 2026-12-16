@@ -1817,6 +1817,29 @@ function ListItem(props) {
   ] });
   return /* @__PURE__ */ u3("li", { style: { minWidth: 0 }, children: props.onPress ? /* @__PURE__ */ u3("button", { type: "button", class: "ms-listitem ms-focus", "data-current": props.current ?? false, disabled: props.disabled, onClick: () => props.onPress?.(), children: content2 }) : /* @__PURE__ */ u3("div", { class: "ms-listitem", "data-current": props.current ?? false, children: content2 }) });
 }
+var tipsShown = /* @__PURE__ */ new Set();
+function Tip({ id: id2, label, title, lines, onDismiss }) {
+  const fresh = A2(!tipsShown.has(id2));
+  tipsShown.add(id2);
+  let key2 = 0;
+  return /* @__PURE__ */ u3("aside", { class: "ms-tip", "aria-label": label, "data-fresh": fresh.current, children: [
+    /* @__PURE__ */ u3("div", { class: "ms-tip-head", children: [
+      /* @__PURE__ */ u3(Icon, { name: "lightbulb", class: "ms-tip-icon" }),
+      /* @__PURE__ */ u3("span", { class: "ms-tip-title", children: title }),
+      onDismiss ? /* @__PURE__ */ u3(Button, { size: "xs", variant: "outline", onPress: onDismiss, children: "Got it" }) : null
+    ] }),
+    /* @__PURE__ */ u3("dl", { class: "ms-tip-lines", children: lines.map((line, i4) => /* @__PURE__ */ u3("div", { class: "ms-tip-line", children: [
+      /* @__PURE__ */ u3("dt", { children: line.keys.map((combo, a3) => /* @__PURE__ */ u3("span", { class: "ms-tip-combo", children: [
+        a3 ? /* @__PURE__ */ u3("span", { class: "ms-tip-or", children: "or" }) : null,
+        combo.map((k3, j3) => /* @__PURE__ */ u3("span", { class: "ms-tip-combo", children: [
+          j3 ? /* @__PURE__ */ u3("span", { class: "ms-tip-plus", children: "+" }) : null,
+          /* @__PURE__ */ u3("kbd", { class: "ms-kbd", style: { "--i": key2++ }, children: k3 })
+        ] }, j3))
+      ] }, a3)) }),
+      /* @__PURE__ */ u3("dd", { children: line.does })
+    ] }, i4)) })
+  ] });
+}
 function EmptyState({ title, description, icon, children: children2 }) {
   const kids = Array.isArray(children2) ? children2.filter((c4) => c4 != null && c4 !== false) : children2;
   return /* @__PURE__ */ u3("div", { class: "ms-empty", children: [
@@ -39018,6 +39041,55 @@ function LongValues({ count: count3, full, onChange }) {
   ] });
 }
 
+// src/panel/tips.tsx
+var dismissedTips = atom("mongo-studio.dismissedTips", [], { persist: "storage" });
+function dismissed() {
+  const v3 = read(dismissedTips);
+  return Array.isArray(v3) ? v3.filter((x2) => typeof x2 === "string") : [];
+}
+function dismissTip(id2) {
+  update(dismissedTips, () => [.../* @__PURE__ */ new Set([...dismissed(), id2])]);
+}
+function showTipsAgain() {
+  update(dismissedTips, () => []);
+}
+var MOD = typeof navigator !== "undefined" && navigator.userAgent.includes("Mac") ? "⌘" : "Ctrl";
+var RIGHT_CLICK = [["Right-click"]];
+var OPEN2 = [["Enter"], ["Double-click"]];
+var SEVERAL = { keys: [[MOD, "click"], ["Shift", "click"]], does: "Select several rows: the menu then acts on all of them." };
+function TipView({ id: id2, title, lines }) {
+  if (dismissed().includes(id2)) return null;
+  return /* @__PURE__ */ u3(Tip, { id: id2, label: title, title, lines, onDismiss: () => dismissTip(id2) });
+}
+function ConnectionsTip() {
+  return /* @__PURE__ */ u3(
+    TipView,
+    {
+      id: "connections",
+      title: "Everything is in the right-click menu",
+      lines: [
+        { keys: [["Right-click"], ["Shift", "F10"]], does: "A connection, database or collection: everything it can do." },
+        { keys: [["Enter"]], does: "Connect, or open a collection." }
+      ]
+    }
+  );
+}
+function TableTip({ writable, filterable: filterable2 }) {
+  const lines = writable ? [{ keys: RIGHT_CLICK, does: "A row or a cell: open, edit, clone or delete it, or filter by its value." }, SEVERAL, { keys: OPEN2, does: "Edit the document, in a tab of its own." }] : filterable2 ? [{ keys: RIGHT_CLICK, does: "A row to open it, a cell to filter by its value." }, SEVERAL, { keys: OPEN2, does: "Open the document, in a tab of its own." }] : [{ keys: RIGHT_CLICK, does: "A row to copy it, or show it in the Tree view." }, { keys: OPEN2, does: "Show the document in the Tree view." }];
+  return /* @__PURE__ */ u3(TipView, { id: "table", title: "Right-click a row or a cell", lines });
+}
+function ResultsTreeTip({ writable, filterable: filterable2 }) {
+  const lines = writable ? [
+    { keys: RIGHT_CLICK, does: "A field: edit, copy or filter by it. A document: open, edit, clone or delete it." },
+    { keys: [["Enter"]], does: "Edit the field or the document." }
+  ] : [{ keys: RIGHT_CLICK, does: filterable2 ? "A field: copy or filter by it. A document: open it." : "A field or a document: copy it." }];
+  return /* @__PURE__ */ u3(TipView, { id: "results-tree", title: "Right-click a field or a document", lines });
+}
+function DocumentTip({ writable }) {
+  const lines = writable ? [{ keys: RIGHT_CLICK, does: "A field: edit it, or copy its value or path." }, { keys: [["Enter"]], does: "Edit the field." }] : [{ keys: RIGHT_CLICK, does: "A field: copy its value or path." }];
+  return /* @__PURE__ */ u3(TipView, { id: "document", title: "Right-click a field", lines });
+}
+
 // src/panel/results-view.tsx
 var guard3 = guardAt("results");
 var MAX_COLUMNS = 32;
@@ -39134,7 +39206,7 @@ function ResultTable({ t: t4, cols }) {
       }
     ),
     total > shown.length ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `Showing ${shown.length} of ${total} columns. Tree, JSON and Open show every field.` }) : null,
-    /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: selectionHint(t4) }),
+    /* @__PURE__ */ u3(TableTip, { writable: !t4.readOnly, filterable: canFilterBySelection(t4) }),
     /* @__PURE__ */ u3(HiddenSubDocuments, { t: t4, shown })
   ] });
 }
@@ -39220,10 +39292,6 @@ function ResultJson({ t: t4 }) {
     /* @__PURE__ */ u3(LongValues, { count: short.count, full: Boolean(t4.fullValues), onChange: (fullValues) => change(t4.id, () => ({ fullValues })) })
   ] });
 }
-function selectionHint(t4) {
-  if (!t4.readOnly) return "Right-click a row or a cell to open, edit, clone, delete or filter by it; with rows selected, it acts on all of them. Enter on a row edits it.";
-  return canFilterBySelection(t4) ? "Right-click a row to open it, or a cell to filter by its value. Enter on a row opens it." : "Right-click a row to copy it or look at it in the Tree view.";
-}
 var FILTER_PREVIEW_MAX = 300;
 function FilterBySelection({ t: t4, docs: docs2, cols }) {
   if (!canFilterBySelection(t4)) return null;
@@ -39257,10 +39325,6 @@ function FilterBySelection({ t: t4, docs: docs2, cols }) {
     error ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: error }) : filter2 ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: text.length > FILTER_PREVIEW_MAX ? `${text.slice(0, FILTER_PREVIEW_MAX - 1)}…` : text }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Choose columns: their values in the selected rows become the filter." })
   ] });
 }
-function TreeHint({ t: t4 }) {
-  const text = t4.readOnly ? canFilterBySelection(t4) ? "Right-click a field to copy it, filter by it or add it to the Query Builder, or a document to open it." : "Right-click a field or a document to copy it." : "Right-click a field to edit, copy or filter by it, or add it to the Query Builder; a document to open, edit, clone or delete it. Enter edits.";
-  return /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: text });
-}
 function HeaderSortNote({ t: t4 }) {
   const sort = activeHeaderSort(t4);
   const p3 = t4.page;
@@ -39289,7 +39353,7 @@ function Results2({ t: t4 }) {
     p3.truncated.length ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `${p3.truncated.length} document${p3.truncated.length === 1 ? " has" : "s have"} long values cut short here. Editing loads the whole document.` }) : null,
     p3.docs.length === 0 && !t4.loading ? /* @__PURE__ */ u3(EmptyState, { icon: "search", title: "No documents", description: p3.offset > 0 ? "There are no more results." : "Nothing matches this query." }) : cols ? /* @__PURE__ */ u3(ResultTable, { t: t4, cols }) : t4.resultView === "tree" ? /* @__PURE__ */ u3(ResultTree, { t: t4 }) : /* @__PURE__ */ u3(ResultJson, { t: t4 }),
     p3.docs.length && cols && selectedDocs(t4).length ? /* @__PURE__ */ u3(FilterBySelection, { t: t4, docs: selectedDocs(t4), cols }) : null,
-    p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ u3(TreeHint, { t: t4 }) : null
+    p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ u3(ResultsTreeTip, { writable: !t4.readOnly, filterable: canFilterBySelection(t4) }) : null
   ] });
 }
 
@@ -40911,9 +40975,6 @@ function fieldItem2(path, v3, expanded2) {
   }
   return item;
 }
-function fieldHint(t4) {
-  return t4.readOnly ? "Right-click a field to copy its value or path." : "Right-click a field to edit or copy it. Enter edits.";
-}
 function DocTree({ t: t4, f: f4, doc: doc3 }) {
   const expanded2 = new Set(f4.expanded);
   const items2 = Object.entries(doc3).map(([k3, v3]) => fieldItem2([k3], v3, expanded2));
@@ -40935,7 +40996,7 @@ function DocTree({ t: t4, f: f4, doc: doc3 }) {
         }
       }
     ),
-    /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: fieldHint(t4) })
+    /* @__PURE__ */ u3(DocumentTip, { writable: !t4.readOnly })
   ] });
 }
 function DocBody({ t: t4, f: f4, doc: doc3 }) {
@@ -42375,7 +42436,7 @@ function TreeView() {
         )
       ] }),
       /* @__PURE__ */ u3(Separator, {}),
-      renameRow() ?? /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Right-click a connection, database or collection for its actions, or select it and press Shift+F10. Enter connects, or opens a collection." }),
+      renameRow() ?? /* @__PURE__ */ u3(ConnectionsTip, {}),
       noticeView,
       pending ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "warning", title: `Delete "${pending.name}"?`, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
         /* @__PURE__ */ u3(Text, { children: "The connection, its saved passwords and keys, and the saved tasks that use it are removed. Your databases are not touched." }),
@@ -42454,6 +42515,7 @@ function SettingsView() {
       /* @__PURE__ */ u3(Toggle, { s: s3, name: "confirmByName", label: "Type the name to confirm", description: "Before dropping a database, or updating every document of a collection." }),
       /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "These always ask: deleting a saved connection, dropping a user or a role, deleting a GridFS file, killing an operation, $out and $merge, and imports, copies, renames and tasks that drop or replace a collection." })
     ] }) }),
+    /* @__PURE__ */ u3(Card, { title: "Tips", description: "The tips under the tree, the results and a document, about right-click menus and keys. Got it puts one away.", children: /* @__PURE__ */ u3(Row, { children: /* @__PURE__ */ u3(Button, { icon: "lightbulb", variant: "outline", disabled: !dismissed().length, onPress: showTipsAgain, children: dismissed().length ? "Show tips again" : "Every tip is showing" }) }) }),
     /* @__PURE__ */ u3(Row, { children: /* @__PURE__ */ u3(Button, { icon: "refresh", variant: "ghost", disabled: isDefault(s3), onPress: () => void resetSettings(), children: "Reset to defaults" }) })
   ] });
 }
@@ -42811,6 +42873,49 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-kv dt { color: var(--ms-muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .ms-kv dd[data-code=true] { font-family: var(--ms-mono); font-size: 12px; }
+/* Tip: how to use what it sits under, as keys and a few words. The first time it shows in a
+   panel run it slides in, a light sweeps across it, and its keys press one after the other, so
+   the eye goes to it once; after that it sits still until Got it puts it away. */
+.ms-tip {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 10px 12px; border-radius: calc(var(--ms-radius) + 2px);
+  border: 1px solid color-mix(in srgb, var(--ms-info) 45%, var(--orca-border)); background: var(--ms-info-bg);
+}
+.ms-tip-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ms-tip-icon { color: var(--ms-info-text); }
+.ms-tip-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--orca-foreground); }
+.ms-tip-head .ms-btn { border-radius: 9999px; border-color: color-mix(in srgb, var(--ms-info) 45%, var(--orca-border)); color: var(--ms-info-text); }
+.ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-info) 18%, var(--orca-background)); }
+.ms-tip-lines { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 12px; align-items: baseline; }
+.ms-tip-line { display: contents; }
+.ms-tip-line dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ms-tip-line dd { margin: 0; font-size: 12px; line-height: 18px; color: var(--orca-foreground); }
+.ms-tip-combo { display: inline-flex; align-items: center; gap: 4px; }
+.ms-tip-or, .ms-tip-plus { font-size: 11px; color: var(--ms-muted-text); }
+.ms-kbd {
+  display: inline-block; font: 600 11px/16px var(--ms-sans); white-space: nowrap; padding: 0 6px; border-radius: 4px;
+  color: var(--orca-foreground); background: var(--orca-background);
+  border: 1px solid var(--ms-field-border); border-bottom-width: 2px;
+}
+.ms-tip[data-fresh=true] { animation: ms-tip-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+.ms-tip[data-fresh=true]::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
+  background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--ms-info) 22%, transparent) 50%, transparent 75%);
+  animation: ms-tip-shine 1.1s .35s ease-in-out both;
+}
+.ms-tip[data-fresh=true] .ms-tip-icon { animation: ms-tip-glow 1.2s .3s ease-in-out both; }
+.ms-tip[data-fresh=true] .ms-kbd { animation: ms-key-press .45s ease-in-out both; animation-delay: calc(.6s + var(--i) * .14s); }
+@keyframes ms-tip-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ms-tip-shine { to { transform: translateX(110%); } }
+@keyframes ms-tip-glow { 0%, 100% { transform: none; } 30% { transform: scale(1.35) rotate(-12deg); filter: drop-shadow(0 0 6px var(--ms-info)); } 60% { transform: scale(1.1) rotate(8deg); } }
+@keyframes ms-key-press {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(1px); border-bottom-width: 1px; margin-bottom: 1px; background: color-mix(in srgb, var(--ms-info) 22%, var(--orca-background)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-info) 25%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-tip[data-fresh=true], .ms-tip[data-fresh=true]::after, .ms-tip[data-fresh=true] .ms-tip-icon, .ms-tip[data-fresh=true] .ms-kbd { animation: none; }
+  .ms-tip[data-fresh=true]::after { display: none; }
+}
 .ms-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
 /* Its own icon only: the buttons under it keep theirs. */
 .ms-empty > .ms-icon { width: 24px; height: 24px; color: var(--orca-muted-foreground); }

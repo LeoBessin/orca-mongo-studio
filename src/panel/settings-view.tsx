@@ -6,6 +6,7 @@ import { Box, Button, Callout, Card, Checkbox, IconButton, read, Row, Select, St
 import { DOC_VIEWS, RESULT_VIEWS } from './collection-state'
 import { DOC_VIEW_KEYS, isDefault, oneOf, PAGE_SIZES, RESULT_VIEW_KEYS, type FlagKey, type Settings } from '../shared/settings'
 import { changeSettings, closeSettings, resetSettings, settings, settingsError } from './settings-state'
+import { dismissed, showTipsAgain } from './tips'
 
 const LAST = { value: 'last', label: 'Last used' }
 
@@ -68,6 +69,13 @@ export function SettingsView(): UiNode {
             These always ask: deleting a saved connection, dropping a user or a role, deleting a GridFS file, killing an operation, $out and $merge, and imports, copies, renames and tasks that drop or replace a collection.
           </Text>
         </Stack>
+      </Card>
+      <Card title="Tips" description="The tips under the tree, the results and a document, about right-click menus and keys. Got it puts one away.">
+        <Row>
+          <Button icon="lightbulb" variant="outline" disabled={!dismissed().length} onPress={showTipsAgain}>
+            {dismissed().length ? 'Show tips again' : 'Every tip is showing'}
+          </Button>
+        </Row>
       </Card>
       <Row>
         <Button icon="refresh" variant="ghost" disabled={isDefault(s)} onPress={() => void resetSettings()}>Reset to defaults</Button>
