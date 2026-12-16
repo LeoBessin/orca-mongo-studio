@@ -8,7 +8,7 @@
 // Orca also stops an idle worker after a few minutes, closing every connection. A connection that
 // was open when the layout was last saved, and can connect again without the person (its secrets
 // are kept and it signs in without a browser), is opened again before the tabs come back.
-import { atom, plugin, read, set, update } from 'orca'
+import { atom, plugin, read, set, update } from '../ui'
 import type { Namespace, QueryText } from '../protocol'
 import type { JsonValue } from '../shared/ejson-view'
 import type { NodeKind } from '../shared/nodes'

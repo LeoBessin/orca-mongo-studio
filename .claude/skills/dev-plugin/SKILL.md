@@ -54,9 +54,12 @@ orca plugin shot local.mongo-studio --editor dev/seed.mongodb.js --width 1280 --
 
 Then Read the PNG. Check the JSON's `errors`, `settled` and `pendingRequests`.
 
-**On niri (the usual session here) `--act`, `--scenario` and `--theme` are refused**: they need
-Orca's window hidden or minimized, which niri can't do. So `dev/shots.sh` won't run. To show a
-particular view, have the worker push it to an **open** panel. For the Shell tab with results:
+`orca plugin shot` captures the panel but never drives it: `--act` and `--scenario` are for
+components panels, and Mongo Studio's is an HTML panel. **On niri (the usual session here)
+`--theme` is refused too**: it needs Orca's window hidden or minimized. To show a particular
+view, have the worker push it to an **open** panel (`dev/shots.sh --shell` does this for the
+Shell tab, on the demo set only; it runs shell code, so ask first), or open it by hand and shoot
+it (`dev/shots.sh NAME`). For the Shell tab with results:
 
 1. `orca plugin open local.mongo-studio`. The worker posts `shell.results` only to panels open
    when the run finishes; a panel opened later shows its tree, not the Shell tab.
@@ -73,7 +76,6 @@ screenshots 1280×800, WebP); how they are made is in `CONTRIBUTING.md` (Directo
 
 ## Panel checks without Orca's window
 
-`npm run check` builds and validates the manifest. The panel is an HTML panel (`src/html/`),
-which `orca plugin check` doesn't render, so the views are covered by `npm test` (the panel tests
-run them as a components panel, without menus: they call the `*-menu.ts` builders) and by
-looking at them in Orca.
+`npm run check` builds and validates the manifest. `orca plugin check` doesn't render an HTML
+panel, so the views are covered by the panel specs (`npm run test:panel`: the real page in
+happy-dom, menus, CodeMirror fields and folding included) and by looking at them in Orca.

@@ -1,13 +1,13 @@
-// The CodeMirror pieces the HTML panel uses, from the npm packages. The build points the shell
+// The CodeMirror pieces the panel uses, from the npm packages. The build points the shell
 // editor's `vendor/codemirror.js` here too when it bundles the panel, so `editorTheme` and the
 // panel share one copy of @codemirror/state (two copies refuse each other's extensions).
-export { EditorState, EditorSelection, Compartment, StateEffect, StateField, Prec, Transaction } from '@codemirror/state'
+export { Annotation, EditorState, EditorSelection, Compartment, StateEffect, StateField, Prec, Transaction } from '@codemirror/state'
 export { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars, placeholder, Decoration, ViewPlugin } from '@codemirror/view'
 export { defaultKeymap, history, historyKeymap, indentWithTab, insertNewlineAndIndent } from '@codemirror/commands'
 export { ensureSyntaxTree, LanguageSupport, StreamLanguage, syntaxHighlighting, HighlightStyle, bracketMatching, indentOnInput, foldGutter, foldKeymap, codeFolding, foldAll, unfoldAll, foldEffect, unfoldEffect, foldable, foldedRanges } from '@codemirror/language'
-export { acceptCompletion, autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, startCompletion, completionStatus } from '@codemirror/autocomplete'
+export { acceptCompletion, autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, startCompletion, completionStatus, currentCompletions } from '@codemirror/autocomplete'
 export { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search'
-export { setDiagnostics, lintGutter } from '@codemirror/lint'
+export { setDiagnostics, lintGutter, forEachDiagnostic } from '@codemirror/lint'
 export { javascript, javascriptLanguage } from '@codemirror/lang-javascript'
 export { json } from '@codemirror/lang-json'
 export { python } from '@codemirror/legacy-modes/mode/python'

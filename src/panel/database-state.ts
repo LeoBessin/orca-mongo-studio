@@ -1,6 +1,6 @@
 // The Database tab: statistics and collections, creating a collection of any kind (or a new
 // database with its first collection), the profiler and its entries, and dropping the database.
-import { plugin } from 'orca'
+import { plugin } from '../ui'
 import type { CreateCollectionSpec } from '../protocol'
 import { shellString, toShellInline, type JsonObject } from '../shared/ejson-view'
 import { parseShellDocument, ShellParseError } from '../shared/shell-parse'

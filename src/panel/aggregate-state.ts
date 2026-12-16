@@ -2,7 +2,7 @@
 // selected stage's input and output, a run whose results page like a query's, explain, a view
 // made from the pipeline, and saved pipelines. Each tab is a collection tab with `agg` set, so it
 // reuses the results views, paging and counting.
-import { plugin, read, set, update } from 'orca'
+import { plugin, read, set, update } from '../ui'
 import type { AggOptions, Namespace } from '../protocol'
 import type { JsonObject } from '../shared/ejson-view'
 import { nodeKey, nodeTarget, type NodeKind } from '../shared/nodes'

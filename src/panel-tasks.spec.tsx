@@ -1,7 +1,7 @@
 // Saved tasks and read-only connections over a stand-in worker: saving an export from its tab,
 // running it from the Tasks tab, the confirmation before a run that drops, a task blocked by a
 // read-only target, reopening a task in its tab and updating it, and read-only marks in the UI.
-import { assert, describe, mockHost, mount, test, type MockRequests } from 'orca/testing'
+import { assert, describe, mockHost, mount, test, type MockRequests } from './ui/testing'
 import type { ConnectionsState, JobResult, JobState } from './protocol'
 import { emptyConnection } from './shared/model'
 import type { Task, TaskRequest } from './shared/tasks'
@@ -169,7 +169,7 @@ describe('saved tasks', () => {
     await view.post('ui.navigate', { view: 'tasks' })
     await view.selectRows(taskTable, ['t-compare'])
     await view.press({ text: 'Open in its tab' })
-    assert.equal(view.valueOf({ type: 'Input', label: 'Filter (both sides)' }), "{ status: 'shipped' }")
+    assert.equal(view.valueOf({ type: 'CodeInput', label: 'Filter (both sides)' }), "{ status: 'shipped' }")
     assert.equal(view.valueOf({ type: 'Input', label: 'Leave out fields' }), 'updatedAt')
     assert.equal(view.valueOf({ type: 'Checkbox', label: "Field order doesn't count" }), true)
     await view.type({ type: 'Input', label: 'Leave out fields' }, 'updatedAt, meta', { replace: true })

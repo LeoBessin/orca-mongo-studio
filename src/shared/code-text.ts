@@ -1,4 +1,4 @@
-// Text scans for the HTML panel's code components (src/html/code.tsx): what a folded bracket
+// Text scans for the panel's code components (src/ui/code.tsx): what a folded bracket
 // holds, whether the cursor is inside a string, and the word before the cursor. Pure; tested in
 // code-text.test.ts.
 

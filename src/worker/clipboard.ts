@@ -1,6 +1,7 @@
-// The system clipboard, for "Copy as JSON". A components panel has no clipboard of its own, so the
-// worker writes the text through the platform's clipboard tool: pbcopy on macOS, PowerShell's
-// Set-Clipboard on Windows, and wl-copy, xclip or xsel on Linux (Wayland first when it runs).
+// The system clipboard, for "Copy as JSON" and the menus' Copy items: the panel asks the worker
+// (`clipboard.copyText`), which writes the text through the platform's clipboard tool: pbcopy on
+// macOS, PowerShell's Set-Clipboard on Windows, and wl-copy, xclip or xsel on Linux (Wayland
+// first when it runs).
 import { spawn } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 

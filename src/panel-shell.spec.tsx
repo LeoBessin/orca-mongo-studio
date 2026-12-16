@@ -1,6 +1,6 @@
 // The panel's Shell tab over a stand-in worker: a run's results arrive, page, switch, open as a
 // query, and show as code.
-import { assert, describe, mockHost, mount, test } from 'orca/testing'
+import { assert, describe, mockHost, mount, test } from './ui/testing'
 import type { ConnectionsState, QueryPage, QuerySpec, ShellRunSummary } from './protocol'
 import type { JsonObject, JsonValue } from './shared/ejson-view'
 import * as panel from './panel'
@@ -96,7 +96,7 @@ describe('the Shell tab', () => {
     assert.equal(view.valueOf({ type: 'Tabs' }), tabIdFor({ connectionId: 'c1', db: 'shop', collection: 'orders' }))
     assert.deepEqual(runs.at(-1), { filter: { status: 'A' }, sort: { at: { $numberInt: '-1' } }, skip: 0, limit: 5 })
     // Shell mode, the default, shows the query as one statement; the fields hold it too.
-    assert.equal(view.valueOf({ type: 'Textarea', label: 'Statement' }), `db.getCollection("orders").find({ status: 'A' }).sort({ at: -1 }).limit(5)`)
+    assert.equal(view.valueOf({ type: 'CodeInput', label: 'Statement' }), `db.getCollection("orders").find({ status: 'A' }).sort({ at: -1 }).limit(5)`)
     await view.press({ type: 'Button', text: 'Filter, projection, sort' })
     assert.equal(view.valueOf({ label: 'Filter' }), "{ status: 'A' }")
   })

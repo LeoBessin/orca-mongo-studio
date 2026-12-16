@@ -1,5 +1,5 @@
 // Draws an administration tab by its kind, and the icon its tab shows.
-import { read, type IconName, type OrcaNode } from 'orca'
+import { read, type IconName, type UiNode } from '../ui'
 import { adminTabs, type AdminKind } from './admin-state'
 import { DatabaseTabView } from './database-view'
 import { ManageTabView } from './manage-view'
@@ -16,7 +16,7 @@ import { ImportTabView } from './import-view'
 // export button uses the same pair; GridFS downloads and uploads keep their literal icons.
 export const ADMIN_ICONS: Record<AdminKind, IconName> = { manage: 'settings', database: 'layers', users: 'agent', server: 'gauge', schema: 'bar-chart-3', import: 'download', export: 'upload', compare: 'branch', gridfs: 'package' }
 
-export function AdminTabView({ id }: { id: string }): OrcaNode {
+export function AdminTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t) return null
   switch (t.kind) {

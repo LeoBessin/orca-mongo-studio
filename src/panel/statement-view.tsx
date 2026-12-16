@@ -1,14 +1,14 @@
 // The choice a shell statement typed as a query or pipeline asks for: open the collection it
 // names or use this tab's, or take it to the Mongo Shell (or Update many) when the query bar
 // doesn't run it.
-import { Box, Button, Callout, Row, Text, type OrcaNode } from 'orca'
+import { Box, Button, Callout, Row, Text, type UiNode } from '../ui'
 import { nsLabel, type CollTab } from './collection-state'
 import { guard } from './guard'
 import { canOfferUpdateMany, connectionReadOnly, copyForShell, dismissStatement, openElsewhere, openInUpdateMany, useHere } from './statement-state'
 
 const WHAT: Record<string, string> = { find: 'a find', aggregate: 'an aggregation', count: 'a count', distinct: 'a distinct' }
 
-export function StatementOfferView({ t }: { t: CollTab }): OrcaNode {
+export function StatementOfferView({ t }: { t: CollTab }): UiNode {
   const s = t.statement
   if (!s) return null
   if (s.kind === 'elsewhere') {

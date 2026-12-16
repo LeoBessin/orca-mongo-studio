@@ -1,6 +1,6 @@
 // Collection tabs over a stand-in worker: querying, paging, the views, the editors, the Query
 // Builder and history. What the person sees, and what reaches the worker.
-import { assert, describe, mockHost, mount, test, type MockRequests, type MountOptions } from 'orca/testing'
+import { assert, describe, mockHost, mount, test, type MockRequests, type MountOptions } from './ui/testing'
 import type { ConnectionsState, JobState, QueryLibrary, QueryPage, QuerySpec, QueryText } from './protocol'
 import type { JsonObject, JsonValue } from './shared/ejson-view'
 import * as panel from './panel'
@@ -9,6 +9,7 @@ import { itemNamed, type Menu, type TableMenuTarget } from './panel/menu'
 import { documentTreeMenu, resultTreeMenu } from './panel/results-menu'
 import { choose, item, labels, onField, onNode, onResultItem, onRow, tableMenuOf } from './test-menus'
 import { AGGREGATION_PLACES, COLLECTION_PLACES, noticePlace } from './panel/notice-view'
+import { currentCompletions, foldedRanges } from './ui/codemirror'
 
 const state: ConnectionsState = {
   connections: [{ id: 'c1', name: 'Local dev', group: '', subtitle: 'localhost', topology: 'replicaSet', connected: true, readOnly: false }],
@@ -77,6 +78,12 @@ function setup(extra: MockRequests = {}, kind: 'coll' | 'view' = 'coll', storage
     }
   })
   return { host, calls }
+}
+
+/** What the panel remembers in the plugin's storage across tabs (the views chosen last), without
+ *  the page's own saved layout, which is kept there too. */
+function prefsOf(host: ReturnType<typeof setup>['host']): Record<string, JsonValue> {
+  return Object.fromEntries(Object.entries(host.data().storage).filter(([key]) => !key.startsWith('html-panel.')))
 }
 
 async function openOrders(host: ReturnType<typeof setup>['host'], kind: 'coll' | 'view' = 'coll', persisted?: MountOptions['persisted']) {
@@ -166,7 +173,7 @@ describe('Copy as JSON', () => {
     assert.ok(view.find({ text: 'Copied 1 document as JSON.' }))
   })
 
-  test('an open document shortens long strings so it stays highlighted, and shows them on demand', async () => {
+  test('an open document shortens long strings, and shows them on demand', async () => {
     const poly = 'BG06m79C0z24M7'.repeat(300)
     const { host } = setup({ 'doc.get': () => ({ doc: { ...orders[0]!, flexipoly: [poly] } }) })
     const view = await openOrders(host)
@@ -175,9 +182,28 @@ describe('Copy as JSON', () => {
     const code = (): string => view.find({ type: 'CodeView', label: 'Document as Extended JSON' })!.props.code as string
     assert.equal(code().includes(poly), false)
     assert.ok(code().includes('… [4,080 more characters]'))
-    assert.ok(view.find({ text: /^1 long value is shortened here so the rest stays highlighted/ }))
+    assert.ok(view.find({ text: /^1 long value is shortened here\. Copy as JSON copies it whole\.$/ }))
     await view.toggle({ label: 'Show long values in full' })
     assert.ok(code().includes(poly))
+  })
+
+  test('the JSON view folds to one line per document, and unfolds', async () => {
+    const { host } = setup()
+    const view = await openOrders(host)
+    await view.press({ text: 'JSON' })
+    const json = view.find({ type: 'CodeView', label: 'Documents as Extended JSON' })!
+    const v = view.editorOf(json)
+    const folds = (): number => {
+      let n = 0
+      foldedRanges(v.state).between(0, v.state.doc.length, () => void n++)
+      return n
+    }
+    const button = (label: string) => [...json.element!.querySelectorAll('.ms-fold-actions button')].find((b) => b.textContent === label)!
+    await view.click(button('Level 2'))
+    assert.equal(folds(), 3, 'one fold per document')
+    assert.deepEqual([...v.dom.querySelectorAll('.cm-foldPlaceholder')].map((p) => p.textContent), ['… 6 fields …', '… 6 fields …', '… 6 fields …'])
+    await view.click(button('Unfold all'))
+    assert.equal(folds(), 0)
   })
 
   test('a header sort orders the selection, the copies and the JSON view as the table shows them', async () => {
@@ -294,8 +320,8 @@ describe('collection tabs', () => {
   test('the query fields are multi-line boxes: Ctrl+Enter runs, Format lays the text out', async () => {
     const { host, calls } = setup()
     const view = await openOrders(host)
-    assert.ok(view.find({ type: 'Textarea', label: 'Filter' }))
-    assert.ok(view.find({ type: 'Textarea', label: 'Sort' }))
+    assert.ok(view.find({ type: 'CodeInput', label: 'Filter' }))
+    assert.ok(view.find({ type: 'CodeInput', label: 'Sort' }))
     assert.ok(view.find({ text: 'Ctrl+Enter or Cmd+Enter runs the query.' }))
     await view.type({ label: 'Filter' }, "{status:'shipped',total:{$gt:100}}")
     await view.press({ type: 'IconButton', label: 'Format the filter' })
@@ -411,7 +437,7 @@ describe('collection tabs', () => {
     const view = await openOrders(host)
     const cols = (): { key: string; label: string }[] => view.find(table)!.props.columns as { key: string; label: string }[]
     assert.equal(cols().length, 32)
-    assert.ok(view.find({ text: 'Showing 32 of 35 columns, as many as Orca draws. Tree, JSON and Open show every field.' }))
+    assert.ok(view.find({ text: 'Showing 32 of 35 columns. Tree, JSON and Open show every field.' }))
     assert.ok(cols().some((c) => c.label === '(empty name)'))
     assert.ok(cols().every((c) => c.key.length >= 1 && c.key.length <= 64))
 
@@ -771,6 +797,23 @@ describe('collection tabs', () => {
     assert.ok(fieldOptions().includes('status'), 'an empty result keeps the fields seen before')
   })
 
+  test('the filter suggests the fields of the page and the sample, and operators', async () => {
+    const { host } = setup({ 'query.fields': () => ({ fields: ['_id', 'rare.flag'] }) })
+    const view = await openOrders(host)
+    const v = view.editorOf({ type: 'CodeInput', label: 'Filter' })
+    const typeKeys = async (text: string): Promise<void> => {
+      v.dispatch({ changes: { from: v.state.doc.length, insert: text }, selection: { anchor: v.state.doc.length + text.length }, userEvent: 'input.type' })
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      await view.settled()
+    }
+    await typeKeys('{ st')
+    assert.ok(currentCompletions(v.state).some((c) => c.label === 'status'), 'a field of the page')
+    await typeKeys('atus: 1, ra')
+    assert.ok(currentCompletions(v.state).some((c) => c.label === 'rare.flag'), 'a field only the sample has')
+    await typeKeys(', total: { $gt')
+    assert.deepEqual(currentCompletions(v.state).map((c) => c.label).slice(0, 2), ['$gt', '$gte'], 'the closest first')
+  })
+
   test('no sample for a view, or with the setting off', async () => {
     for (const [kind, settings] of [['view', {}], ['coll', { sampleFields: false }]] as const) {
       const samples: unknown[] = []
@@ -1019,6 +1062,34 @@ describe('switching sidebar tabs', () => {
     assert.deepEqual(after.errors, [])
   })
 
+  test('the first run after an upgrade from 1.3 brings back what its components panel kept, then keeps it itself', async () => {
+    const first = setup()
+    const before = await openOrders(first.host)
+    await before.type({ label: 'Filter' }, "{ status: 'shipped' }")
+    await before.press({ text: 'Run' })
+    const layout = (await saved(before))[LAYOUT] as JsonValue
+    await before.unmount()
+
+    // Nothing in the plugin's storage yet: the worker reads what Orca kept for the old panel.
+    const asked: unknown[] = []
+    const second = setup({
+      'panel.legacyState': (input) => {
+        asked.push(input)
+        return { plugin: { 'mongo-studio.collapsedRoots': { version: 0, value: [] } }, workspace: { [LAYOUT]: { version: 1, value: layout } } }
+      }
+    })
+    const after = await mount(panel, { host: second.host })
+    await after.settled()
+    assert.deepEqual(asked, [{ workspace: 'test-workspace' }], 'asked once, for the focused workspace')
+    assert.equal(after.valueOf({ type: 'Tabs' }), ordersTab)
+    assert.equal(after.valueOf({ label: 'Filter' }), "{ status: 'shipped' }")
+    assert.deepEqual(second.calls.runs[0]!.spec.filter, { status: 'shipped' })
+    await after.select({ type: 'Tabs' }, 'tree')
+    assert.deepEqual(after.expandedOf({ type: 'Tree' }).filter((k) => k.startsWith('conn:')), ['conn:c1', 'conn:c1/db:shop'])
+    assert.ok(after.persisted.workspace[LAYOUT], 'kept in the plugin storage from now on')
+    assert.deepEqual(after.errors, [])
+  })
+
   test('new tabs and documents open in the views chosen last; restored tabs keep their own', async () => {
     const first = setup()
     const before = await openOrders(first.host)
@@ -1027,7 +1098,7 @@ describe('switching sidebar tabs', () => {
     await before.press({ text: 'Shell' })
     await before.press({ text: 'Back to results' })
     await before.press({ text: 'JSON' })
-    const prefs = structuredClone(first.host.data().storage) as Record<string, JsonValue>
+    const prefs = prefsOf(first.host)
     assert.equal(prefs[RESULT_VIEW], 'json')
     assert.equal(prefs[DOC_VIEW], 'shell')
     await before.unmount()
@@ -1063,7 +1134,7 @@ describe('switching sidebar tabs', () => {
     await before.press({ text: 'JSON' })
     const layout = structuredClone(await saved(before))
     await before.press({ text: 'Shell' })
-    const prefs = structuredClone(first.host.data().storage) as Record<string, JsonValue>
+    const prefs = prefsOf(first.host)
     assert.equal(prefs[DOC_VIEW], 'shell')
     await before.unmount()
 
@@ -1434,7 +1505,7 @@ describe('shell statements in the query bar', () => {
 })
 
 describe('Shell mode', () => {
-  const statement = { type: 'Textarea', label: 'Statement' }
+  const statement = { type: 'CodeInput', label: 'Statement' }
   // The Shell / Filter, projection, sort switch: the chosen segment is the filled button.
   const MODE_LABELS = { shell: 'Shell', fields: 'Filter, projection, sort' } as const
   const modeOf = (view: { find(q: object): { props: Record<string, unknown> } | null }) =>
@@ -1536,8 +1607,8 @@ describe('Shell mode', () => {
   })
 })
 
-// The menus are opened by calling their builders, as the HTML runtime does on a right click (see
-// test-menus.ts).
+// What a menu lists is checked on its builder, in the state a right click would find; running an
+// item goes through the page: a right click, then a click on the item (see test-menus.ts).
 describe('right-click menus on the results', () => {
   const ID = TAB
   const row = (n: number) => JSON.stringify(oid(n))

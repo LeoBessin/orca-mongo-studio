@@ -21,9 +21,9 @@ import {
   Tree,
   update,
   type IconName,
-  type OrcaNode,
+  type UiNode,
   type TreeItem
-} from 'orca'
+} from '../ui'
 import type { ConnectionSummary, TreeNode } from '../protocol'
 import type { NodeKind } from '../shared/nodes'
 import { closeAdminTabsFor } from './admin-state'
@@ -31,9 +31,7 @@ import { clipboard, clipText } from './data-state'
 import { openTasks } from './tasks-state'
 import { NoticeCallout } from './notice-view'
 import { openSettings } from './settings-state'
-import { StudioTabButton, studioButtonInTabs } from './studio-tab'
 import { closeTabsFor, openCollection } from './collection-state'
-import { menuProp } from './menu'
 import { act, connectionIdOf, nodeMenu } from './tree-menu'
 import {
   children,
@@ -149,7 +147,7 @@ function treeItems(): TreeItem[] {
 
 
 /** Renaming a group, opened from its menu: the name is typed here, under the tree. */
-function renameRow(): OrcaNode {
+function renameRow(): UiNode {
   const renaming = read(renamingGroup)
   if (!renaming) return null
   return (
@@ -166,7 +164,7 @@ function isOpenable(key: string): boolean {
   return kind === 'coll' || kind === 'view' || kind === 'timeseries'
 }
 
-function detailsBlock(): OrcaNode {
+function detailsBlock(): UiNode {
   const d = read(details)
   const key = read(selected)
   if (!d || !key || d.key !== realKey(key)) return null
@@ -186,7 +184,7 @@ function detailsBlock(): OrcaNode {
   )
 }
 
-export function TreeView(): OrcaNode {
+export function TreeView(): UiNode {
   const state = read(connections)
   const sel = read(selected)
   const pending = read(confirmDelete)
@@ -204,7 +202,6 @@ export function TreeView(): OrcaNode {
         <IconButton icon="upload" label="Export connections" onPress={() => set(view, 'transfer')} />
         <IconButton icon="rocket" label="Saved tasks" onPress={() => openTasks()} />
         <IconButton icon="settings" label="Settings" onPress={() => openSettings()} />
-        {studioButtonInTabs() ? null : <StudioTabButton icon="open-external" />}
         <IconButton icon="refresh" label="Refresh all" onPress={act(async () => {
           await refreshState()
           for (const key of read(expanded)) if (/^conn:[^/]+$/.test(key)) await refreshNode(key)
@@ -246,7 +243,7 @@ export function TreeView(): OrcaNode {
             expanded={[...read(expanded), ...rootKeys().filter((k) => !read(collapsedRoots).includes(k))]}
             {...(sel ? { selected: sel } : {})}
             maxHeight="lg"
-            {...menuProp<{ key: string }>('Tree', ({ key }) => nodeMenu(key))}
+            menu={({ key }) => nodeMenu(key)}
             onToggle={({ key, expanded: open }) => {
               if (rootKeys().includes(key)) update(collapsedRoots, (prev) => (open ? prev.filter((k) => k !== key) : [...prev, key]))
               else void act(() => toggleNode(key, open))()

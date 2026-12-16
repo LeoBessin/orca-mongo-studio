@@ -1,7 +1,7 @@
 // The Compare tab: two collections (on one connection or two) matched by `_id`; the documents
 // that differ or are only on one side, a pair's field differences, and a sync that makes one side
 // like the other, asked first with what it will change.
-import { plugin } from 'orca'
+import { plugin } from '../ui'
 import type { CompareResult, Namespace } from '../protocol'
 import { parseFieldList, type CompareRules, type FieldDiff } from '../shared/compare'
 import { idKey, type JsonObject, type JsonValue } from '../shared/ejson-view'

@@ -11,8 +11,9 @@ level tests.
 | Level | Command | Covers | Needs |
 |---|---|---|---|
 | Types | `npm run typecheck` | Panel and worker separately | Nothing |
-| Unit | `npm test` | `src/**/*.test.ts(x)`: shared, worker units, `src/worker.test.ts` (protocol over a mock host), `src/panel.test.tsx` and `src/panel-*.test.tsx` | Nothing |
-| Render | `npm run check` | Builds, renders the panel scenarios, validates the manifest | Nothing |
+| Unit | `npm test` | `src/**/*.test.ts` under `orca plugin test`: shared, worker units, `src/worker.test.ts` (protocol over a mock host); then the panel specs | Nothing |
+| Panel | `npm run test:panel [file …]` | `src/**/*.spec.tsx`: the real panel page in happy-dom (`src/ui/testing.tsx`): `src/panel*.spec.tsx` and `src/ui/ui.spec.tsx`. `npm test` runs them too | Nothing |
+| Render | `npm run check` | Builds, checks the panel's and editors' files load, validates the manifest | Nothing |
 | Integration | `npm run test:it` | `test/*.test.ts` against real servers | Dev replica set (seeded) **and** the `test` profile with its certificates |
 | Enterprise | `npm run test:enterprise` | `test/enterprise.test.ts`: Kerberos and LDAP | The `enterprise` profile |
 
@@ -21,7 +22,10 @@ build changed. Add **Integration** when worker code that talks to the server cha
 writes, aggregation, import/export, admin, shell, SSH, TLS, auth). Run **Enterprise** only when
 Kerberos or LDAP code changed, and say it's slow.
 
-`orca plugin test` has no filter: each command runs its whole suite. After any test run,
+`orca plugin test` has no filter: each command runs its whole suite. The panel specs do: pass
+files to `npm run test:panel`, or run one test with
+`node --import ./dev/panel-test-register.mjs --test --test-force-exit --test-name-pattern='…' <file>`;
+`MONGO_STUDIO_TEST_LOG=1` shows the page's console. After any test run,
 `git diff orca-plugin.json` must be empty; if a run was killed, put
 `"main": "dist/worker.mjs"` back (`npm test` rewrites it during the run).
 

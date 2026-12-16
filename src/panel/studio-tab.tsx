@@ -1,21 +1,14 @@
-// The button that opens Mongo Studio full size in an editor tab (src/worker/studio-tab.ts). Where
-// the HTML runtime draws Tabs with `actions` (src/html/), it sits at the right of the top tab
-// strip with a fullscreen glyph; Orca's own Tabs hold only Tab and its icons have no fullscreen
-// glyph, so the components panel shows it in the Connections toolbar instead.
-import { IconButton, plugin, read, set, ui, type IconName, type OrcaNode } from 'orca'
+// The button that opens Mongo Studio full size in an editor tab (src/worker/studio-tab.ts), at the
+// right of the panel's top tab strip.
+import { IconButton, plugin, read, set, type UiNode } from '../ui'
 import { inTab, notice } from './state'
 
-/** Whether the top tab strip can hold the button (the HTML runtime's Tabs `actions`). */
-export function studioButtonInTabs(): boolean {
-  return ui.has('Tabs', 'actions')
-}
-
 /** The button, or null inside the tab itself. */
-export function StudioTabButton({ icon }: { icon: IconName }): OrcaNode {
+export function StudioTabButton(): UiNode {
   if (read(inTab)) return null
   return (
     <IconButton
-      icon={icon}
+      icon="fullscreen"
       label="Open Mongo Studio in a tab"
       onPress={async () => {
         try {

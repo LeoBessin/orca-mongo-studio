@@ -1,7 +1,7 @@
 // One document on its own, read whole from the server: as a Tree, Extended JSON or shell syntax,
 // with its edit, clone and delete actions. It covers a collection tab's results when opened from
 // them ("Open"), and is the whole of a document tab ("Open in a tab").
-import { Badge, Box, Button, Callout, CodeView, EmptyState, IconButton, Row, Skeleton, Switch, Text, Toolbar, Tree, type OrcaNode, type TreeItem } from 'orca'
+import { Badge, Box, Button, Callout, CodeView, EmptyState, IconButton, Row, Skeleton, Switch, Text, Toolbar, Tree, type UiNode, type TreeItem } from '../ui'
 import { BSON_TYPE_LABELS, bsonType, isContainer, toJsonText, toShell, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import {
   addField,
@@ -26,11 +26,10 @@ import {
   type Path
 } from './collection-state'
 import { guard } from './guard'
-import { menuProp } from './menu'
 import { documentTreeMenu } from './results-menu'
 import { PlaceLine } from './place-view'
 import { LongValues } from './long-values-view'
-import { shortenLongStrings } from '../shared/code-chunks'
+import { shortenLongStrings } from '../shared/shown-docs'
 import { GAP } from './layout'
 
 const VIEWS = Object.entries(DOC_VIEWS).map(([value, label]) => ({ value: value as DocView, label }))
@@ -61,7 +60,7 @@ function fieldHint(t: CollTab): string {
   return t.readOnly ? `Right-click a field to copy its value or path${filter}.` : `Right-click a field to edit or copy it${filter}. Enter edits.`
 }
 
-function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): OrcaNode {
+function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): UiNode {
   const expanded = new Set(f.expanded)
   const items = Object.entries(doc).map(([k, v]) => fieldItem([k], v, expanded))
   return (
@@ -72,7 +71,7 @@ function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): O
         expanded={f.expanded}
         {...(f.selected ? { selected: f.selected } : {})}
         maxHeight="lg"
-        {...menuProp<{ key: string }>('Tree', ({ key }) => documentTreeMenu(t.id, key))}
+        menu={({ key }) => documentTreeMenu(t.id, key)}
         onToggle={({ key, expanded: open }) => setFocus(t.id, { expanded: open ? [...new Set([...f.expanded, key])] : f.expanded.filter((k) => k !== key && !k.startsWith(`${key}/`)) })}
         onSelect={({ key }) => setFocus(t.id, { selected: key })}
         onAction={({ key }) => {
@@ -85,7 +84,7 @@ function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): O
   )
 }
 
-function DocBody({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): OrcaNode {
+function DocBody({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): UiNode {
   if (f.view === 'tree') return <DocTree t={t} f={f} doc={doc} />
   // Long strings are shortened for display, so a long line does not leave the rest plain.
   const short = shortenLongStrings(doc)
@@ -108,7 +107,7 @@ function DocBody({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): O
   )
 }
 
-export function DocumentView({ t }: { t: CollTab }): OrcaNode {
+export function DocumentView({ t }: { t: CollTab }): UiNode {
   const f = t.focus
   if (!f) return null
   const inTab = Boolean(t.docTab)

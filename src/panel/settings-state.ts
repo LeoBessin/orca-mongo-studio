@@ -7,7 +7,7 @@
 // the person in Orca's Settings). Orca announces every write, ours included, after it lands; a
 // key with a write of ours still in flight ignores those announcements, so an older write's echo
 // can't undo a newer change, and the copy is already right when the last write lands.
-import { atom, read, set, settings as orcaSettings, update, type Disposable } from 'orca'
+import { atom, read, set, settings as orcaSettings, update, type Disposable } from '../ui'
 import { DEFAULT_SETTINGS, normalizeSettings, readSetting, SETTING_KEYS, storedSetting, type SettingKey, type Settings } from '../shared/settings'
 import { errorText, view } from './state'
 

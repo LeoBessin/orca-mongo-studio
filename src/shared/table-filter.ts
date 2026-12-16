@@ -191,8 +191,8 @@ export function mergeFilterText(text: string, base: JsonObject, add: JsonObject)
 }
 
 /** Whether a column can be named in a filter: a dot or a leading `$` in a field's own name would
- *  read as a path or an operator, an empty name can't be written as one, and Orca refuses
- *  option values past 1,000 characters. */
+ *  read as a path or an operator, an empty name can't be written as one, and a name past 1,000
+ *  characters is no column to pick from a list. */
 export function filterablePath(c: FilterColumn): boolean {
   const parts = c.sub === undefined ? [c.field] : [c.field, c.sub]
   return c.name.length <= 1000 && parts.every((p) => p !== '' && !p.includes('.') && !p.startsWith('$'))

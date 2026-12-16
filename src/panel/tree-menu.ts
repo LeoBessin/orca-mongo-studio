@@ -2,7 +2,7 @@
 // a collection, view or time-series collection, its indexes, a GridFS bucket, and users and roles.
 // They are where a node's actions are, besides Enter (connect, or open) and the tabs they open;
 // drops open the tab where the drop is, and ask there exactly as its button does.
-import { read, set } from 'orca'
+import { read, set } from '../ui'
 import { parseNodeKey, type NodeKind } from '../shared/nodes'
 import { aguard, isReadOnly, nodeNamespace } from './admin-state'
 import { openAggregationForNode } from './aggregate-state'

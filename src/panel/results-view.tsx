@@ -15,11 +15,11 @@ import {
   Text,
   Toolbar,
   Tree,
-  type OrcaNode,
+  type UiNode,
   type TableColumn,
   type TableRow,
   type TreeItem
-} from 'orca'
+} from '../ui'
 import { BSON_TYPE_LABELS, bsonType, isContainer, toJsonText, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import { QUERY_TEXT_MAX } from '../shared/host-size'
 import { PAGE_SIZES } from '../shared/settings'
@@ -56,17 +56,16 @@ import {
   type ResultView
 } from './collection-state'
 import { guardAt } from './guard'
-import { menuProp, type TableMenuTarget } from './menu'
 import { resultTreeMenu, tableMenu } from './results-menu'
-import { arrayText, chunkForHighlight, chunkLabel, shortenLongStrings } from '../shared/code-chunks'
-import { highlightsWhole } from './highlight'
+import { arrayText, shortenLongStrings } from '../shared/shown-docs'
 import { LongValues } from './long-values-view'
 import { GAP } from './layout'
 
 // Errors from acting on results show under the results, where the action was pressed.
 const guard = guardAt('results')
 
-/** Orca draws a Table of at most 32 columns, and refuses the whole table past that. */
+/** The most columns the Table shows: the limit Orca's own Table had, kept as it was. Tree, JSON
+ *  and Open show every field. */
 const MAX_COLUMNS = 32
 
 // ---- Pager ----
@@ -84,7 +83,7 @@ function countText(t: CollTab): string {
   return `${range} of ${c.approximate ? '~' : ''}${c.count.toLocaleString('en-US')}`
 }
 
-export function Pager({ t }: { t: CollTab }): OrcaNode {
+export function Pager({ t }: { t: CollTab }): UiNode {
   const p = t.page
   const c = t.count
   const total = c && c !== 'counting' && c.count !== null ? c.count : undefined
@@ -155,7 +154,7 @@ export function columnKeys(columns: readonly ResultColumn[]): string[] {
 
 type Columns = ReturnType<typeof tableColumns>
 
-function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): OrcaNode {
+function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): UiNode {
   const docs = t.page?.docs ?? []
   const { columns: shown, total } = cols
   const colKeys = columnKeys(shown)
@@ -186,7 +185,7 @@ function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): OrcaNode {
         loading={t.loading}
         emptyText="No documents match."
         maxHeight="lg"
-        {...menuProp<TableMenuTarget>('Table', (target) => tableMenu(t.id, target, { columns: shown, keys: colKeys }))}
+        menu={(target) => tableMenu(t.id, target, { columns: shown, keys: colKeys })}
         onSortChange={({ column, direction }) => {
           const c = shown[colKeys.indexOf(column)]
           if (c) sortBy(t.id, c, direction)
@@ -201,7 +200,7 @@ function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): OrcaNode {
           else setResultView(t.id, 'tree', { treeExpanded: [`r${i}`], treeSelected: `r${i}` })
         }}
       />
-      {total > shown.length ? <Text size="xs" muted>{`Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.`}</Text> : null}
+      {total > shown.length ? <Text size="xs" muted>{`Showing ${shown.length} of ${total} columns. Tree, JSON and Open show every field.`}</Text> : null}
       <Text muted size="xs">{selectionHint(t)}</Text>
       <HiddenSubDocuments t={t} shown={shown} />
     </Box>
@@ -210,7 +209,7 @@ function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): OrcaNode {
 
 /** Sub-documents past the columns the Table draws have no header or cell whose menu shows them as
  *  columns: they are picked here. Shown as columns, they stay among those drawn (tableColumns). */
-function HiddenSubDocuments({ t, shown }: { t: CollTab; shown: readonly ResultColumn[] }): OrcaNode {
+function HiddenSubDocuments({ t, shown }: { t: CollTab; shown: readonly ResultColumn[] }): UiNode {
   const docs = t.page?.docs ?? []
   const hidden = topKeys(docs).filter(
     (k) => k !== '' && k.length <= 1000 && !t.flattened.includes(k) && !shown.some((c) => c.field === k) && docs.some((d) => d[k] !== undefined && bsonType(d[k]!) === 'object')
@@ -251,7 +250,7 @@ function fieldItem(row: number, path: Path, v: JsonValue, expanded: Set<string>)
   return item
 }
 
-function ResultTree({ t }: { t: CollTab }): OrcaNode {
+function ResultTree({ t }: { t: CollTab }): UiNode {
   const docs = t.page?.docs ?? []
   const expanded = new Set(t.treeExpanded)
   // Keys keep the page's own places, so selection and actions find the document in any order.
@@ -270,7 +269,7 @@ function ResultTree({ t }: { t: CollTab }): OrcaNode {
       expanded={t.treeExpanded}
       {...(t.treeSelected ? { selected: t.treeSelected } : {})}
       maxHeight="lg"
-      {...menuProp<{ key: string }>('Tree', ({ key }) => resultTreeMenu(t.id, key))}
+      menu={({ key }) => resultTreeMenu(t.id, key)}
       onToggle={({ key, expanded: open }) => change(t.id, (x) => ({ treeExpanded: open ? [...new Set([...x.treeExpanded, key])] : x.treeExpanded.filter((k) => k !== key && !k.startsWith(`${key}/`)) }))}
       onSelect={({ key }) => change(t.id, () => ({ treeSelected: key, confirmDelete: undefined }))}
       onAction={({ key }) => {
@@ -285,14 +284,12 @@ function ResultTree({ t }: { t: CollTab }): OrcaNode {
 
 // ---- JSON ----
 
-function ResultJson({ t }: { t: CollTab }): OrcaNode {
+function ResultJson({ t }: { t: CollTab }): UiNode {
   const page = t.page?.docs ?? []
   const docs = pageOrder(t).map((i) => page[i]!)
-  // Long strings are shortened for display, and what is left is split where Orca's highlighter
-  // would stop colouring (see code-chunks): usually one view.
+  // Long strings are shortened for display, unless asked for whole.
   const short = shortenLongStrings(docs)
   const shown = t.fullValues ? docs : short.value
-  const chunks = chunkForHighlight(shown.map((d) => toJsonText(d, t.relaxed)), highlightsWhole())
   return (
     <Box gap="sm">
       <Row gap="xs" align="center" justify="between" wrap>
@@ -301,9 +298,7 @@ function ResultJson({ t }: { t: CollTab }): OrcaNode {
           {docs.length === 1 ? 'Copy as JSON' : 'Copy page as JSON'}
         </Button>
       </Row>
-      {chunks.map((c) => (
-        <CodeView key={c.from} label={chunkLabel('Documents as Extended JSON', c, t.page?.offset ?? 0, chunks.length)} code={arrayText(c.texts)} language="json" lineNumbers maxHeight="lg" />
-      ))}
+      {shown.length ? <CodeView label="Documents as Extended JSON" code={arrayText(shown.map((d) => toJsonText(d, t.relaxed)))} language="json" lineNumbers maxHeight="lg" /> : null}
       <LongValues count={short.count} full={Boolean(t.fullValues)} onChange={(fullValues) => change(t.id, () => ({ fullValues }))} />
     </Box>
   )
@@ -324,9 +319,9 @@ function selectionHint(t: CollTab): string {
 const FILTER_PREVIEW_MAX = 300
 
 /** Filter by the selected rows: pick columns, and their values in those rows become the filter,
- *  an equality per column or an `$in` where the rows differ. Orca's Table selects rows, not
+ *  an equality per column or an `$in` where the rows differ. The Table selects rows, not
  *  cells, so the columns are picked here. */
-function FilterBySelection({ t, docs, cols }: { t: CollTab; docs: JsonObject[]; cols: Columns }): OrcaNode {
+function FilterBySelection({ t, docs, cols }: { t: CollTab; docs: JsonObject[]; cols: Columns }): UiNode {
   if (!canFilterBySelection(t)) return null
   const options = cols.columns.filter(filterablePath)
   if (!options.length) return null
@@ -366,7 +361,7 @@ function FilterBySelection({ t, docs, cols }: { t: CollTab; docs: JsonObject[]; 
   )
 }
 
-function TreeHint({ t }: { t: CollTab }): OrcaNode {
+function TreeHint({ t }: { t: CollTab }): UiNode {
   const text = t.readOnly
     ? canFilterBySelection(t)
       ? 'Right-click a field to copy it, filter by it or add it to the Query Builder, or a document to open it.'
@@ -376,9 +371,9 @@ function TreeHint({ t }: { t: CollTab }): OrcaNode {
 }
 
 /** Says the rows are in a header's order, sorted here and only within this page, with the way
- *  back to the order the results came in: Orca's header only flips between the two directions,
+ *  back to the order the results came in: a header only flips between the two directions,
  *  and running again isn't always possible or harmless (shell results, a pipeline that writes). */
-function HeaderSortNote({ t }: { t: CollTab }): OrcaNode {
+function HeaderSortNote({ t }: { t: CollTab }): UiNode {
   const sort = activeHeaderSort(t)
   const p = t.page
   if (!sort || !p?.docs.length) return null
@@ -394,7 +389,7 @@ function HeaderSortNote({ t }: { t: CollTab }): OrcaNode {
 
 const VIEWS = Object.entries(RESULT_VIEWS).map(([value, label]) => ({ value: value as ResultView, label }))
 
-export function Results({ t }: { t: CollTab }): OrcaNode {
+export function Results({ t }: { t: CollTab }): UiNode {
   if (!t.page && t.loading) return <Skeleton lines={6} label="Running the query" />
   if (!t.page) return null
   const p = t.page

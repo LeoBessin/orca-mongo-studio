@@ -1,7 +1,7 @@
 // The Tasks tab: saved imports, exports, copies, compares and syncs, run on demand. A task holds
 // the request its tab would send; "Open in its tab" lays that request back into the tab, where it
 // can be changed and saved again. Runs are followed like any other job, one per task at a time.
-import { atom, plugin, read, set, update } from 'orca'
+import { atom, plugin, read, set, update } from '../ui'
 import type { Namespace, TasksState } from '../protocol'
 import { toShellInline } from '../shared/ejson-view'
 import { resultSummary, taskDanger, type Task, type TaskRequest } from '../shared/tasks'

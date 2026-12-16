@@ -1,6 +1,6 @@
 // The Users and roles tab of a database: list them, edit one at a time in a form, drop with a
 // confirmation. A typed password lives only in the open form and is cleared once saved.
-import { plugin } from 'orca'
+import { plugin } from '../ui'
 import type { RoleRef } from '../protocol'
 import { toShell, type JsonObject } from '../shared/ejson-view'
 import { parseShell, parseShellDocument, ShellParseError } from '../shared/shell-parse'

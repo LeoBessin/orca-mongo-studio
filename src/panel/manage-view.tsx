@@ -21,8 +21,8 @@ import {
   Text,
   Textarea,
   Toolbar,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import type { IndexInfo } from '../protocol'
 import { toShell, toShellInline, valueText } from '../shared/ejson-view'
 import { buildIndex, createIndexCommand, defaultIndexName, INDEX_KIND_OPTIONS, type IndexKeyKind } from '../shared/index-spec'
@@ -87,7 +87,7 @@ function indexRow(i: IndexInfo) {
   }
 }
 
-function IndexActions({ t, i }: { t: ManageTab; i: IndexInfo }): OrcaNode {
+function IndexActions({ t, i }: { t: ManageTab; i: IndexInfo }): UiNode {
   const isId = i.name === '_id_'
   const ro = isReadOnly(t.connectionId)
   return (
@@ -135,7 +135,7 @@ function IndexActions({ t, i }: { t: ManageTab; i: IndexInfo }): OrcaNode {
   )
 }
 
-function NewIndex({ t }: { t: ManageTab }): OrcaNode {
+function NewIndex({ t }: { t: ManageTab }): UiNode {
   const d = t.draft!
   const e = t.draftErrors
   const built = buildIndex(d)
@@ -202,7 +202,7 @@ function NewIndex({ t }: { t: ManageTab }): OrcaNode {
   )
 }
 
-function Indexes({ t }: { t: ManageTab }): OrcaNode {
+function Indexes({ t }: { t: ManageTab }): UiNode {
   const list = t.indexes
   const sel = list?.indexes.find((i) => i.name === t.indexSelected)
   const total = list?.indexes.reduce((s, i) => s + (i.size ?? 0), 0) ?? 0
@@ -250,7 +250,7 @@ function Indexes({ t }: { t: ManageTab }): OrcaNode {
 
 // ---- Validation ----
 
-function Validation({ t }: { t: ManageTab }): OrcaNode {
+function Validation({ t }: { t: ManageTab }): UiNode {
   const v = t.validation
   const check = v.check
   const ro = isReadOnly(t.connectionId)
@@ -291,7 +291,7 @@ function Validation({ t }: { t: ManageTab }): OrcaNode {
 
 // ---- Rename, clear and drop ----
 
-function Operations({ t }: { t: ManageTab }): OrcaNode {
+function Operations({ t }: { t: ManageTab }): UiNode {
   const view = t.collKind === 'view' || t.info?.kind === 'view'
   const what = `${t.ns.db}.${t.ns.collection}`
   return (
@@ -356,7 +356,7 @@ function Operations({ t }: { t: ManageTab }): OrcaNode {
 
 // ---- The tab ----
 
-export function ManageTabView({ id }: { id: string }): OrcaNode {
+export function ManageTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t || t.kind !== 'manage') return null
   const info = t.info

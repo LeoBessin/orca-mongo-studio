@@ -1,7 +1,7 @@
 // The GridFS tab: a bucket's files, newest first, filtered by name and read a page at a time; a
 // selected file's details and text preview; download (save dialog or a path), upload (a path or
 // pasted text), rename and delete (asked first).
-import { plugin } from 'orca'
+import { plugin } from '../ui'
 import type { GridFile, GridPreview, GridRef } from '../protocol'
 import { idKey, isObject, type JsonObject } from '../shared/ejson-view'
 import { parseShellDocument, ShellParseError } from '../shared/shell-parse'

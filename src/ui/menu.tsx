@@ -1,12 +1,48 @@
-/** @jsxImportSource preact */
-// The HTML runtime's right-click menu, which Orca's components don't have: Tree, Table and Tabs
-// open it from a right click, the Menu key or Shift+F10 when given a `menu` prop (see
-// src/panel/menu.ts). One menu at a time, drawn over the page by MenuHost; a WAI-ARIA menu, so
-// arrow keys, Home, End, a letter, Enter, Space and Escape work in it, and focus goes back where
-// it came from when it closes.
+// Right-click menus on Tree, Table and Tabs: they open from a right click, the Menu key or
+// Shift+F10 when the component is given a `menu` (a function that builds the items when the menu
+// opens, so they read the state of that moment). One menu at a time, drawn over the page by
+// MenuHost; a WAI-ARIA menu, so arrow keys, Home, End, a letter, Enter, Space and Escape work in
+// it, and focus goes back where it came from when it closes.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import type { Menu, MenuItem } from '../panel/menu'
 import { Icon } from './icons'
+import type { IconName } from './types'
+
+export type MenuItem = {
+  label: string
+  icon?: IconName
+  /** Greyed out, not hidden; a string says why, as the item's tooltip. */
+  disabled?: boolean | string
+  /** Deletes or drops: drawn in the danger tone. It still asks first, as its button does. */
+  danger?: boolean
+  run: () => unknown
+}
+export type MenuEntry = MenuItem | 'separator'
+export type Menu = MenuEntry[]
+
+/** What a Table menu is for: a cell (row and column), a row, or a column header. */
+export type TableMenuTarget = { row?: string; column?: string }
+
+/** Separators only between groups: none first, last or twice in a row. */
+export function tidy(entries: readonly (MenuEntry | null | undefined | false)[]): Menu {
+  const out: Menu = []
+  for (const e of entries) {
+    if (!e) continue
+    if (e === 'separator' && (out.length === 0 || out.at(-1) === 'separator')) continue
+    out.push(e)
+  }
+  while (out.at(-1) === 'separator') out.pop()
+  return out
+}
+
+/** Whether an item can run: not greyed out. */
+export function enabled(e: MenuEntry): e is MenuItem {
+  return e !== 'separator' && !e.disabled
+}
+
+/** Finds an item by its label. */
+export function itemNamed(menu: Menu, label: string | RegExp): MenuItem | undefined {
+  return menu.find((e): e is MenuItem => e !== 'separator' && (typeof label === 'string' ? e.label === label : label.test(e.label)))
+}
 
 type Opened = { id: number; x: number; y: number; items: Menu; label: string; restore: HTMLElement | null; onClose?: (() => void) | undefined }
 

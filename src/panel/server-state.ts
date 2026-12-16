@@ -1,7 +1,7 @@
 // The Server tab: serverStatus in sections with rates between two readings, replica set members,
 // current operations and stopping one. Live refresh is a loop of requests that each wait in the
 // worker (`waitMs`), since the panel has no timers; a token ends an old loop.
-import { plugin } from 'orca'
+import { plugin } from '../ui'
 import type { ServerStatus } from '../protocol'
 import { adminTabId, changeAdmin, sayAdmin, showOrAdd, tabOf, type ServerTab } from './admin-state'
 import { errorText } from './state'

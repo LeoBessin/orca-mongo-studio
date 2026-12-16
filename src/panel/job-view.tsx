@@ -1,9 +1,9 @@
 // A job's progress, errors and download, as each data tab shows it.
-import { Box, Button, Callout, Progress, Row, Table, Text, type OrcaNode } from 'orca'
+import { Box, Button, Callout, Progress, Row, Table, Text, type UiNode } from '../ui'
 import { bytesText, progressPercent, progressText, type JobBox } from './data-state'
 import { GAP } from './layout'
 
-export function JobProgress({ box, what, onCancel, onSave }: { box: JobBox | undefined; what: string; onCancel: () => unknown; onSave?: () => unknown }): OrcaNode {
+export function JobProgress({ box, what, onCancel, onSave }: { box: JobBox | undefined; what: string; onCancel: () => unknown; onSave?: () => unknown }): UiNode {
   if (!box) return null
   const s = box.state
   const d = box.download

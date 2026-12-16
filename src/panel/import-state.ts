@@ -1,7 +1,7 @@
 // The Import tab: into a collection (or a database, for a dump folder) from pasted text or a path
 // the worker reads. A preview shows the first documents and, for CSV, the columns with the types
 // inferred for them, which the person can change before importing.
-import { plugin } from 'orca'
+import { plugin } from '../ui'
 import type { DataSource, ImportFormat, ImportOptions, ImportPreview, Namespace, WriteMode } from '../protocol'
 import type { CsvColumn } from '../shared/csv'
 import { mappingProblems } from '../shared/csv'

@@ -1,0 +1,234 @@
+// The UI module's own behaviour, on views made for the test: right-click menus with the mouse and
+// the keyboard, CodeInput (typing, echoes, submitting, suggestions, problems underlined) and
+// CodeView folding. The panel's specs (src/panel*.spec.tsx) cover the same through Mongo Studio.
+import { atom, read, set, type Menu } from '.'
+import { CodeInput, CodeView } from './code'
+import { currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
+import { Tabs, Tab, Tree, Table } from './components'
+import { assert, describe, mount, test, type TestPanel } from './testing'
+import type { CodeInputProps, UiNode } from './types'
+
+const page = (draw: () => UiNode) => mount({ default: draw })
+
+/** The folds of a CodeMirror view, as the line each starts on. */
+function foldLines(v: EditorView): number[] {
+  const lines: number[] = []
+  foldedRanges(v.state).between(0, v.state.doc.length, (from) => {
+    lines.push(v.state.doc.lineAt(from).number)
+  })
+  return lines
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+describe('right-click menus', () => {
+  const runs: string[] = []
+  const items = [
+    { key: 'a', label: 'Alpha', hasChildren: true, children: [{ key: 'a/1', label: 'One' }] },
+    { key: 'b', label: 'Beta' }
+  ]
+  const menuOf = (key: string): Menu => [
+    { label: `Open ${key}`, icon: 'file', run: () => void runs.push(`open ${key}`) },
+    'separator',
+    { label: 'Rename', disabled: 'Not here.', run: () => void runs.push('rename') },
+    { label: 'Delete', danger: true, run: () => void runs.push(`delete ${key}`) }
+  ]
+  const selected = atom('')
+
+  async function tree(): Promise<TestPanel> {
+    runs.length = 0
+    return page(() => <Tree label="Things" items={items} selected={read(selected)} onSelect={({ key }) => set(selected, key)} menu={({ key }) => menuOf(key)} />)
+  }
+
+  test('a right click selects the item and opens its menu; an item runs once the menu has closed', async () => {
+    const view = await tree()
+    const menu = await view.openMenu({ type: 'Tree' }, { item: 'b' })
+    assert.deepEqual(menu, {
+      label: 'Beta',
+      items: [
+        { label: 'Open b', disabled: false, danger: false },
+        { label: '—', disabled: true, danger: false },
+        { label: 'Rename', disabled: true, danger: false },
+        { label: 'Delete', disabled: false, danger: true }
+      ]
+    })
+    assert.equal(read(selected), 'b', 'what the menu is about is selected')
+    assert.equal(document.querySelector('.ms-menu-item[aria-disabled=true]')?.getAttribute('title'), 'Not here.', 'a greyed-out item says why')
+    await view.chooseMenuItem('Delete')
+    assert.deepEqual(runs, ['delete b'])
+    assert.equal(view.menu(), null)
+  })
+
+  test('the keyboard: Shift+F10 opens it, arrows skip separators, Enter runs, Escape gives focus back', async () => {
+    const view = await tree()
+    const item = document.querySelector('.ms-treeitem[data-key=a]') as HTMLElement
+    await view.key(item, 'F10', { shiftKey: true })
+    assert.equal(view.menu()?.label, 'Alpha')
+    const menu = document.querySelector('.ms-menu') as HTMLElement
+    assert.equal(document.activeElement?.textContent, 'Open a', 'the first item has focus')
+    await view.key(menu, 'ArrowDown')
+    assert.equal(document.activeElement?.textContent, 'Rename', 'the separator is skipped')
+    await view.key(menu, 'Enter')
+    assert.ok(view.menu(), 'a greyed-out item does nothing')
+    await view.key(menu, 'ArrowDown')
+    assert.equal(document.activeElement?.textContent, 'Delete')
+    await view.key(menu, 'Escape')
+    assert.equal(view.menu(), null)
+    assert.equal(document.activeElement, item, 'focus is back on the item')
+    assert.deepEqual(runs, [])
+    await view.key(item, 'ContextMenu')
+    await view.key(document.querySelector('.ms-menu')!, 'Enter')
+    assert.deepEqual(runs, ['open a'])
+  })
+
+  test('a letter moves to the next item starting with it, and pressing elsewhere closes the menu', async () => {
+    const view = await tree()
+    await view.openMenu({ type: 'Tree' }, { item: 'a' })
+    await view.key(document.querySelector('.ms-menu')!, 'd')
+    assert.equal(document.activeElement?.textContent, 'Delete')
+    await view.click(document.body)
+    assert.equal(view.menu(), null)
+    assert.deepEqual(runs, [])
+  })
+
+  test('tabs and table cells, rows and headers have menus too', async () => {
+    const seen: string[] = []
+    const view = await page(() => (
+      <Tabs label="Pages" menu={({ value }) => [{ label: `Close ${value}`, run: () => void seen.push(`close ${value}`) }]}>
+        <Tab value="one" label="One">
+          <Table
+            label="Rows"
+            columns={[{ key: 'name', label: 'Name' }, { key: 'size', label: 'Size' }]}
+            rows={[{ key: 'r1', cells: { name: 'a', size: 1 } }, { key: 'r2', cells: { name: 'b', size: 2 } }]}
+            selectionMode="multiple"
+            menu={(target) => [{ label: JSON.stringify(target), run: () => void seen.push(JSON.stringify(target)) }]}
+          />
+        </Tab>
+        <Tab value="two" label="Two">
+          {null}
+        </Tab>
+      </Tabs>
+    ))
+    assert.deepEqual((await view.openMenu({ type: 'Tabs' }, { tab: 'two' }))?.items.map((i) => i.label), ['Close two'])
+    await view.chooseMenuItem('Close two')
+    assert.deepEqual((await view.openMenu({ type: 'Table' }, { row: 'r2', column: 'size' }))?.items.map((i) => i.label), ['{"row":"r2","column":"size"}'])
+    assert.equal(document.querySelector('[data-menu-cell=true]')?.textContent, '2', 'the cell stays highlighted while its menu is open')
+    await view.chooseMenuItem(/r2/)
+    assert.equal(document.querySelector('[data-menu-cell=true]'), null)
+    assert.deepEqual(view.valueOf({ type: 'Table' }), ['r2'], 'a right-clicked row outside the selection is selected')
+    await view.openMenu({ type: 'Table' }, { column: 'name' })
+    await view.chooseMenuItem('{"column":"name"}')
+    assert.deepEqual(seen, ['close two', '{"row":"r2","column":"size"}', '{"column":"name"}'])
+  })
+})
+
+describe('CodeInput', () => {
+  const text = atom('')
+  const sent: string[] = []
+  const submitted: string[] = []
+
+  /** A field whose text the page's `text` atom keeps. */
+  async function field(props: Partial<CodeInputProps> = {}): Promise<TestPanel> {
+    sent.length = 0
+    submitted.length = 0
+    return page(() => (
+      <CodeInput
+        label="Query"
+        value={read(text)}
+        language="javascript"
+        onChange={(v) => {
+          sent.push(v)
+          set(text, v)
+        }}
+        onSubmit={(v) => void submitted.push(v)}
+        {...props}
+      />
+    ))
+  }
+
+  test('what is typed is sent once, its echo leaves the text alone, and a new value replaces it without being sent back', async () => {
+    const view = await field()
+    await view.type({ type: 'CodeInput' }, '{ a: 1 }')
+    assert.deepEqual(sent, ['{ a: 1 }'])
+    assert.equal(view.valueOf({ label: 'Query' }), '{ a: 1 }')
+    set(text, '{ b: 2 }')
+    await view.settled()
+    assert.equal(view.valueOf({ label: 'Query' }), '{ b: 2 }')
+    assert.deepEqual(sent, ['{ a: 1 }'], 'the new value is not sent back as typed')
+    assert.deepEqual(view.warnings, [], 'nothing changes state while the page draws')
+  })
+
+  test('one row submits on Enter and never takes a line break; more rows submit on Ctrl+Enter', async () => {
+    const one = await field()
+    await one.type({ type: 'CodeInput' }, '{ a: 1 }', { submit: true })
+    assert.deepEqual(submitted, ['{ a: 1 }'])
+    assert.equal(one.valueOf({ type: 'CodeInput' }), '{ a: 1 }')
+    const three = await field({ rows: 3 })
+    const v = three.editorOf({ type: 'CodeInput' })
+    await three.type({ type: 'CodeInput' }, '{ a: 1')
+    await three.key(v.contentDOM, 'Enter')
+    assert.equal(three.valueOf({ type: 'CodeInput' }), '{ a: 1\n  ', 'Enter breaks the line, indented')
+    assert.deepEqual(submitted, [])
+    await three.submit({ type: 'CodeInput' })
+    assert.deepEqual(submitted, ['{ a: 1\n  '])
+  })
+
+  test('suggests what starts with the word typed, not inside a string', async () => {
+    const view = await field({ completions: [{ label: 'status', kind: 'field' }, { label: '$gt', kind: 'operator' }, { label: 'total', kind: 'field' }], quotes: `'"` })
+    const v = view.editorOf({ type: 'CodeInput' })
+    const typeKeys = async (s: string): Promise<void> => {
+      v.dispatch({ changes: { from: v.state.doc.length, insert: s }, selection: { anchor: v.state.doc.length + s.length }, userEvent: 'input.type' })
+      await wait(150)
+      await view.settled()
+    }
+    await typeKeys('{ st')
+    assert.deepEqual(currentCompletions(v.state).map((c) => c.label), ['status'])
+    await typeKeys(": 'st")
+    assert.deepEqual(currentCompletions(v.state), [], 'nothing inside a string')
+  })
+
+  test('problems are underlined where they are, and hidden once the text changes', async () => {
+    const problems = (v: EditorView): string[] => {
+      const out: string[] = []
+      forEachDiagnostic(v.state, (d, from, to) => void out.push(`${from}-${to} ${d.message}`))
+      return out
+    }
+    // Problems are about `value`; typed text the panel hasn't taken in yet has none.
+    const view = await page(() => <CodeInput label="Query" value="{ a: ] }" diagnostics={[{ from: 5, to: 6, message: 'Unexpected ]' }]} onChange={(v) => void sent.push(v)} />)
+    const v = view.editorOf({ type: 'CodeInput' })
+    assert.deepEqual(problems(v), ['5-6 Unexpected ]'])
+    assert.ok(v.dom.querySelector('.cm-lintRange-error'), 'underlined')
+    await view.type({ type: 'CodeInput' }, ' ')
+    assert.deepEqual(problems(v), [], 'gone once the text is not the one they were about')
+  })
+})
+
+describe('CodeView folding', () => {
+  const docs = [{ _id: 1, tags: ['a', 'b'], at: { y: 2026 } }, { _id: 2, tags: [], at: { y: 2025 } }]
+  const code = atom(JSON.stringify(docs, null, 2))
+
+  test('Fold all, Level 2 (one line per document) and Unfold all, with a summary of what is folded', async () => {
+    set(code, JSON.stringify(docs, null, 2))
+    const view = await page(() => <CodeView label="Documents" code={read(code)} language="json" />)
+    const v = view.editorOf({ type: 'CodeView' })
+    const buttons = (label: string) => [...document.querySelectorAll('.ms-fold-actions button')].find((b) => b.textContent === label)!
+    await view.click(buttons('Level 2'))
+    assert.deepEqual(foldLines(v), [2, 12], 'each document folds to its first line')
+    assert.deepEqual([...v.dom.querySelectorAll('.cm-foldPlaceholder')].map((p) => p.textContent), ['… 3 fields …', '… 3 fields …'])
+    await view.click(buttons('Unfold all'))
+    assert.deepEqual(foldLines(v), [])
+    await view.click(buttons('Fold all'))
+    assert.deepEqual(foldLines(v), [1], 'the whole array')
+  })
+
+  test('folds stay where they were when the code is replaced', async () => {
+    set(code, JSON.stringify(docs, null, 2))
+    const view = await page(() => <CodeView label="Documents" code={read(code)} language="json" />)
+    const v = view.editorOf({ type: 'CodeView' })
+    await view.click([...document.querySelectorAll('.ms-fold-actions button')].find((b) => b.textContent === 'Level 2')!)
+    set(code, JSON.stringify([{ ...docs[0], at: { y: 2027 } }, docs[1]], null, 2))
+    await view.settled()
+    assert.match(v.state.doc.toString(), /"y": 2027/)
+    assert.deepEqual(foldLines(v), [2, 12])
+  })
+})

@@ -16,8 +16,8 @@ import {
   Table,
   Text,
   Toolbar,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import type { QueryText } from '../protocol'
 import { openManage } from './manage-state'
 import { openCompare } from './compare-state'
@@ -72,7 +72,7 @@ import { settings } from './settings-state'
 import { COLLECTION_PLACES, TabNoticeView } from './notice-view'
 import { GAP } from './layout'
 
-function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: QueryField; label: string; placeholder: string }): OrcaNode {
+function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: QueryField; label: string; placeholder: string }): UiNode {
   const error = t.fieldErrors[field]
   const value = t.text[field]
   const box = { label, labelHidden: true, placeholder, value, invalid: Boolean(error), onChange: (v: string) => setText(t.id, field, v), onSubmit: () => void guard(t.id, () => runBar(t.id))() }
@@ -103,7 +103,7 @@ const QUERY_MODES: Segment<QueryMode>[] = [
 ]
 
 /** Shell mode: the query as one statement, `db.getCollection("orders").find({})` to start with. */
-function ShellInput({ t }: { t: CollTab }): OrcaNode {
+function ShellInput({ t }: { t: CollTab }): UiNode {
   return (
     <Field label="Statement" {...(t.shellError ? { error: t.shellError } : { description: 'find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct. Ctrl+Enter or Cmd+Enter runs it.' })}>
       <QueryCodeInput
@@ -125,7 +125,7 @@ function ShellInput({ t }: { t: CollTab }): OrcaNode {
   )
 }
 
-function QueryBar({ t }: { t: CollTab }): OrcaNode {
+function QueryBar({ t }: { t: CollTab }): UiNode {
   const extras = [t.text.collation && 'collation', t.text.skip && `skip ${t.text.skip}`, t.text.limit && `limit ${t.text.limit}`].filter(Boolean).join(', ')
   const modes = hasShellMode(t)
   const switcher = modes ? <Segmented label="Query as" value={t.queryMode} options={QUERY_MODES} onChange={(v) => setQueryMode(t.id, v)} /> : null
@@ -160,7 +160,7 @@ function QueryBar({ t }: { t: CollTab }): OrcaNode {
 
 // ---- Query Builder ----
 
-function ConditionRow({ t, c, fields }: { t: CollTab; c: Condition; fields: string[] }): OrcaNode {
+function ConditionRow({ t, c, fields }: { t: CollTab; c: Condition; fields: string[] }): UiNode {
   const set = (values: Partial<Omit<Condition, 'kind' | 'id'>>): void => setBuilder(t.id, updateCondition(t.builder, c.id, values))
   const problem = t.builderProblems.find((p) => p.id === c.id)
   const known = fields.includes(c.field)
@@ -183,7 +183,7 @@ function ConditionRow({ t, c, fields }: { t: CollTab; c: Condition; fields: stri
   )
 }
 
-function GroupBlock({ t, g, fields, depth }: { t: CollTab; g: Group; fields: string[]; depth: number }): OrcaNode {
+function GroupBlock({ t, g, fields, depth }: { t: CollTab; g: Group; fields: string[]; depth: number }): UiNode {
   return (
     <Box gap={GAP.group} {...(depth > 0 ? { padding: 'sm' as const, border: true, radius: 'md' as const, background: 'muted' as const } : {})}>
       <Row gap="xs" align="end" justify="between">
@@ -213,7 +213,7 @@ function GroupBlock({ t, g, fields, depth }: { t: CollTab; g: Group; fields: str
   )
 }
 
-function Builder({ t }: { t: CollTab }): OrcaNode {
+function Builder({ t }: { t: CollTab }): UiNode {
   const n = countConditions(t.builder)
   const fields = sampledFields(t)
   return (
@@ -243,7 +243,7 @@ function summary(q: QueryText): string {
   return parts.join(' · ')
 }
 
-function Library({ t }: { t: CollTab }): OrcaNode {
+function Library({ t }: { t: CollTab }): UiNode {
   const lib = t.library
   const saved = lib?.saved ?? []
   const history = lib?.history ?? []
@@ -322,7 +322,7 @@ function exportQuery(from: CollTab): void {
 
 const KIND_LABEL: Partial<Record<CollTab['kind'], string>> = { view: 'View · read only', timeseries: 'Time-series' }
 
-export function CollectionTab({ id }: { id: string }): OrcaNode {
+export function CollectionTab({ id }: { id: string }): UiNode {
   const raw = read(collTabs)[id]
   if (!raw) return null
   // A read-only connection's tab offers no editing, like a view's (the worker refuses it anyway).

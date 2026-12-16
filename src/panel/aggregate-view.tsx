@@ -21,11 +21,10 @@ import {
   Text,
   Textarea,
   Toolbar,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import { toShell } from '../shared/ejson-view'
-import { arrayText, chunkForHighlight, chunkLabel } from '../shared/code-chunks'
-import { highlightsWhole } from './highlight'
+import { arrayText } from '../shared/shown-docs'
 import { STAGE_OPTIONS, STAGE_TEMPLATES, stageSummary } from '../shared/pipeline'
 import type { PreviewDocs } from '../protocol'
 import {
@@ -70,7 +69,7 @@ import { GAP } from './layout'
 
 // ---- Stage list ----
 
-function StageList({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
+function StageList({ t, a }: { t: CollTab; a: AggState }): UiNode {
   const at = a.stages.findIndex((s) => s.id === a.selected)
   const sel = a.stages[at]
   return (
@@ -112,18 +111,9 @@ function StageList({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
 
 // ---- The selected stage ----
 
-/** The preview's documents in shell syntax, split where Orca's highlighter would stop colouring
- *  (see code-chunks): usually one view, and always one where CodeView highlights it all. */
-function PreviewCode({ label, p }: { label: string; p: PreviewDocs }): OrcaNode {
-  if (!p.docs.length) return <CodeView label={label} code="[]" language="javascript" maxHeight="md" />
-  const chunks = chunkForHighlight(p.docs.map((d) => toShell(d)), highlightsWhole())
-  return (
-    <>
-      {chunks.map((c) => (
-        <CodeView key={c.from} label={chunkLabel(label, c, 0, chunks.length)} code={arrayText(c.texts)} language="javascript" maxHeight="md" />
-      ))}
-    </>
-  )
+/** The preview's documents in shell syntax. */
+function PreviewCode({ label, p }: { label: string; p: PreviewDocs }): UiNode {
+  return <CodeView label={label} code={arrayText(p.docs.map((d) => toShell(d)))} language="javascript" maxHeight="md" />
 }
 
 function countLine(p: PreviewDocs, what: string): string {
@@ -132,7 +122,7 @@ function countLine(p: PreviewDocs, what: string): string {
   return `${what}: ${p.more ? 'the first ' : ''}${n} document${n === 1 ? '' : 's'}${p.stoppedForSize ? ', fewer than asked to stay under the size Orca lets a panel receive' : ''}.`
 }
 
-function Preview({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
+function Preview({ t, a }: { t: CollTab; a: AggState }): UiNode {
   const p = a.preview
   if (!p || p.stageId !== a.selected) return null
   const r = p.result
@@ -167,7 +157,7 @@ function Preview({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
   )
 }
 
-function StageEditor({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
+function StageEditor({ t, a }: { t: CollTab; a: AggState }): UiNode {
   const at = a.stages.findIndex((s) => s.id === a.selected)
   const s = a.stages[at]
   if (!s) return null
@@ -192,7 +182,7 @@ function StageEditor({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
 
 // ---- Text mode ----
 
-function TextEditor({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
+function TextEditor({ t, a }: { t: CollTab; a: AggState }): UiNode {
   const off = a.stages.filter((s) => !s.enabled).length
   return (
     <Box gap={GAP.group}>
@@ -212,7 +202,7 @@ function TextEditor({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
 
 // ---- Views and saved pipelines ----
 
-function CreateView({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
+function CreateView({ t, a }: { t: CollTab; a: AggState }): UiNode {
   return (
     <Collapsible title="Create a view" description={`A read-only view on ${t.ns.collection} from this pipeline`} open={a.viewOpen} onChange={(open) => changeAgg(t.id, () => ({ viewOpen: open }))}>
       <Box gap="sm">
@@ -233,7 +223,7 @@ function CreateView({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
   )
 }
 
-function Saved({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
+function Saved({ t, a }: { t: CollTab; a: AggState }): UiNode {
   const saved = a.saved ?? []
   const sel = saved.find((s) => `p:${s.name}` === a.savedSelected)
   return (
@@ -270,7 +260,7 @@ function Saved({ t, a }: { t: CollTab; a: AggState }): OrcaNode {
 
 // ---- The tab ----
 
-export function AggregationTab({ id }: { id: string }): OrcaNode {
+export function AggregationTab({ id }: { id: string }): UiNode {
   const t = read(collTabs)[id]
   const a = t?.agg
   if (!t || !a) return null

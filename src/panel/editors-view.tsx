@@ -1,6 +1,6 @@
 // The field editor (one value, with an input that fits its BSON type, and the type as its own
 // choice) and the document editor (the whole document as shell syntax or Extended JSON).
-import { Box, Button, Callout, Card, Input, RadioGroup, Row, Select, Text, Textarea, type OrcaNode } from 'orca'
+import { Box, Button, Callout, Card, Input, RadioGroup, Row, Select, Text, Textarea, type UiNode } from '../ui'
 import { BSON_TYPE_LABELS, bsonType, pathText, toShellInline } from '../shared/ejson-view'
 import { changeType, draftHint, EDIT_TYPES, valueFromDraft, type EditType, type FieldDraft } from '../shared/field-edit'
 import { shellProblem } from '../shared/shell-parse'
@@ -27,7 +27,7 @@ import { GAP } from './layout'
 // The editors open under the results: their errors show there too.
 const guard = guardAt('results')
 
-function ValueInputs({ t, draft }: { t: CollTab; draft: FieldDraft }): OrcaNode {
+function ValueInputs({ t, draft }: { t: CollTab; draft: FieldDraft }): UiNode {
   const set = (values: Partial<FieldDraft>): void => setDraft(t.id, { ...draft, ...values })
   const result = valueFromDraft(draft)
   const invalid = !result.ok && draft.text !== ''
@@ -70,7 +70,7 @@ function ValueInputs({ t, draft }: { t: CollTab; draft: FieldDraft }): OrcaNode 
   }
 }
 
-function FieldEditorCard({ t, e }: { t: CollTab; e: FieldEditor }): OrcaNode {
+function FieldEditorCard({ t, e }: { t: CollTab; e: FieldEditor }): UiNode {
   const result = valueFromDraft(e.draft)
   const unchanged = !e.adding && result.ok && e.original !== undefined && JSON.stringify(result.value) === JSON.stringify(e.original)
   const originalType = e.original === undefined ? undefined : bsonType(e.original)
@@ -108,7 +108,7 @@ function FieldEditorCard({ t, e }: { t: CollTab; e: FieldEditor }): OrcaNode {
   )
 }
 
-function DocEditorCard({ t, e }: { t: CollTab; e: DocEditor }): OrcaNode {
+function DocEditorCard({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
   const problem = e.syntax === 'shell' ? shellProblem(e.text, 'document') : parseDocText(e.text).error
   const problemText = problem ? (typeof problem === 'string' ? problem : problem.message) : null
   const title = e.mode === 'edit' ? 'Edit document' : e.mode === 'clone' ? 'Clone document' : 'Insert document'
@@ -140,7 +140,7 @@ function DocEditorCard({ t, e }: { t: CollTab; e: DocEditor }): OrcaNode {
   )
 }
 
-export function Editors({ t }: { t: CollTab }): OrcaNode {
+export function Editors({ t }: { t: CollTab }): UiNode {
   const pending = t.confirmDelete
   return (
     <Box gap="sm">

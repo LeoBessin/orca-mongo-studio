@@ -1,5 +1,5 @@
 // Panel behaviour over a stand-in worker: what the person sees and what reaches the worker.
-import { assert, describe, mockHost, mount, test } from 'orca/testing'
+import { assert, describe, mockHost, mount, test } from './ui/testing'
 import type { ConnectionsState, TestReport } from './protocol'
 import { emptyConnection, type ConnectionDef, type SecretDraft } from './shared/model'
 import * as panel from './panel'

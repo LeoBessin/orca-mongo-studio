@@ -1,4 +1,3 @@
-/** @jsxImportSource preact */
 // Orca's icon names drawn with the same lucide glyphs Orca uses for them
 // (src/renderer/src/components/plugins/plugin-icon-glyphs.ts in Orca). A closed map, so the
 // bundle carries only these.
@@ -19,7 +18,7 @@ const GLYPHS: Record<string, IconNode> = {
   'open-external': ExternalLink, copy: Copy, download: Download, upload: Upload, play: Play, pause: Pause, stop: Square,
   more: Ellipsis, expand: ChevronDown, collapse: ChevronUp, next: ChevronRight, filter: Filter, branch: GitBranch, file: File,
   agent: Bot, link: Link,
-  // The runtime's own glyphs, not in Orca's vocabulary.
+  // The panel's own glyphs, not in Orca's vocabulary.
   fullscreen: Maximize,
   'ms-chevron': ChevronRight, 'ms-sort': ArrowUpDown, 'ms-sort-asc': ArrowUp, 'ms-sort-desc': ArrowDown, 'ms-spinner': LoaderCircle
 }

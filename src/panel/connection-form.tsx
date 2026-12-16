@@ -22,8 +22,8 @@ import {
   Text,
   Textarea,
   type IconName,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import type { TestStep } from '../protocol'
 import {
   AUTH_LABELS,
@@ -73,7 +73,7 @@ function errorFor(field: string): string | undefined {
   return found.length ? found.map((e) => e.message).join(' ') : undefined
 }
 
-function textInput(label: string, value: string, onChange: (v: string) => void, extra: { placeholder?: string; field?: string } = {}): OrcaNode {
+function textInput(label: string, value: string, onChange: (v: string) => void, extra: { placeholder?: string; field?: string } = {}): UiNode {
   const error = extra.field ? errorFor(extra.field) : undefined
   return (
     <Input
@@ -86,7 +86,7 @@ function textInput(label: string, value: string, onChange: (v: string) => void, 
   )
 }
 
-function numberInput(label: string, value: number | null, onChange: (v: number | null) => void, placeholder: string, field: string): OrcaNode {
+function numberInput(label: string, value: number | null, onChange: (v: number | null) => void, placeholder: string, field: string): UiNode {
   const error = errorFor(field)
   return (
     <Input
@@ -103,7 +103,7 @@ function numberInput(label: string, value: number | null, onChange: (v: number |
 }
 
 /** A write-only secret: typing replaces it, "Forget" clears it, empty keeps the saved one. */
-function secretInput(key: SecretKey, label: string, optional = false): OrcaNode {
+function secretInput(key: SecretKey, label: string, optional = false): UiNode {
   const draft = read(formSecrets)[key]
   const saved = read(formFlags)[key] ?? false
   const cleared = draft === null
@@ -119,7 +119,7 @@ function secretInput(key: SecretKey, label: string, optional = false): OrcaNode 
 }
 
 /** A certificate or key: none, a file the worker reads, or pasted text kept in secrets. */
-function pemInput(label: string, source: PemSource, secret: SecretKey, onSource: (s: PemSource) => void, field: string, allowNone = true): OrcaNode {
+function pemInput(label: string, source: PemSource, secret: SecretKey, onSource: (s: PemSource) => void, field: string, allowNone = true): UiNode {
   const error = errorFor(field)
   const draft = read(formSecrets)[secret]
   const saved = read(formFlags)[secret] ?? false
@@ -172,7 +172,7 @@ function parseHosts(text: string): HostPort[] {
     })
 }
 
-function serverSection(def: ConnectionDef): OrcaNode {
+function serverSection(def: ConnectionDef): UiNode {
   const t = def.topology
   const first = def.hosts[0] ?? { host: '' }
   return (
@@ -218,7 +218,7 @@ function serverSection(def: ConnectionDef): OrcaNode {
   )
 }
 
-function authSection(def: ConnectionDef): OrcaNode {
+function authSection(def: ConnectionDef): UiNode {
   const a = def.auth
   const m = a.mechanism
   return (
@@ -311,7 +311,7 @@ function authSection(def: ConnectionDef): OrcaNode {
   )
 }
 
-function tlsSection(def: ConnectionDef): OrcaNode {
+function tlsSection(def: ConnectionDef): UiNode {
   const tls = def.tls
   return (
     <Collapsible title="TLS" description={tls.enabled ? 'On' : 'Off'} defaultOpen={tls.enabled}>
@@ -332,7 +332,7 @@ function tlsSection(def: ConnectionDef): OrcaNode {
   )
 }
 
-function sshSection(def: ConnectionDef): OrcaNode {
+function sshSection(def: ConnectionDef): UiNode {
   const s = def.ssh
   return (
     <Collapsible title="SSH tunnel" description={s.enabled ? `${s.username}@${s.host}` : 'None'} defaultOpen={s.enabled}>
@@ -378,7 +378,7 @@ function sshSection(def: ConnectionDef): OrcaNode {
   )
 }
 
-function advancedSection(def: ConnectionDef): OrcaNode {
+function advancedSection(def: ConnectionDef): UiNode {
   const o = def.options
   return (
     <Collapsible title="Advanced" description={`Read preference: ${o.readPreference}`}>
@@ -399,7 +399,7 @@ function advancedSection(def: ConnectionDef): OrcaNode {
 
 const STEP_ICON: Record<TestStep['status'], IconName> = { ok: 'check', warning: 'warning', failed: 'error', skipped: 'remove' }
 
-function testResult(): OrcaNode {
+function testResult(): UiNode {
   if (read(testing)) {
     return <Callout tone="neutral" icon="activity">Testing… DNS, network, TLS and sign-in are checked in turn.</Callout>
   }
@@ -427,7 +427,7 @@ function testResult(): OrcaNode {
 // it is empty or names one already, matches once something new is typed. Picking one avoids a
 // near-duplicate group (`Client` beside `Clients`); typing a new name still creates a group, and an
 // empty field still means none.
-function groupField(def: ConnectionDef): OrcaNode {
+function groupField(def: ConnectionDef): UiNode {
   // A group whose only member is this connection is left out: it is the one being renamed or left.
   const groups = read(savedGroups).filter((g) => g.ids.some((id) => id !== def.id)).map((g) => g.name)
   const { names, hidden, filtered } = suggestGroups(groups, def.group)
@@ -448,7 +448,7 @@ function groupField(def: ConnectionDef): OrcaNode {
   )
 }
 
-export function ConnectionForm(): OrcaNode {
+export function ConnectionForm(): UiNode {
   const def = read(formDef)
   if (!def) return null
   const mode = read(formMode)

@@ -9,9 +9,9 @@ features, `CONTRIBUTING.md` the human workflow; this file is what an agent needs
 |---|---|---|
 | `src/worker.ts`, `src/worker/` | Connections, secrets, the driver, SSH tunnels, jobs, the shell | Orca's plugin worker (Node), bundled to `dist/worker.mjs` |
 | `src/worker/shell-thread.mjs` | The shell's script thread, with its own `bson` | Bundled to `dist/shell-thread.mjs` via `dev/shell-thread-entry.mjs` |
-| `src/panel.tsx`, `src/panel/` | The sidebar panel's views, written against the `orca` module of a components panel (`*-state.ts` + `*-view.tsx` per feature, `*-menu.ts` for right-click menus) | Bundled with `src/html/` to `dist/panel-html.js` |
+| `src/panel.tsx`, `src/panel/` | The panel's views (`*-state.ts` + `*-view.tsx` per feature, `*-menu.ts` for right-click menus), drawn with `src/ui/`; `src/main.tsx` starts the page | The panel's page (`"ui": "html"`), in the sidebar (`dist/panel.html`) and full size in the "studio" editor tab `src/worker/studio-tab.ts` opens (`dist/studio.html`), both running `dist/panel-html.js` |
+| `src/ui/` | The panel's UI module (`index.ts` lists it): components over Preact (`components.tsx`), `CodeInput`/`CodeView` on CodeMirror (`code.tsx`), right-click menus on `Tree`, `Table` and `Tabs` (`menu.tsx`), atoms (`store.ts`), the services over `window.orca` (`services.ts`), the page with its persisted atoms (`page.tsx`), and the tests' harness (`testing.tsx`) | Bundled with the panel |
 | `src/editor/` | The Mongo Shell custom editor (CodeMirror) | Loaded **as source**, one request per module |
-| `src/html/` | Runs those views as an HTML panel (`"ui": "html"`), and full size in the "studio" editor tab `src/worker/studio-tab.ts` opens: the `orca` module re-implemented over Preact, with CodeMirror for `CodeInput`/`CodeView`, and right-click menus (`menu.tsx`) on `Tree`, `Table` and `Tabs`. It is the panel for good; the runtime's additions to Orca's catalog are asked for with `ui.has(component, prop)` | `dist/panel-html.js`, loaded by `dist/panel.html` (sidebar) and `dist/studio.html` (tab) |
 | `src/shared/` | Pure code: model, URI/shell parsers, Extended JSON, codegen, SQL→MQL | Bundled into the worker and panel; the editor loads the modules it imports **unbundled** |
 | `src/protocol.ts` | The typed contract: every `plugin.request` method and every pushed event | The only coupling between panel and worker |
 
@@ -24,10 +24,11 @@ pure logic in `src/shared/` (with a `*.test.ts` beside it), and a `*-state.ts`/`
 ```sh
 npm run build            # bundles worker, shell thread and panel into dist/
 npm run typecheck        # panel (tsconfig.json) and worker (tsconfig.worker.json), after `npm run types`
-npm test                 # unit, protocol and panel tests; no database
+npm test                 # unit and protocol tests (`orca plugin test`), then the panel specs; no database
+npm run test:panel       # only the panel specs: src/**/*.spec.tsx in happy-dom (dev/test-panel.mjs)
 npm run test:it          # integration tests in test/; needs the dev replica set AND the "test" profile
 npm run test:enterprise  # Kerberos and LDAP; needs the "enterprise" profile
-npm run check            # build + `orca plugin check` (renders the panel) + `orca plugin validate`
+npm run check            # build + `orca plugin check` (the custom editors' files load) + `orca plugin validate`
 ```
 
 The scripts run Orca's CLI through `dev/orca.mjs` (`ORCA_CLI` overrides its path). The build and
@@ -86,10 +87,13 @@ Skills: `/dev-plugin` (load, reload, inspect, screenshot), `/test` (which tests,
   uncommitted changes) and `orca plugin dev reload .` there. Leave its own uncommitted edits
   alone. A change to the manifest's commands, keybindings or access needs the user to approve the
   new fingerprint; don't pass `--approve` yourself.
-- **Screenshots on niri:** `orca plugin shot --act`, `--scenario` and `--theme` are refused (Orca's
-  window can't be hidden), so `dev/shots.sh` doesn't run here. Plain and `--editor` shots work;
-  drive the panel into a view from the worker instead (see `/dev-plugin`). The panel is an HTML
-  panel, so `--act` and `--scenario` don't apply to it anywhere (they drive components panels).
+- **The panel imports nothing from `orca` at run time.** Views take components, atoms and
+  services from `src/ui/` (`import type` from `orca` is fine in `src/ui/services.ts`, which types
+  `window.orca`). The build doesn't map `orca` to anything, and the panel tests' loader refuses it.
+- **Screenshots:** `orca plugin shot` captures the HTML panel but doesn't drive it (`--act` and
+  `--scenario` are for components panels), and `--theme` needs Orca's window hidden, which niri
+  can't do. Plain and `--editor` shots work; drive the panel into a view from the worker
+  (`dev/shots.sh`, `/dev-plugin`) or by hand, then shoot.
 
 ## Conventions
 
@@ -102,8 +106,13 @@ Skills: `/dev-plugin` (load, reload, inspect, screenshot), `/test` (which tests,
 - Tests:
   - `src/shared/*.test.ts` beside their module; worker unit tests in `src/worker/*.test.ts`.
   - `src/worker.test.ts`: the worker's protocol handlers over a mock host. Add protocol tests here.
-  - `src/panel.test.tsx`: the main panel; `src/panel-<feature>.test.tsx` per panel area (admin,
-    aggregate, collection, data, shell, tasks). Add to the matching file.
+  - Panel specs run the real page in happy-dom with `src/ui/testing.tsx` (`mount`, `mockHost`,
+    finders and actions that click, type and right-click through the DOM), under `node --test`
+    (`dev/test-panel.mjs`), not `orca plugin test`, which lets panel code import only `orca`;
+    hence `*.spec.tsx`, which it doesn't pick up. `src/panel.spec.tsx`: the main panel;
+    `src/panel-<feature>.spec.tsx` per panel area (admin, aggregate, collection, data, shell,
+    tasks); `src/ui/ui.spec.tsx`: the UI module's own components (menus, CodeInput, folding). Add
+    to the matching file. `src/test-menus.ts` right-clicks for a spec and picks an item.
   - `test/*.test.ts`: integration tests, gated on `MONGO_STUDIO_IT=1` /
     `MONGO_STUDIO_IT_ENTERPRISE=1`.
 - Commit messages: `Mongo Studio: <what changed, for a user>`; releases are

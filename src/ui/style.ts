@@ -1,6 +1,6 @@
-// The HTML panel's look: Orca's components panel redrawn from the frame's theme variables
-// (`--orca-*`), so every Orca theme, light or dark, applies. Sizes follow Orca's components
-// (Tailwind's scale: text-sm 14px, text-xs 12px; gaps xs 4, sm 8, md 12, lg 16).
+// The panel's look, drawn from the frame's theme variables (`--orca-*`), so every Orca theme,
+// light or dark, applies. It matches Orca's own panels: sizes follow Tailwind's scale as Orca's
+// do (text-sm 14px, text-xs 12px; gaps xs 4, sm 8, md 12, lg 16).
 import { SYNTAX_CSS } from '../editor/style'
 
 export const PANEL_CSS = SYNTAX_CSS + `
@@ -220,10 +220,9 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
 /* Its own icon only: the buttons under it keep theirs. */
 .ms-empty > .ms-icon { width: 24px; height: 24px; color: var(--orca-muted-foreground); }
-.ms-unsupported { border: 1px dashed var(--orca-border); border-radius: var(--ms-radius); padding: 6px 8px; font-size: 12px; color: var(--orca-muted-foreground); }
 
 /* Table: one scroll area for header and rows, so the header scrolls sideways with its cells and
-   rows paint across every column (Orca's own Table keeps the header outside it). */
+   rows paint across every column. */
 .ms-grid { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--orca-border); border-radius: var(--ms-radius); font-size: 12px; outline: none; overflow: hidden; }
 .ms-grid-scroll { overflow: auto; min-height: 0; }
 .ms-grid-scroll[data-max-height=sm] { max-height: 16rem; } .ms-grid-scroll[data-max-height=md] { max-height: 24rem; } .ms-grid-scroll[data-max-height=lg] { max-height: 32rem; }

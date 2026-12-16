@@ -1,7 +1,7 @@
 // The Shell tab: results of the newest shell run (from any .mongodb.js editor), paged like a
 // query's. A find result can open as a query in its collection's tab, and any find or aggregate
 // becomes driver code.
-import { atom, plugin, read, set, update } from 'orca'
+import { atom, plugin, read, set, update } from '../ui'
 import type { QueryText, ShellResultInfo, ShellRunSummary } from '../protocol'
 import type { CodeLanguage } from '../shared/codegen'
 import { toShellInline } from '../shared/ejson-view'

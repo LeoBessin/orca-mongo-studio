@@ -17,8 +17,8 @@ import {
   Text,
   Textarea,
   Toolbar,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import { CSV_TYPES, type CsvType } from '../shared/csv'
 import { toShell } from '../shared/ejson-view'
 import { adminTabs, aguard, changeAdmin, closeAdmin, connectionName, isReadOnly, numberText } from './admin-state'
@@ -45,7 +45,7 @@ const MODES = [
   { value: 'merge', label: 'Merge by _id', description: 'Set the file\'s fields on the document with the same _id, or insert it' }
 ]
 
-function Columns({ t }: { t: ImportTab }): OrcaNode {
+function Columns({ t }: { t: ImportTab }): UiNode {
   const cols = t.columns
   if (!cols) return null
   const sel = cols.find((c) => c.name === t.columnSelected)
@@ -77,7 +77,7 @@ function Columns({ t }: { t: ImportTab }): OrcaNode {
   )
 }
 
-function Preview({ t }: { t: ImportTab }): OrcaNode {
+function Preview({ t }: { t: ImportTab }): UiNode {
   const p = t.preview
   if (!p) return null
   return (
@@ -113,7 +113,7 @@ function Preview({ t }: { t: ImportTab }): OrcaNode {
   )
 }
 
-export function ImportTabView({ id }: { id: string }): OrcaNode {
+export function ImportTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t || t.kind !== 'import') return null
   const p = t.preview

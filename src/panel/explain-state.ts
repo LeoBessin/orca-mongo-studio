@@ -1,6 +1,6 @@
 // Explain plans on a tab: the find in a collection tab's query bar, or an aggregation tab's
 // pipeline. The worker reads the server's answer into a summary and a stage tree.
-import { atom, plugin, read, set } from 'orca'
+import { atom, plugin, read, set } from '../ui'
 import { allNodeKeys, type ExplainVerbosity } from '../shared/explain'
 import { pipelineOf } from '../shared/pipeline'
 import { change, specFromText, tab, type ExplainState } from './collection-state'

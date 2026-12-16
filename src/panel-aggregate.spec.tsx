@@ -1,7 +1,7 @@
 // Aggregation tabs and explain plans over a stand-in worker: building a pipeline stage by stage,
 // the preview, running and paging, $out confirmation, text mode, views, saved pipelines, and the
 // explain section on collection and aggregation tabs.
-import { assert, describe, hostError, mockHost, mount, test, type MockRequests } from 'orca/testing'
+import { assert, describe, hostError, mockHost, mount, test, type MockRequests } from './ui/testing'
 import type { AggOptions, ConnectionsState, ExplainResult, Namespace, PreviewResult, QueryPage, SavedPipeline, ShellRunSummary } from './protocol'
 import type { JsonObject, JsonValue } from './shared/ejson-view'
 import { summarizeExplain } from './shared/explain'

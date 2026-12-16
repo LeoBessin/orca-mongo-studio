@@ -1,7 +1,7 @@
-/** @jsxImportSource preact */
-// Orca's components catalog drawn in the HTML panel's own page, with the props and behaviour of
-// Orca's components panel (src/renderer/src/components/plugins/declarative/ in Orca), so the
-// panel's views run unchanged. Code components (CodeView, CodeInput) are in code.tsx.
+// The panel's components: layout, text, buttons, form controls, Tabs, Collapsible, Table and
+// Tree, drawn from Orca's theme (style.ts). Their names and props follow Orca's own component
+// catalog, which the panel was first written for; the code components (CodeView, CodeInput) are
+// in code.tsx and the right-click menus of Tree, Table and Tabs in menu.tsx.
 import type { ComponentChildren, JSX } from 'preact'
 import { Component } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
@@ -11,10 +11,10 @@ import type {
   MarkdownProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
   SkeletonProps, SliderProps, SpinnerProps, StackProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
   TextProps, ToolbarProps, TreeItem, TreeProps
-} from 'orca'
-import type { Menu, TableMenuTarget } from '../panel/menu'
+} from './types'
 import { Icon } from './icons'
-import { isMenuKey, openFromKey, openFromMouse } from './menu'
+import { openExternal } from './services'
+import { isMenuKey, openFromKey, openFromMouse, type Menu } from './menu'
 
 type Kids = { children?: ComponentChildren }
 const IS_MAC = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac')
@@ -23,7 +23,7 @@ const same = (a: unknown, b: unknown): boolean =>
   Object.is(a, b) || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => Object.is(x, b[i])))
 
 /**
- * A control's value as Orca keeps it: `defaultValue` seeds it, the person's edits change it at
+ * A control's value: `defaultValue` seeds it, the person's edits change it at
  * once, and a changed `value` from the plugin replaces it (an echo of the edit does not, since it
  * equals what is shown). `value` without `onChange` is read-only.
  */
@@ -171,7 +171,9 @@ export function Link({ href, onPress, children }: LinkProps & Kids) {
       role="link"
       class="ms-link"
       onClick={() => {
-        if (href) void globalThis.orca?.shell?.openExternal(href)
+        // A refusal (no permission, no `shell` in this frame) goes to the console; the person
+        // cancelling is an answer, not an error.
+        if (href) void openExternal(href).catch((error: unknown) => console.error('Mongo Studio: could not open the link:', error))
         onPress?.()
       }}
     >
@@ -587,10 +589,9 @@ export function Slider(props: SliderProps) {
 
 type TabElement = { props: TabProps & Kids }
 
-/** Holds only `Tab`; only the selected tab's children are drawn. This runtime's additions to
- *  Orca's Tabs: `actions`, controls drawn at the right of the strip, and `menu`, a tab's
- *  right-click menu (menu.tsx). */
-export function Tabs(props: TabsProps & Kids & { actions?: ComponentChildren; menu?: (tab: { value: string }) => Menu }) {
+/** Holds only `Tab`; only the selected tab's children are drawn. `actions` are controls drawn at
+ *  the right of the strip, and `menu` is a tab's right-click menu (menu.tsx). */
+export function Tabs(props: TabsProps) {
   const tabs = flatten(props.children).filter((c): c is TabElement => typeof c === 'object' && c !== null && (c as { type?: unknown }).type === Tab)
   const first = tabs.find((t) => !t.props.disabled)?.props.value ?? ''
   const { value, change } = useHostValue(props.value, props.defaultValue, first, props.onChange)
@@ -606,6 +607,7 @@ export function Tabs(props: TabsProps & Kids & { actions?: ComponentChildren; me
             type="button"
             role="tab"
             class="ms-tab"
+            data-key={t.props.value}
             aria-selected={t.props.value === active}
             disabled={t.props.disabled}
             title={t.props.label}
@@ -696,11 +698,11 @@ function nextSelection(mode: 'single' | 'multiple', selected: readonly string[],
  * Rows scroll inside the table and only those in view are drawn. The header row sits in the same
  * scroll area, sticky at the top, so it scrolls sideways with the cells.
  *
- * `menu`, this runtime's addition, is the right-click menu of a cell, a row or a column header.
+ * `menu` is the right-click menu of a cell, a row or a column header.
  * Right-clicking a row outside the selection selects it first, so the menu acts on what is
  * selected. From the keyboard, Left and Right pick the cell whose menu the Menu key opens.
  */
-export function Table(props: TableProps & { menu?: (target: TableMenuTarget) => Menu }) {
+export function Table(props: TableProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(Number.POSITIVE_INFINITY)
@@ -803,6 +805,7 @@ export function Table(props: TableProps & { menu?: (target: TableMenuTarget) => 
         key={row.key}
         role="row"
         class="ms-grid-row"
+        data-key={row.key}
         aria-selected={mode === 'none' ? undefined : isSelected}
         aria-disabled={row.disabled || undefined}
         data-current={isSelected}
@@ -898,6 +901,7 @@ export function Table(props: TableProps & { menu?: (target: TableMenuTarget) => 
                   key={c.key}
                   role="columnheader"
                   class="ms-grid-th"
+                  data-col={c.key}
                   data-cell-align={c.align ?? 'start'}
                   aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
                   onContextMenu={(e) => {
@@ -958,10 +962,10 @@ function visibleTreeRows(items: readonly TreeItem[], expanded: ReadonlySet<strin
 
 type ItemRow = Extract<TreeRow, { kind: 'item' }>
 
-/** A WAI-ARIA tree: one tab stop, arrow keys move, expand and collapse, Enter acts. `menu`, this
- *  runtime's addition, is an item's right-click menu: opening it selects the item first, so the
- *  menu and the actions under the tree are about the same one. */
-export function Tree(props: TreeProps & { menu?: (item: { key: string }) => Menu }) {
+/** A WAI-ARIA tree: one tab stop, arrow keys move, expand and collapse, Enter acts. `menu` is an
+ *  item's right-click menu: opening it selects the item first, so the menu and what the panel
+ *  shows for the selected item are about the same one. */
+export function Tree(props: TreeProps) {
   const controlled = props.expanded?.join('\u0000')
   const open = useRef<{ controlled: string | undefined; keys: Set<string> } | null>(null)
   open.current ??= { controlled, keys: new Set(props.expanded ?? props.defaultExpanded ?? []) }
@@ -1018,6 +1022,7 @@ export function Tree(props: TreeProps & { menu?: (item: { key: string }) => Menu
             }}
             role="treeitem"
             class="ms-treeitem"
+            data-key={row.item.key}
             aria-level={row.level}
             aria-expanded={row.expandable ? row.expanded : undefined}
             aria-selected={selection.value === row.item.key}
@@ -1078,11 +1083,7 @@ export function Tree(props: TreeProps & { menu?: (item: { key: string }) => Menu
   )
 }
 
-// ---- Fallbacks ----
-
-export function Unsupported({ name }: { name: string }) {
-  return <div class="ms-unsupported">{name} is not available in this panel</div>
-}
+// ---- Errors ----
 
 /** Keeps the panel usable when one view throws: the error shows where the view was. */
 export class ErrorBoundary extends Component<Kids, { error: unknown }> {
