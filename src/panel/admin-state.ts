@@ -2,7 +2,7 @@
 // drop), a database (create collections, profiler, drop), its users and roles, a server's status
 // and current operations, and the Schema Explorer. They sit in the panel's tab row next to the
 // collection tabs (`tabOrder`), with their own state in one atom, changed through `changeAdmin`.
-import { atom, read, set, update } from 'orca'
+import { atom, read, set, update } from '../ui'
 import type {
   CollectionInfo,
   CurrentOp,

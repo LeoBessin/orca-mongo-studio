@@ -1,14 +1,14 @@
 // A notice: what the last action did, or why it failed, with a button to dismiss it.
-// Orca draws a Callout without a title as a GitHub alert headed by its tone ("Tip" for success,
-// "Caution" for danger), which read as advice rather than as an outcome. Each notice names what
+// A Callout without a title is headed by its tone, as a GitHub alert is ("Tip" for success,
+// "Caution" for danger), which reads as advice rather than as an outcome. Each notice names what
 // it is instead.
-import { Box, Callout, IconButton, read, Row, Text, type OrcaNode } from 'orca'
+import { Box, Callout, IconButton, read, Row, Text, type UiNode } from '../ui'
 import { change, collTabs, type NoticeAt, type TabNotice } from './collection-state'
 
 const TITLES: Record<TabNotice['tone'], string> = { success: 'Done', danger: 'Error', neutral: 'Note' }
 const ICONS = { success: 'check', danger: 'error', neutral: 'info' } as const
 
-export function NoticeCallout({ notice, onDismiss }: { notice: Pick<TabNotice, 'tone' | 'text'>; onDismiss: () => void }): OrcaNode {
+export function NoticeCallout({ notice, onDismiss }: { notice: Pick<TabNotice, 'tone' | 'text'>; onDismiss: () => void }): UiNode {
   return (
     <Callout tone={notice.tone} icon={ICONS[notice.tone]} title={TITLES[notice.tone]}>
       <Row justify="between" align="start" gap="xs">
@@ -34,7 +34,7 @@ export function noticePlace(notice: Pick<TabNotice, 'at'>, places: readonly Noti
 
 /** A collection or aggregation tab's notice, drawn only at `at` among the tab's `places`, or
  *  wherever it is when `at` is left out (a document, the Shell tab). */
-export function TabNoticeView({ id, at, places = [] }: { id: string; at?: NoticeAt; places?: readonly NoticeAt[] }): OrcaNode {
+export function TabNoticeView({ id, at, places = [] }: { id: string; at?: NoticeAt; places?: readonly NoticeAt[] }): UiNode {
   const notice = read(collTabs)[id]?.notice
   if (!notice || (at && noticePlace(notice, places) !== at)) return null
   return <NoticeCallout notice={notice} onDismiss={() => change(id, () => ({ notice: undefined }))} />

@@ -1,7 +1,7 @@
 // The Export tab: a find (from a collection tab's query bar), a pipeline (from an aggregation tab)
 // or a whole database, to JSON, CSV or BSON (the save dialog or a path), or into a collection on
 // any saved connection. Pasting what was copied in the tree opens it set up as a copy.
-import { plugin } from 'orca'
+import { plugin } from '../ui'
 import type { AggOptions, ExportDestination, ExportFormat, ExportOptions, ExportSource, Namespace, QuerySpec, WriteMode } from '../protocol'
 import type { JsonObject, JsonValue } from '../shared/ejson-view'
 import { toShellInline } from '../shared/ejson-view'

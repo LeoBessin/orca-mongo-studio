@@ -19,8 +19,8 @@ import {
   Table,
   Text,
   Toolbar,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import { formatBytes } from '../shared/nodes'
 import { adminTabs, aguard, changeAdmin, closeAdmin, isReadOnly, numberText, type ServerTab } from './admin-state'
 import { NoticeBar } from './admin-notice'
@@ -32,7 +32,7 @@ function rateText(n: number): string {
   return n >= 100 ? numberText(Math.round(n)) : String(Math.round(n * 10) / 10)
 }
 
-function Rates({ t }: { t: ServerTab }): OrcaNode {
+function Rates({ t }: { t: ServerTab }): UiNode {
   const r = rates(t)
   if (!r) return <Text size="xs" muted>Rates show after a second reading: refresh, or turn on live.</Text>
   const ops = ['insert', 'query', 'update', 'delete', 'getmore', 'command'].map((k) => `${k} ${rateText(r[`op.${k}`] ?? 0)}`).join(' · ')
@@ -40,7 +40,7 @@ function Rates({ t }: { t: ServerTab }): OrcaNode {
   return <Text size="xs">{`Per second: ${ops}${net}`}</Text>
 }
 
-function Ops({ t }: { t: ServerTab }): OrcaNode {
+function Ops({ t }: { t: ServerTab }): UiNode {
   const f = t.opsFilter
   const sel = t.ops?.find((o) => o.opid === t.opSelected)
   const kill = t.ops?.find((o) => o.opid === t.confirmKill)
@@ -123,7 +123,7 @@ function Ops({ t }: { t: ServerTab }): OrcaNode {
   )
 }
 
-export function ServerTabView({ id }: { id: string }): OrcaNode {
+export function ServerTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t || t.kind !== 'server') return null
   const s = t.status

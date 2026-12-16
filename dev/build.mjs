@@ -10,12 +10,10 @@
 //   connection asks for them. The driver reports each one as missing; Kerberos gets its own
 //   message (src/worker/client.ts).
 // - dist/panel-html.js, with dist/panel.html (the sidebar panel's page) and dist/studio.html (the
-//   "studio" editor tab's). The panel's views (src/panel/) are written for an Orca components
-//   panel; until Orca's components offer what they need (CodeInput, folding, a Table header that
-//   scrolls), src/html/ re-implements the `orca` module over Preact and draws them in the page,
-//   with CodeMirror for the code components. Orca serves an installed plugin's frame at most 32
-//   requests at a time and answers 503 past that, which fails a module graph as wide as the
-//   panel's (about 60 files loaded at once), so it ships as one module.
+//   "studio" editor tab's): the panel (src/main.tsx, src/panel/) with its UI module (src/ui/:
+//   Preact, CodeMirror, lucide). Orca serves an installed plugin's frame at most 32 requests at a
+//   time and answers 503 past that, which fails a module graph as wide as the panel's (about 60
+//   files loaded at once), so it ships as one module.
 import { build, context } from 'esbuild'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -93,26 +91,25 @@ const worker = {
   }
 }
 
-// In the panel, `orca` is src/html/ and the shell editor's pre-bundled CodeMirror is the npm
-// packages, so the panel and `editorTheme` share one copy of @codemirror/state.
-const htmlRuntime = {
-  name: 'html-runtime',
+// In the panel, the shell editor's pre-bundled CodeMirror (imported by `editorTheme`) is the npm
+// packages, so the panel and `editorTheme` share one copy of @codemirror/state. The panel tests
+// load it the same way (dev/panel-test-hooks.mjs).
+const sharedCodeMirror = {
+  name: 'shared-codemirror',
   setup(b) {
-    b.onResolve({ filter: /^orca$/ }, () => ({ path: join(root, 'src/html/orca.ts') }))
-    b.onResolve({ filter: /^orca\/jsx(-dev)?-runtime$/ }, () => ({ path: join(root, 'src/html/jsx-runtime.ts') }))
-    b.onResolve({ filter: /vendor\/codemirror\.js$/ }, () => ({ path: join(root, 'src/html/codemirror.ts') }))
+    b.onResolve({ filter: /vendor\/codemirror\.js$/ }, () => ({ path: join(root, 'src/ui/codemirror.ts') }))
   }
 }
 
 const htmlPanel = {
   ...common,
-  entryPoints: { 'panel-html': 'src/html/main.tsx' },
+  entryPoints: { 'panel-html': 'src/main.tsx' },
   platform: 'browser',
   target: 'es2022',
   jsx: 'automatic',
-  jsxImportSource: 'orca',
-  plugins: [htmlRuntime],
-  banner: { js: generated('src/html/main.tsx and src/panel.tsx') }
+  jsxImportSource: 'preact',
+  plugins: [sharedCodeMirror],
+  banner: { js: generated('src/main.tsx') }
 }
 
 // The sidebar panel's page and the "studio" editor tab's: the same bundle, and a meta tag that

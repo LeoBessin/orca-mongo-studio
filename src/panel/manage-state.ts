@@ -1,6 +1,6 @@
 // The Manage tab of a collection: statistics, the index manager, validation rules, and rename,
 // make capped, clear and drop. Destructive actions ask first, naming the namespace and its count.
-import { plugin } from 'orca'
+import { plugin } from '../ui'
 import type { Namespace, ValidationAction, ValidationLevel } from '../protocol'
 import { isObject, toShell, type JsonObject } from '../shared/ejson-view'
 import { buildIndex, emptyIndexDraft, type IndexDraft, type IndexKeyRow } from '../shared/index-spec'

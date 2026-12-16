@@ -1,7 +1,7 @@
 // Collection tabs: each open collection, view or time-series collection is a tab with its own
 // query bar, results, editors, Query Builder and history. All tabs live in one atom, changed
 // immutably through `change(id, ...)`, so a tab's state survives switching between tabs.
-import { atom, plugin, read, set, update } from 'orca'
+import { atom, plugin, read, set, update } from '../ui'
 import type { AggOptions, CopyItem, CountResult, ExplainResult, Namespace, PreviewResult, QueryLibrary, QueryPage, QuerySpec, QueryText, SavedPipeline, UpdatePreview } from '../protocol'
 import type { ExplainVerbosity } from '../shared/explain'
 import { hasWriteStage, type StageDraft } from '../shared/pipeline'
@@ -780,7 +780,8 @@ export function resetQuery(id: string): Promise<void> {
 
 // ---- Rows, selection and documents ----
 
-/** Orca refuses a whole Table when a row key passes 1,024 characters or two rows share one. */
+/** The longest `_id` used as a row key (Orca's own Table refused keys past 1,024 characters; the
+ *  panel keeps keys that short). Two rows never share a key: the Table tells them apart by it. */
 const ROW_KEY_MAX = 1000
 
 /** Table row keys for a page: each document's `_id`, or its place on the page (`#3`) when it has

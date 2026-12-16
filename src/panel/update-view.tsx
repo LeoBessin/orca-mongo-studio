@@ -1,7 +1,7 @@
 // Update many: the card under a collection's results. Choose the documents (the selected rows, the
 // query's matches, or the whole collection), write the update, preview it (how many documents, and
 // one before and after), confirm, and see what changed.
-import { Box, Button, Callout, Card, CodeView, Input, Progress, RadioGroup, Row, Skeleton, Table, Text, Textarea, type OrcaNode } from 'orca'
+import { Box, Button, Callout, Card, CodeView, Input, Progress, RadioGroup, Row, Skeleton, Table, Text, Textarea, type UiNode } from '../ui'
 import { toShell } from '../shared/ejson-view'
 import { scopeIsEverything } from '../shared/update-spec'
 import { numberText } from './admin-state'
@@ -53,7 +53,7 @@ function reachText(p: NonNullable<BulkUpdate['preview']>): string {
   return `${r.approximate ? 'About ' : ''}${plural(r.count, 'document')} would be updated.`
 }
 
-function Preview({ t, p, plan }: { t: CollTab; p: NonNullable<BulkUpdate['preview']>; plan: BulkPlan }): OrcaNode {
+function Preview({ t, p, plan }: { t: CollTab; p: NonNullable<BulkUpdate['preview']>; plan: BulkPlan }): UiNode {
   if (p.loading) return <Skeleton lines={3} label="Counting and trying the update on one document" />
   if (p.error) return <Callout tone="danger" icon="error" title="The preview failed">{p.error}</Callout>
   const r = p.result!
@@ -95,7 +95,7 @@ function Preview({ t, p, plan }: { t: CollTab; p: NonNullable<BulkUpdate['previe
   )
 }
 
-function Confirm({ t, p, plan }: { t: CollTab; p: NonNullable<BulkUpdate['preview']>; plan: BulkPlan }): OrcaNode {
+function Confirm({ t, p, plan }: { t: CollTab; p: NonNullable<BulkUpdate['preview']>; plan: BulkPlan }): UiNode {
   const b = t.bulk!
   const everything = scopeIsEverything(p.scope)
   const n = p.result!.count
@@ -118,7 +118,7 @@ function Confirm({ t, p, plan }: { t: CollTab; p: NonNullable<BulkUpdate['previe
   )
 }
 
-export function UpdateMany({ t }: { t: CollTab }): OrcaNode {
+export function UpdateMany({ t }: { t: CollTab }): UiNode {
   const b = t.bulk
   if (!b) return null
   const plan = bulkPlan(t)

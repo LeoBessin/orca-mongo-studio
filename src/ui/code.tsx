@@ -1,21 +1,21 @@
-/** @jsxImportSource preact */
-// The code components of the HTML panel, both on CodeMirror:
+// The panel's code components, both on CodeMirror:
 // - CodeView: read-only code, highlighted, with arrays and objects that fold from the gutter,
 //   "Fold all", "Fold to level 2" (one line per document in a page of results) and "Unfold all".
 //   Copying still copies the full text: folding only hides lines.
-// - CodeInput: the editable code field proposed to Orca (stablyai/orca#47702), with its props:
-//   highlighting, suggestions filtered on the word before the cursor (`wordChars`), none inside
-//   a string (`quotes`), diagnostics underlined, and `rows`/`maxRows` with Enter or Cmd/Ctrl+Enter
+// - CodeInput: an editable code field (the query bar, the pipeline text): highlighting,
+//   suggestions filtered on the word before the cursor (`wordChars`), none inside a string
+//   (`quotes`), diagnostics underlined, and `rows`/`maxRows` with Enter or Cmd/Ctrl+Enter
 //   submitting.
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks'
 import {
-  acceptCompletion, autocompletion, c, csharp, ensureSyntaxTree, javascriptLanguage, LanguageSupport, java, python, ruby, StreamLanguage, bracketMatching, codeFolding, Compartment, completionKeymap, defaultKeymap,
+  acceptCompletion, Annotation, autocompletion, c, csharp, ensureSyntaxTree, javascriptLanguage, LanguageSupport, java, python, ruby, StreamLanguage, bracketMatching, codeFolding, Compartment, completionKeymap, defaultKeymap,
   drawSelection, EditorState, EditorView, foldAll, foldEffect, foldGutter, foldKeymap, foldable, foldedRanges, highlightSpecialChars,
   history, historyKeymap, insertNewlineAndIndent, javascript, json, keymap, lineNumbers, placeholder as placeholderExt, Prec,
   setDiagnostics, unfoldAll, type Completion, type CompletionContext, type CompletionResult, type Diagnostic, type Extension
 } from './codemirror'
 import { editorTheme } from '../editor/style'
 import { foldSummary, insideString, wordPattern } from '../shared/code-text'
+import type { CodeInputProps, CodeViewProps } from './types'
 
 const IS_MAC = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac')
 
@@ -123,7 +123,7 @@ function foldedLines(state: EditorState): number[] {
   return lines
 }
 
-export function CodeView(props: { code: string; language?: string; label?: string; lineNumbers?: boolean; wrap?: boolean; maxHeight?: 'sm' | 'md' | 'lg' | 'none' }) {
+export function CodeView(props: CodeViewProps) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const config = `${props.language ?? ''}|${props.lineNumbers ?? false}|${props.wrap ?? false}`
@@ -194,26 +194,9 @@ export function CodeView(props: { code: string; language?: string; label?: strin
 
 // ---- CodeInput ----
 
-export type CodeCompletion = { label: string; detail?: string; insert?: string; kind?: 'field' | 'operator' | 'function' | 'keyword' | 'value' }
-export type CodeDiagnostic = { from: number; to: number; message: string; tone?: 'danger' | 'warning' }
-export type CodeInputProps = {
-  label: string
-  labelHidden?: boolean
-  value?: string
-  defaultValue?: string
-  placeholder?: string
-  invalid?: boolean
-  disabled?: boolean
-  language?: string
-  rows?: number
-  maxRows?: number
-  completions?: readonly CodeCompletion[]
-  wordChars?: string
-  quotes?: string
-  diagnostics?: readonly CodeDiagnostic[]
-  onChange?: (value: string) => void
-  onSubmit?: (value: string) => void
-}
+/** Marks the text a changed `value` puts in a CodeInput: the view's own, not typed, so not sent
+ *  back with `onChange` (which would also change state while the page renders). */
+const fromValue = Annotation.define<boolean>()
 
 const KIND_TYPE = { field: 'property', operator: 'keyword', function: 'function', keyword: 'keyword', value: 'constant' } as const
 const LINE_HEIGHT = 20
@@ -279,7 +262,7 @@ export function CodeInput(props: CodeInputProps) {
       ),
       keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap]),
       EditorView.updateListener.of((u) => {
-        if (!u.docChanged) return
+        if (!u.docChanged || u.transactions.every((tr) => tr.annotation(fromValue))) return
         const text = u.state.doc.toString()
         if (latest.current.onChange) {
           sent.current.push(text)
@@ -318,7 +301,7 @@ export function CodeInput(props: CodeInputProps) {
     }
     if (doc === props.value) return
     const head = Math.min(v.state.selection.main.head, props.value.length)
-    v.dispatch({ changes: { from: 0, to: doc.length, insert: props.value }, selection: { anchor: head } })
+    v.dispatch({ changes: { from: 0, to: doc.length, insert: props.value }, selection: { anchor: head }, annotations: fromValue.of(true) })
   }, [props.value])
 
   useEffect(() => {

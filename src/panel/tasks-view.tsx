@@ -17,8 +17,8 @@ import {
   Text,
   Toolbar,
   update,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import { describeTask, taskConnections, taskKindLabel, taskWriteConnection, type Task } from '../shared/tasks'
 import { aguard, connectionName, isReadOnly, numberText } from './admin-state'
 import { jobRunning } from './data-state'
@@ -63,7 +63,7 @@ function missingConnection(task: Task): boolean {
   return taskConnections(task.request).some((id) => !known.has(id))
 }
 
-function Selected({ task }: { task: Task }): OrcaNode {
+function Selected({ task }: { task: Task }): UiNode {
   const u = read(tasksUi)
   const box = u.runs[task.id]
   const running = jobRunning(box)
@@ -134,7 +134,7 @@ function Selected({ task }: { task: Task }): OrcaNode {
   )
 }
 
-export function TasksView(): OrcaNode {
+export function TasksView(): UiNode {
   const list = read(taskList)
   const error = read(tasksError)
   const u = read(tasksUi)
@@ -192,7 +192,7 @@ export function TaskSaver({ tabId, task, taskName, placeholder, kinds }: {
   taskName: string
   placeholder: string
   kinds: { kind: 'export' | 'import' | 'compare' | 'sync'; label: string }[]
-}): OrcaNode {
+}): UiNode {
   return (
     <Collapsible title="Save as task" description={task ? `Saved as "${task.name}"` : 'Run it again later from Saved tasks'}>
       <Box gap="sm">

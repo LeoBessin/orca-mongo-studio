@@ -17,8 +17,8 @@ import {
   Text,
   Textarea,
   type KeyValueItem,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import { idKey, isoDate, valueText } from '../shared/ejson-view'
 import { adminTabs, aguard, changeAdmin, closeAdmin, isReadOnly, numberText } from './admin-state'
 import { NoticeBar } from './admin-notice'
@@ -37,7 +37,7 @@ function language(name: string, type?: string): string {
   return 'text'
 }
 
-function Selected({ t }: { t: GridfsTab }): OrcaNode {
+function Selected({ t }: { t: GridfsTab }): UiNode {
   const f = selectedFile(t)
   if (!f) return <Text size="xs" muted>Select a file for its details, a preview, and to download, rename or delete it.</Text>
   const p = t.preview?.key === t.selected ? t.preview : undefined
@@ -114,7 +114,7 @@ function Selected({ t }: { t: GridfsTab }): OrcaNode {
   )
 }
 
-function Upload({ t }: { t: GridfsTab }): OrcaNode {
+function Upload({ t }: { t: GridfsTab }): UiNode {
   const u = t.upload
   const set = (change: Partial<GridfsTab['upload']>): void => changeAdmin(t.id, 'gridfs', (x) => ({ upload: { ...x.upload, ...change } }))
   const running = jobRunning(u.job)
@@ -148,7 +148,7 @@ function Upload({ t }: { t: GridfsTab }): OrcaNode {
   )
 }
 
-export function GridfsTabView({ id }: { id: string }): OrcaNode {
+export function GridfsTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t || t.kind !== 'gridfs') return null
   const files = t.files ?? []

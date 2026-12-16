@@ -14,8 +14,8 @@ import {
   Table,
   Text,
   Toolbar,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import { adminTabs, aguard, changeAdmin, closeAdmin, numberText } from './admin-state'
 import { NoticeBar } from './admin-notice'
 import { QueryCodeInput } from './code-input'
@@ -29,9 +29,9 @@ import { connections } from './state'
 import { PlaceLine } from './place-view'
 import { GAP } from './layout'
 
-function QueryFields({ t }: { t: ExportTab }): OrcaNode {
+function QueryFields({ t }: { t: ExportTab }): UiNode {
   if (t.from.kind !== 'query') return null
-  const field = (key: keyof ExportTab['query'], label: string, placeholder: string): OrcaNode => {
+  const field = (key: keyof ExportTab['query'], label: string, placeholder: string): UiNode => {
     const error = t.queryErrors[key]
     const box = { label, labelHidden: true, value: t.query[key], placeholder, invalid: Boolean(error), onChange: (v: string) => setExport(t.id, (x) => ({ query: { ...x.query, [key]: v }, queryErrors: { ...x.queryErrors, [key]: undefined } })) }
     return (
@@ -52,7 +52,7 @@ function QueryFields({ t }: { t: ExportTab }): OrcaNode {
   )
 }
 
-function CsvOptions({ t }: { t: ExportTab }): OrcaNode {
+function CsvOptions({ t }: { t: ExportTab }): UiNode {
   const c = t.csv
   const sel = c.selected.filter((f) => c.fields.includes(f))
   const one = sel.length === 1 ? sel[0]! : undefined
@@ -99,7 +99,7 @@ function CsvOptions({ t }: { t: ExportTab }): OrcaNode {
   )
 }
 
-function TargetOptions({ t }: { t: ExportTab }): OrcaNode {
+function TargetOptions({ t }: { t: ExportTab }): UiNode {
   const x = t.target
   const conns = read(connections)?.connections ?? []
   const many = t.from.kind === 'database'
@@ -139,7 +139,7 @@ const FORMATS = [
   { value: 'collection', label: 'Another collection', description: 'On this or another connection' }
 ]
 
-export function ExportTabView({ id }: { id: string }): OrcaNode {
+export function ExportTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t || t.kind !== 'export') return null
   const running = jobRunning(t.job)

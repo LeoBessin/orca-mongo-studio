@@ -1,6 +1,6 @@
 // The Explain plan section of a collection or aggregation tab: a summary with warnings, the plan's
 // stages as a tree (select one for its details), and the server's raw answer.
-import { Box, Button, Callout, CodeView, Collapsible, KeyValue, Row, Select, Skeleton, Text, Toolbar, Tree, type KeyValueItem, type OrcaNode, type TreeItem } from 'orca'
+import { Box, Button, Callout, CodeView, Collapsible, KeyValue, Row, Select, Skeleton, Text, Toolbar, Tree, type KeyValueItem, type UiNode, type TreeItem } from '../ui'
 import { findNode, nodeLabel, nodeStats, VERBOSITY_OPTIONS, type ExplainSummary, type ExplainVerbosity, type PlanNode } from '../shared/explain'
 import type { CollTab } from './collection-state'
 import { changeExplain, explainOf, runExplain, setVerbosity, toggleNode } from './explain-state'
@@ -39,7 +39,7 @@ function treeItem(n: PlanNode, expanded: Set<string>): TreeItem {
   return item
 }
 
-function NodeDetails({ n }: { n: PlanNode }): OrcaNode {
+function NodeDetails({ n }: { n: PlanNode }): UiNode {
   const items: KeyValueItem[] = []
   if (n.nReturned !== undefined) items.push({ label: 'Returned', value: fmt(n.nReturned) })
   if (n.keysExamined !== undefined) items.push({ label: 'Keys examined', value: fmt(n.keysExamined) })
@@ -55,7 +55,7 @@ function NodeDetails({ n }: { n: PlanNode }): OrcaNode {
   )
 }
 
-function Visual({ t }: { t: CollTab }): OrcaNode {
+function Visual({ t }: { t: CollTab }): UiNode {
   const ex = explainOf(t.id)
   const s = ex.result!.summary
   const selected = ex.selected ? findNode(s.stages, ex.selected) : undefined
@@ -85,7 +85,7 @@ function Visual({ t }: { t: CollTab }): OrcaNode {
   )
 }
 
-export function ExplainSection({ t }: { t: CollTab }): OrcaNode {
+export function ExplainSection({ t }: { t: CollTab }): UiNode {
   const ex = explainOf(t.id)
   const r = ex.result
   const what = t.agg ? 'the pipeline' : 'the query'

@@ -1,7 +1,7 @@
 // The right-click menu of the panel's tabs (see menu.ts): close a tab, the others, or those to its
 // right, as each tab's own close button would. Connections always stays. Closing several leaves
 // out the connection form, which may hold a connection being typed in.
-import { read, set } from 'orca'
+import { read, set } from '../ui'
 import { adminTabs, closeAdmin } from './admin-state'
 import { closeTab, collTabs, tabOrder } from './collection-state'
 import { tidy, type Menu } from './menu'

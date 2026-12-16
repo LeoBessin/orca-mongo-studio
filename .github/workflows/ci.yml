@@ -1,5 +1,6 @@
-# Typecheck, unit/panel tests, the committed dist/, the panel render check, and the integration
-# tests against the `test` profile of dev/docker-compose.yml. The enterprise tests (Kerberos,
+# Typecheck, unit tests and the panel tests (the panel's page in happy-dom), the committed dist/,
+# `orca plugin check`, and the integration tests against the `test` profile of
+# dev/docker-compose.yml. The enterprise tests (Kerberos,
 # LDAP) stay out: they need MongoDB Enterprise and are slow; run `npm run test:enterprise` locally.
 name: CI
 
@@ -66,7 +67,7 @@ jobs:
             exit 1
           fi
 
-      # Renders the shell editor and validates the manifest.
+      # Checks that the panel's and editors' files load, and validates the manifest.
       - run: npm run check
 
       # `npm test` points the manifest's main at src/worker.ts for the run; a crash could leave it.

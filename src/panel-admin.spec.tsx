@@ -1,7 +1,7 @@
 // Administration tabs over a stand-in worker: managing a collection (indexes, validation, rename,
 // clear, drop), a database (create collections, profiler, drop), users and roles, the server
 // (status, live refresh, current operations) and the Schema Explorer.
-import { assert, describe, hostError, mockHost, mount, test, type MockRequests } from 'orca/testing'
+import { assert, describe, hostError, mockHost, mount, test, type MockRequests } from './ui/testing'
 import type { CollectionInfo, ConnectionsState, CurrentOp, IndexList, ServerStatus, UsersState } from './protocol'
 import type { JsonObject } from './shared/ejson-view'
 import { analyzeDocuments } from './shared/schema'
@@ -545,9 +545,9 @@ describe('schema explorer', () => {
     assert.ok(view.find({ type: 'Progress', label: 'Double: 20 (100%)' }))
     await view.selectItem(fields, 'f:status')
     assert.deepEqual(view.rowsOf({ type: 'Table', label: 'Most common' }), ['s0', 's1'])
-    await view.type({ type: 'Input', label: 'Filter' }, '{ status: ', { submit: true })
+    await view.type({ type: 'CodeInput', label: 'Filter' }, '{ status: ', { submit: true })
     assert.ok(view.find({ text: /text ended/ }))
-    await view.type({ type: 'Input', label: 'Filter' }, "{ status: 'shipped' }", { replace: true })
+    await view.type({ type: 'CodeInput', label: 'Filter' }, "{ status: 'shipped' }", { replace: true })
     await view.select({ type: 'Select', label: 'Sample' }, '100')
     await view.press({ text: 'Sample again' })
     assert.deepEqual(calls.analyze![1], { ns, size: 100, filter: { status: 'shipped' } })
@@ -701,8 +701,8 @@ describe('settings for dropping', () => {
   })
 })
 
-// The menus are opened by calling their builders, as the HTML runtime does on a right click (see
-// test-menus.ts).
+// What a menu lists is checked on its builder, in the state a right click would find; running an
+// item goes through the page: a right click, then a click on the item (see test-menus.ts).
 describe("the tree's right-click menu", () => {
   const ORDERS = 'conn:c1/db:shop/coll:orders'
 

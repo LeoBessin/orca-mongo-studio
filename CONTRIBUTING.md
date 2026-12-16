@@ -13,10 +13,11 @@ npm run build:watch       # rebuild on change
 |---|---|
 | `npm run types` | Writes Orca's plugin typings into `.orca/types` (git-ignored); `typecheck` and `build` run it when needed |
 | `npm run typecheck` | Type-checks the panel and the worker |
-| `npm test` | Unit, protocol and panel tests (no database) |
+| `npm test` | Unit and protocol tests, then the panel tests (no database) |
+| `npm run test:panel` | Only the panel tests: the real panel page in happy-dom (`src/**/*.spec.tsx`) |
 | `npm run test:it` | Integration tests against the Docker databases |
 | `npm run test:enterprise` | Kerberos and LDAP tests against MongoDB Enterprise |
-| `npm run check` | Builds, renders the panel with `orca plugin check`, and validates the manifest |
+| `npm run check` | Builds, checks with `orca plugin check` that the panel's and editors' files load, and validates the manifest |
 
 Orca runs the bundles in `dist/`, even when it loads a development folder, so rebuild after
 changing anything under `src/` and commit `dist/` with your change. The shell editor in
@@ -54,8 +55,8 @@ dev/test-env/setup-enterprise.sh
 
 | Path | What |
 |---|---|
-| `src/panel.tsx`, `src/panel/` | The sidebar panel's views, written against the `orca` module of Orca's components panels; an item's actions are in its right-click menu (`*-menu.ts`) |
-| `src/html/` | Draws those views as an HTML panel: Orca's components redrawn over Preact, CodeMirror for code, and right-click menus |
+| `src/panel.tsx`, `src/panel/` | The panel's views, in the sidebar and full size in an editor tab; an item's actions are in its right-click menu (`*-menu.ts`) |
+| `src/main.tsx`, `src/ui/` | The panel's page and its UI module: components over Preact, CodeMirror for code, right-click menus, state, and the services it asks Orca for; `src/ui/testing.tsx` runs the page in the panel tests |
 | `src/worker.ts`, `src/worker/` | The worker: connections, secrets, the driver, SSH tunnels, jobs and the shell |
 | `src/editor/` | The Mongo Shell editor (CodeMirror), with its Output, Code and SQL tabs |
 | `src/shared/` | Code both sides use: connection model, URI parser, shell parser, Extended JSON, codegen, SQL translation |
@@ -77,10 +78,12 @@ Plugins** after changing any of them, and keep an eye on the release size (`npm 
   the default dark theme; the cover shows the panel in both default light and default dark.
 - Each screenshot pairs two panel shots taken at `--width 640` (the Shell one pairs a 760-wide
   editor shot with a 520-wide panel shot), joined with a 1px divider and scaled to fit 1280×800.
-- `dev/shots.sh` takes every panel view in both themes where Orca's window can be hidden. Where
-  it can't (niri refuses `--act` and `--theme`), switch the theme in Orca's settings and drive the
-  panel from the worker instead. Shooting from a copy of the folder loaded under another id (with
-  its keybindings removed, so they don't clash) keeps your own saved connections out of the shots.
+- `orca plugin shot` captures the panel as Orca draws it but can't drive it, so open each view
+  first: `dev/shots.sh` shoots the tree and the Shell tab (the worker fills it), and
+  `dev/shots.sh NAME` the view you opened by hand. Switch the theme in Orca's settings between
+  runs (`--theme` only works while Orca's window is hidden). Shooting from a copy of the folder
+  loaded under another id (with its keybindings removed, so they don't clash) keeps your own
+  saved connections out of the shots.
 - The cover is `dev/cover.html`, rendered with headless Chromium; its header says which panel
   shots it reads and how to render it.
 

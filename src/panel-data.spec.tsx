@@ -1,7 +1,7 @@
 // Data movement tabs over a stand-in worker: import (pasted CSV with its column mapping, drop
 // first), export (a query to the save dialog, CSV columns, a pipeline), copy and paste between
 // connections, compare and sync, and the GridFS browser.
-import { assert, describe, mockHost, mount, test, type MockRequests } from 'orca/testing'
+import { assert, describe, mockHost, mount, test, type MockRequests } from './ui/testing'
 import type { ConnectionsState, ExportResult, GridFile, ImportPreview, JobResult, JobState } from './protocol'
 import * as panel from './panel'
 import { tabIdFor } from './panel/collection-state'
@@ -205,9 +205,9 @@ describe('export', () => {
     const { host, calls, content } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
     await onSelected(view, 'Open')
-    await view.type({ type: 'Textarea', label: 'Filter' }, "{ status: 'shipped' }")
+    await view.type({ type: 'CodeInput', label: 'Filter' }, "{ status: 'shipped' }")
     await view.press({ label: 'Export this query: JSON, CSV, BSON or another collection' })
-    assert.equal(view.valueOf({ type: 'Input', label: 'Filter' }), "{ status: 'shipped' }")
+    assert.equal(view.valueOf({ type: 'CodeInput', label: 'Filter' }), "{ status: 'shipped' }")
     await view.press({ type: 'Button', text: 'Export' })
     const started = calls.exportStart![0] as { source: { kind: string; spec: { filter: unknown } }; options: unknown; destination: unknown }
     assert.deepEqual(started.source.spec.filter, { status: 'shipped' })
@@ -229,11 +229,11 @@ describe('export', () => {
     assert.deepEqual(view.rowsOf({ type: 'Table', label: 'Columns' }), ['_id', 'status', 'total', 'shipping.city'])
     await view.selectRows({ type: 'Table', label: 'Columns' }, ['total'])
     await view.press({ text: 'Remove 1' })
-    await view.type({ type: 'Input', label: 'Filter' }, '{ a: ')
+    await view.type({ type: 'CodeInput', label: 'Filter' }, '{ a: ')
     await view.press({ type: 'Button', text: 'Export' })
     assert.equal(calls.exportStart, undefined)
     assert.ok(view.find({ text: /Fix the query first/ }))
-    await view.type({ type: 'Input', label: 'Filter' }, '{ a: 1 }', { replace: true })
+    await view.type({ type: 'CodeInput', label: 'Filter' }, '{ a: 1 }', { replace: true })
     await view.select({ type: 'RadioGroup', label: 'Save to' }, 'path')
     await view.type({ type: 'Input', label: 'Path' }, '/tmp/orders.csv')
     await view.press({ type: 'Button', text: 'Export' })
@@ -291,7 +291,7 @@ describe('copy and paste', () => {
     await view.select({ type: 'Tabs' }, 'tree')
     await view.selectItem(tree, 'conn:c1/db:shop/coll:archive')
     await onSelected(view, /^Paste /)
-    assert.equal(view.valueOf({ type: 'Input', label: 'Filter' }), '{ _id: { $in: [1, 2] } }')
+    assert.equal(view.valueOf({ type: 'CodeInput', label: 'Filter' }), '{ _id: { $in: [1, 2] } }')
     assert.equal(view.valueOf({ type: 'Input', label: 'Collection' }), 'archive')
     assert.equal(view.valueOf({ type: 'RadioGroup', label: 'When the documents are there already' }), 'upsert')
     await view.press({ type: 'Button', text: 'Copy' })

@@ -1,7 +1,7 @@
 // Panel state and the actions that change it. The worker owns all data; atoms here hold what the
 // panel shows and the edits in progress. Secrets typed into the form live only in `formSecrets`
 // until saved, and the worker never sends them back.
-import { atom, derived, plugin, read, set, update } from 'orca'
+import { atom, derived, plugin, read, set, update } from '../ui'
 import type { ConnectionsState, NodeDetails, TestReport, TreeNode } from '../protocol'
 import {
   cloneDef,
@@ -42,9 +42,9 @@ export const filter = atom('')
 export const confirmDelete = atom<{ id: string; name: string } | null>(null)
 export const renamingGroup = atom<{ from: string; to: string } | null>(null)
 export const notice = atom<Notice | null>(null)
-/** The panel runs full size in the "studio" editor tab (the HTML runtime), not in the sidebar. */
+/** The panel runs full size in the "studio" editor tab, not in the sidebar. */
 export const inTab = atom(false)
-/** The id the HTML runtime gives its context in the editor tab. */
+/** The id the page gives its context in the editor tab (src/main.tsx). */
 export const STUDIO_TAB = 'studio'
 export const oidc = atom<{ connectionId: string; name: string; url: string } | null>(null)
 export const busy = atom<string | null>(null)

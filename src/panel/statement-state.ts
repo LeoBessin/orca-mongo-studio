@@ -4,7 +4,7 @@
 // statement on another collection asks before going there, and one that writes, or that can't be
 // read without running it, is offered to the Mongo Shell (and an updateMany to Update many) but
 // never run from here. The statement is read by `readStatement`, never evaluated.
-import { plugin, read } from 'orca'
+import { plugin, read } from '../ui'
 import type { Namespace, QueryText } from '../protocol'
 import { toShell, toShellInline, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import { bracketProblem, isShellStatement, readStatement, ShellCallError, type StatementRead } from '../shared/shell-call'

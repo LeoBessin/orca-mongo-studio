@@ -1,5 +1,5 @@
 // The Shell tab, and the Code section shared with collection tabs.
-import { Badge, Box, Button, Callout, CodeView, Collapsible, IconButton, read, RelativeTime, Row, Select, set, Text, Toolbar, type OrcaNode } from 'orca'
+import { Badge, Box, Button, Callout, CodeView, Collapsible, IconButton, read, RelativeTime, Row, Select, set, Text, Toolbar, type UiNode } from '../ui'
 import { CODE_LANGUAGES, generateCode, type CodeLanguage } from '../shared/codegen'
 import type { Operation } from '../shared/operation'
 import { change, collTabs, specFromText, type CollTab } from './collection-state'
@@ -13,7 +13,7 @@ import { GAP } from './layout'
 const CODE_HIGHLIGHT: Record<CodeLanguage, string> = { mongosh: 'javascript', node: 'javascript', python: 'python', java: 'java', csharp: 'csharp', php: 'php', ruby: 'ruby' }
 
 /** Driver code for an operation, in the language the person last picked. */
-export function CodeSection({ op, description, emptyText }: { op: Operation | undefined; description: string; emptyText?: string }): OrcaNode {
+export function CodeSection({ op, description, emptyText }: { op: Operation | undefined; description: string; emptyText?: string }): UiNode {
   const lang = read(codeLanguage)
   return (
     <Collapsible title="Code" description={description}>
@@ -32,7 +32,7 @@ export function tabOperation(t: CollTab): Operation | undefined {
   return { kind: 'find', db: t.ns.db, collection: t.ns.collection, ...spec }
 }
 
-export function ShellTab(): OrcaNode {
+export function ShellTab(): UiNode {
   const run = read(shellRun)
   const t = read(collTabs)[SHELL_TAB]
   if (!run || !t?.shell) return null

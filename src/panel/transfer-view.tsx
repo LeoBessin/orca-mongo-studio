@@ -1,10 +1,10 @@
 // Import and export of connection definitions. Exports never include passwords, keys or pasted
 // certificates; the file is offered through Orca's save dialog, so the plugin never sees a path.
-import { Box, Button, Callout, Checkbox, files, Heading, read, Row, set, Text, Textarea, type OrcaNode } from 'orca'
+import { Box, Button, Callout, Checkbox, files, Heading, read, Row, set, Text, Textarea, type UiNode } from '../ui'
 import { connections, exportJson, exportSelection, exportTasks, importResult, importText, refreshExport, runImport, view } from './state'
 import { GAP } from './layout'
 
-function importSection(): OrcaNode {
+function importSection(): UiNode {
   const result = read(importResult)
   return (
     <Box gap="sm">
@@ -34,7 +34,7 @@ function importSection(): OrcaNode {
   )
 }
 
-function exportSection(): OrcaNode {
+function exportSection(): UiNode {
   const state = read(connections)
   const all = state?.connections ?? []
   const chosen = read(exportSelection) ?? all.map((c) => c.id)
@@ -85,7 +85,7 @@ function exportSection(): OrcaNode {
   )
 }
 
-export function TransferView(): OrcaNode {
+export function TransferView(): UiNode {
   return (
     <Box gap="lg">
       {importSection()}

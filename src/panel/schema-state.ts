@@ -1,7 +1,7 @@
 // The Schema Explorer tab: samples a collection (optionally filtered), shows its fields as a tree
 // with types and presence, a selected field's histogram and common values, and exports the shape
 // as a JSON Schema or a $jsonSchema validator for the Manage tab.
-import { plugin } from 'orca'
+import { plugin } from '../ui'
 import type { Namespace } from '../protocol'
 import { toShell } from '../shared/ejson-view'
 import type { NodeKind } from '../shared/nodes'

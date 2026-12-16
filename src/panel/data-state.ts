@@ -1,7 +1,7 @@
 // What the data tabs (import, export and copy, compare, GridFS) share: following a worker job until
 // it ends, fetching a finished download in pieces for the save dialog, sending pasted text up in
 // pieces, and the clipboard for copy and paste between connections.
-import { atom, files, plugin, read, set } from 'orca'
+import { atom, files, plugin, read, set } from '../ui'
 import type { JobState, Namespace } from '../protocol'
 import { base64Bytes, joinBytes } from '../shared/base64'
 import type { JsonValue } from '../shared/ejson-view'

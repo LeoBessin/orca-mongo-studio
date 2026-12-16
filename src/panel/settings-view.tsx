@@ -2,7 +2,7 @@
 // with "Reset to defaults". Orca shows the same settings under the plugin in its own Settings.
 // Changes apply at once; views and sizes apply to tabs and documents opened from then on, while
 // tabs already open keep their own.
-import { Box, Button, Callout, Card, Checkbox, IconButton, read, Row, Select, Stack, Text, type OrcaNode } from 'orca'
+import { Box, Button, Callout, Card, Checkbox, IconButton, read, Row, Select, Stack, Text, type UiNode } from '../ui'
 import { DOC_VIEWS, RESULT_VIEWS } from './collection-state'
 import { DOC_VIEW_KEYS, isDefault, oneOf, PAGE_SIZES, RESULT_VIEW_KEYS, type FlagKey, type Settings } from '../shared/settings'
 import { changeSettings, closeSettings, resetSettings, settings, settingsError } from './settings-state'
@@ -13,11 +13,11 @@ function choices(labels: Record<string, string>): { value: string; label: string
   return [LAST, ...Object.entries(labels).map(([value, label]) => ({ value, label }))]
 }
 
-function Toggle({ s, name, label, description }: { s: Settings; name: FlagKey; label: string; description: string }): OrcaNode {
+function Toggle({ s, name, label, description }: { s: Settings; name: FlagKey; label: string; description: string }): UiNode {
   return <Checkbox label={label} description={description} checked={s[name]} onChange={(on) => void changeSettings({ [name]: on })} />
 }
 
-export function SettingsView(): OrcaNode {
+export function SettingsView(): UiNode {
   const s = settings()
   const error = read(settingsError)
   return (

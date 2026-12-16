@@ -1,0 +1,318 @@
+// The props of the panel's components (components.tsx, code.tsx), the state's options and the
+// values the views pass around. The names and shapes follow Orca's own component catalog, which
+// the panel was first written against, so Orca's documentation still describes them; the
+// additions are this runtime's: right-click menus, Tabs `actions`, CodeInput and folding.
+import type { ComponentChildren } from 'preact'
+import type { Menu, TableMenuTarget } from './menu'
+
+/** Anything a view draws. */
+export type UiNode = ComponentChildren
+export type Disposable = { dispose(): void }
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+
+/**
+ * Where a keyed atom survives (page.tsx): this page only, the plugin's storage for every run
+ * (`plugin`), per workspace (`workspace`), or the plugin's storage under the atom's own key
+ * (`storage`), shared with the worker and kept current when it changes there.
+ */
+export type PersistScope = 'memory' | 'plugin' | 'workspace' | 'storage'
+export type AtomOptions<T> = {
+  /** Persisted values must be plain JSON; they load before the first render. `storage` values
+   *  are stored as they are, so `version` and `migrate` do not apply to them. */
+  persist?: PersistScope
+  /** Bump when the stored shape changes; `migrate` then receives the older value. */
+  version?: number
+  migrate?: (stored: JsonValue, fromVersion: number) => T
+}
+
+export type Gap = 'none' | 'xs' | 'sm' | 'md' | 'lg'
+export type Align = 'start' | 'center' | 'end' | 'stretch'
+/** The one colour vocabulary every component shares. */
+export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger'
+export type Size = 'xs' | 'sm' | 'md'
+export type Variant = 'solid' | 'outline' | 'ghost'
+export type Press = () => unknown
+/** Orca's icon names (the same glyphs, icons.tsx), and `fullscreen`, this runtime's own. */
+export type IconName =
+  | 'activity' | 'bar-chart-3' | 'bell' | 'blocks' | 'book' | 'bot' | 'bug' | 'calendar' | 'cloud' | 'code' | 'database'
+  | 'file-text' | 'flag' | 'folder' | 'gauge' | 'globe' | 'hammer' | 'layers' | 'lightbulb' | 'package' | 'plug' | 'puzzle'
+  | 'rocket' | 'star' | 'terminal' | 'wrench' | 'zap' | 'add' | 'remove' | 'delete' | 'edit' | 'refresh' | 'search'
+  | 'settings' | 'check' | 'close' | 'info' | 'warning' | 'error' | 'open-external' | 'copy' | 'download' | 'upload' | 'play'
+  | 'pause' | 'stop' | 'more' | 'expand' | 'collapse' | 'next' | 'filter' | 'branch' | 'file' | 'agent' | 'link'
+  | 'fullscreen'
+
+export type WithChildren = { children?: ComponentChildren }
+export type Leaf = { children?: never }
+/** A fixed-height scroll area, so long content does not push the rest of the panel away. */
+export type MaxHeight = 'sm' | 'md' | 'lg' | 'none'
+
+// ---- Layout and text ----
+
+/** Unset `align`: fields, tables and cards fill the width, buttons keep their own. */
+export type StackProps = WithChildren & { gap?: Gap; align?: Align }
+export type RowProps = WithChildren & { gap?: Gap; align?: Align; justify?: 'start' | 'center' | 'end' | 'between'; wrap?: boolean }
+/** Pixels or a whole percent of the parent, such as `'50%'`. */
+export type BoxLength = number | `${number}%`
+/** A column unless `direction="row"` or `columns` (equal grid columns) is set. */
+export type BoxProps = WithChildren & {
+  direction?: 'row' | 'column'
+  gap?: Gap
+  padding?: Gap
+  paddingX?: Gap
+  paddingY?: Gap
+  margin?: Gap
+  align?: Align
+  justify?: 'start' | 'center' | 'end' | 'between'
+  wrap?: boolean
+  grow?: boolean
+  shrink?: boolean
+  width?: BoxLength
+  height?: BoxLength
+  minWidth?: BoxLength
+  minHeight?: BoxLength
+  maxWidth?: BoxLength
+  maxHeight?: BoxLength
+  columns?: 1 | 2 | 3 | 4 | 5 | 6
+  scroll?: 'x' | 'y' | 'both'
+  border?: boolean | Tone
+  radius?: 'none' | 'sm' | 'md' | 'lg' | 'full'
+  background?: 'none' | 'muted' | 'card' | Tone
+}
+export type GridProps = WithChildren & { columns?: 1 | 2 | 3 | 4 | 5 | 6; minItemWidth?: 'xs' | 'sm' | 'md' | 'lg'; gap?: Gap }
+export type SeparatorProps = Leaf & { orientation?: 'horizontal' | 'vertical' }
+/** A row of controls; arrow keys move between them. */
+export type ToolbarProps = WithChildren & { label: string; gap?: Gap }
+export type TextProps = WithChildren & { tone?: Tone; muted?: boolean; size?: Size; weight?: 'regular' | 'medium' | 'semibold'; truncate?: boolean }
+export type HeadingProps = WithChildren & { level?: 1 | 2 | 3 }
+export type CodeProps = WithChildren & { block?: boolean }
+export type LinkProps = WithChildren & { href?: string; onPress?: Press }
+/** Plain paragraphs. */
+export type MarkdownProps = Leaf & { content: string }
+/** An image file in the plugin (`media/icon.webp`), never a URL. */
+export type ImageProps = Leaf & { src: string; alt: string; size?: 'xs' | 'sm' | 'md' | 'lg' | 'full'; fit?: 'contain' | 'cover'; rounded?: boolean }
+
+// ---- Buttons and badges ----
+
+export type ButtonProps = WithChildren & { variant?: Variant; tone?: Tone; size?: Size; icon?: IconName; tooltip?: string; disabled?: boolean; onPress?: Press }
+export type IconButtonProps = Leaf & {
+  icon: IconName
+  /** Accessible name, and the tooltip unless `tooltip` is given. */
+  label: string
+  tooltip?: string
+  variant?: Variant
+  tone?: Tone
+  size?: Size
+  disabled?: boolean
+  onPress?: Press
+}
+export type BadgeProps = WithChildren & { tone?: Tone }
+
+// ---- Containers and feedback ----
+
+export type CardProps = WithChildren & { title?: string; description?: string }
+export type CalloutProps = WithChildren & { tone?: Tone; title?: string; icon?: IconName }
+export type ListProps = WithChildren & { label?: string }
+/** With `onPress` the whole row is the press target, so it cannot contain other controls. */
+export type ListItemProps = WithChildren & { title?: string; description?: string; icon?: IconName; current?: boolean; disabled?: boolean; onPress?: Press }
+export type EmptyStateProps = WithChildren & { title: string; description?: string; icon?: IconName }
+export type KeyValueItem = { label: string; value: string | number | boolean | null; tone?: Tone; code?: boolean }
+export type KeyValueProps = Leaf & { label?: string; items: readonly KeyValueItem[] }
+/** A placeholder while content loads; `label` names it for screen readers. */
+export type SkeletonProps = Leaf & { shape?: 'text' | 'block' | 'circle'; lines?: number; label?: string }
+export type ProgressProps = Leaf & { label: string; labelHidden?: boolean; value?: number }
+export type SpinnerProps = Leaf & { label: string; labelHidden?: boolean }
+/** How a relative time reads: `long` "5 minutes ago", `short` "5m ago", `duration` "5m". */
+export type RelativeTimeFormat = 'long' | 'short' | 'duration'
+/** A time kept current ("5m ago"). */
+export type RelativeTimeProps = Leaf & { at: number; format?: RelativeTimeFormat; tone?: Tone; muted?: boolean }
+
+// ---- Form controls ----
+// A control keeps what the person types: `defaultValue` seeds it, a changed `value` replaces it
+// (an echo of what was typed does not), and `value` without `onChange` is read-only.
+
+export type InputProps = Leaf & {
+  label: string
+  labelHidden?: boolean
+  value?: string
+  defaultValue?: string
+  placeholder?: string
+  type?: 'text' | 'search' | 'password'
+  maxLength?: number
+  invalid?: boolean
+  disabled?: boolean
+  onChange?: (value: string) => void
+  onSubmit?: (value: string) => void
+}
+export type TextareaProps = Leaf & {
+  label: string
+  labelHidden?: boolean
+  value?: string
+  defaultValue?: string
+  placeholder?: string
+  /** Visible lines. */
+  rows?: number
+  maxLength?: number
+  invalid?: boolean
+  disabled?: boolean
+  onChange?: (value: string) => void
+  /** Cmd+Enter (Ctrl+Enter off macOS). */
+  onSubmit?: (value: string) => void
+}
+export type SwitchProps = Leaf & { label: string; checked?: boolean; defaultChecked?: boolean; disabled?: boolean; onChange?: (checked: boolean) => void }
+export type CheckboxProps = Leaf & { label: string; description?: string; checked?: boolean; defaultChecked?: boolean; disabled?: boolean; onChange?: (checked: boolean) => void }
+export type SelectProps = Leaf & {
+  label: string
+  labelHidden?: boolean
+  value?: string
+  defaultValue?: string
+  placeholder?: string
+  options: readonly { value: string; label: string; disabled?: boolean }[]
+  disabled?: boolean
+  onChange?: (value: string) => void
+}
+export type RadioOption = { value: string; label: string; description?: string; disabled?: boolean }
+export type RadioGroupProps = Leaf & {
+  label: string
+  labelHidden?: boolean
+  value?: string
+  defaultValue?: string
+  options: readonly RadioOption[]
+  orientation?: 'vertical' | 'horizontal'
+  disabled?: boolean
+  onChange?: (value: string) => void
+}
+export type SliderProps = Leaf & {
+  label: string
+  labelHidden?: boolean
+  value?: number
+  defaultValue?: number
+  min?: number
+  max?: number
+  step?: number
+  showValue?: boolean
+  disabled?: boolean
+  onChange?: (value: number) => void
+}
+/** A label, description and error around any controls. */
+export type FieldProps = WithChildren & { label: string; description?: string; error?: string; required?: boolean }
+
+// ---- Tabs and Collapsible ----
+
+/** Holds only `Tab`; the selected tab's children are drawn. `actions` sit at the right of the
+ *  strip; `menu` is a tab's right-click menu. */
+export type TabsProps = WithChildren & {
+  label: string
+  value?: string
+  defaultValue?: string
+  onChange?: (value: string) => void
+  actions?: ComponentChildren
+  menu?: (tab: { value: string }) => Menu
+}
+export type TabProps = WithChildren & { value: string; label: string; icon?: IconName; disabled?: boolean }
+export type CollapsibleProps = WithChildren & {
+  title: string
+  description?: string
+  open?: boolean
+  defaultOpen?: boolean
+  disabled?: boolean
+  onChange?: (open: boolean) => void
+}
+
+// ---- Table and Tree ----
+
+export type TableColumn = {
+  /** Names the cell in each row's `cells`. */
+  key: string
+  label: string
+  align?: 'start' | 'center' | 'end'
+  width?: 'auto' | 'xs' | 'sm' | 'md' | 'lg'
+  /** An `auto` column's floor, so it keeps room when narrow. */
+  minWidth?: 'auto' | 'xs' | 'sm' | 'md'
+  /** Drop the column while the table is narrower than `sm` (360px) or `md` (480px). */
+  hideBelow?: 'sm' | 'md'
+  sortable?: boolean
+}
+export type RelativeTimeCell = { type: 'relative'; at: number; format?: RelativeTimeFormat }
+export type TableCell = string | number | boolean | null | RelativeTimeCell
+export type TableRow = { key: string; cells: Record<string, TableCell>; disabled?: boolean }
+export type TableSort = { column: string; direction: 'asc' | 'desc' }
+/**
+ * Rows scroll inside the table and only those in view are drawn. Sorting is the view's: the table
+ * reports `onSortChange` and draws the rows in the order given. With `hasMore`, scrolling near the
+ * last row calls `onLoadMore` once per length of `rows`. `menu` is the right-click menu of a cell,
+ * a row or a column header.
+ */
+export type TableProps = Leaf & {
+  label: string
+  columns: readonly TableColumn[]
+  rows: readonly TableRow[]
+  sort?: TableSort
+  selectionMode?: 'none' | 'single' | 'multiple'
+  selected?: readonly string[]
+  defaultSelected?: readonly string[]
+  hasMore?: boolean
+  loading?: boolean
+  emptyText?: string
+  maxHeight?: MaxHeight
+  onSortChange?: (sort: TableSort) => void
+  onSelectionChange?: (selection: { keys: string[] }) => void
+  /** Enter or a double click on a row. */
+  onRowAction?: (row: { key: string }) => void
+  onLoadMore?: () => void
+  menu?: (target: TableMenuTarget) => Menu
+}
+export type TreeItem = {
+  key: string
+  label: string
+  description?: string
+  icon?: IconName
+  disabled?: boolean
+  /** Children exist but are not loaded: expanding shows a loading row and calls `onToggle`. */
+  hasChildren?: boolean
+  children?: readonly TreeItem[]
+}
+/** Arrow keys move, expand and collapse; Enter calls `onAction`. Keys are unique across levels.
+ *  `menu` is an item's right-click menu. */
+export type TreeProps = Leaf & {
+  label: string
+  items: readonly TreeItem[]
+  selected?: string
+  defaultSelected?: string
+  /** Open items, when the view keeps them (update it from `onToggle`). */
+  expanded?: readonly string[]
+  defaultExpanded?: readonly string[]
+  maxHeight?: MaxHeight
+  onSelect?: (item: { key: string }) => void
+  onToggle?: (item: { key: string; expanded: boolean }) => void
+  onAction?: (item: { key: string }) => void
+  menu?: (item: { key: string }) => Menu
+}
+
+// ---- Code ----
+
+/** Read-only code, highlighted, with arrays and objects that fold. */
+export type CodeViewProps = Leaf & { code: string; language?: string; label?: string; lineNumbers?: boolean; wrap?: boolean; maxHeight?: MaxHeight }
+export type CodeCompletion = { label: string; detail?: string; insert?: string; kind?: 'field' | 'operator' | 'function' | 'keyword' | 'value' }
+export type CodeDiagnostic = { from: number; to: number; message: string; tone?: 'danger' | 'warning' }
+/** An editable code field: highlighting, suggestions, diagnostics underlined. One row submits on
+ *  Enter; more rows on Cmd/Ctrl+Enter. */
+export type CodeInputProps = Leaf & {
+  label: string
+  labelHidden?: boolean
+  value?: string
+  defaultValue?: string
+  placeholder?: string
+  invalid?: boolean
+  disabled?: boolean
+  language?: string
+  rows?: number
+  maxRows?: number
+  completions?: readonly CodeCompletion[]
+  /** Characters a suggested word may hold besides letters and digits; default `_$.`. */
+  wordChars?: string
+  /** Quotes that start a string, inside which nothing is suggested. */
+  quotes?: string
+  diagnostics?: readonly CodeDiagnostic[]
+  onChange?: (value: string) => void
+  onSubmit?: (value: string) => void
+}

@@ -17,8 +17,8 @@ import {
   Text,
   Textarea,
   Toolbar,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import { toShell } from '../shared/ejson-view'
 import { adminTabs, aguard, changeAdmin, closeAdmin, isReadOnly, type RoleEditor, type UserEditor, type UsersTab } from './admin-state'
 import { NoticeBar } from './admin-notice'
@@ -28,7 +28,7 @@ import { GAP } from './layout'
 
 const refs = (roles: { role: string; db: string }[], db: string): string => roles.map((r) => (r.db === db ? r.role : `${r.role}@${r.db}`)).join(', ') || 'none'
 
-function GrantedRoles({ t, e }: { t: UsersTab; e: UserEditor | RoleEditor }): OrcaNode {
+function GrantedRoles({ t, e }: { t: UsersTab; e: UserEditor | RoleEditor }): UiNode {
   const custom = t.state?.roles.map((r) => r.role) ?? []
   const builtin = t.state?.builtinRoles ?? []
   const options = [
@@ -67,7 +67,7 @@ function GrantedRoles({ t, e }: { t: UsersTab; e: UserEditor | RoleEditor }): Or
   )
 }
 
-function UserForm({ t, e }: { t: UsersTab; e: UserEditor }): OrcaNode {
+function UserForm({ t, e }: { t: UsersTab; e: UserEditor }): UiNode {
   const external = t.db === '$external'
   return (
     <Card title={e.isNew ? 'New user' : `User ${e.user}`} description={`In ${t.db}`}>
@@ -100,7 +100,7 @@ function UserForm({ t, e }: { t: UsersTab; e: UserEditor }): OrcaNode {
   )
 }
 
-function RoleForm({ t, e }: { t: UsersTab; e: RoleEditor }): OrcaNode {
+function RoleForm({ t, e }: { t: UsersTab; e: RoleEditor }): UiNode {
   return (
     <Card title={e.isNew ? 'New role' : `Role ${e.role}`} description={`In ${t.db}`}>
       <Box gap="sm">
@@ -118,7 +118,7 @@ function RoleForm({ t, e }: { t: UsersTab; e: RoleEditor }): OrcaNode {
   )
 }
 
-export function UsersTabView({ id }: { id: string }): OrcaNode {
+export function UsersTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t || t.kind !== 'users') return null
   const s = t.state

@@ -18,8 +18,8 @@ import {
   Text,
   Textarea,
   Toolbar,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import { adminTabs, aguard, changeAdmin, closeAdmin, connectionName, isReadOnly, numberText, type DatabaseTab } from './admin-state'
 import { NoticeBar } from './admin-notice'
 import {
@@ -56,7 +56,7 @@ const OPS = [
 ]
 const LEVEL_TEXT = ['Off', 'Slow operations', 'Every operation']
 
-function Overview({ t }: { t: DatabaseTab }): OrcaNode {
+function Overview({ t }: { t: DatabaseTab }): UiNode {
   const info = t.info
   return (
     <Collapsible title="Overview" description={info ? `${numberText(info.collections.length)} collections and views` : 'Statistics and collections'} open={t.open.overview} onChange={(open) => toggleDbSection(t.id, 'overview', open)}>
@@ -83,7 +83,7 @@ function Overview({ t }: { t: DatabaseTab }): OrcaNode {
   )
 }
 
-function CreateCollection({ t }: { t: DatabaseTab }): OrcaNode {
+function CreateCollection({ t }: { t: DatabaseTab }): UiNode {
   const d = t.create
   const e = t.createErrors
   const { spec } = createSpec(d)
@@ -158,7 +158,7 @@ function CreateCollection({ t }: { t: DatabaseTab }): OrcaNode {
   )
 }
 
-function Profiler({ t }: { t: DatabaseTab }): OrcaNode {
+function Profiler({ t }: { t: DatabaseTab }): UiNode {
   const ro = isReadOnly(t.connectionId)
   const p = t.profiler
   const d = t.profilerDraft
@@ -245,7 +245,7 @@ function Profiler({ t }: { t: DatabaseTab }): OrcaNode {
   )
 }
 
-function Drop({ t }: { t: DatabaseTab }): OrcaNode {
+function Drop({ t }: { t: DatabaseTab }): UiNode {
   const system = ['admin', 'local', 'config'].includes(t.db)
   const byName = settings().confirmByName
   return (
@@ -267,7 +267,7 @@ function Drop({ t }: { t: DatabaseTab }): OrcaNode {
   )
 }
 
-export function DatabaseTabView({ id }: { id: string }): OrcaNode {
+export function DatabaseTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t || t.kind !== 'database') return null
   const ro = isReadOnly(t.connectionId)

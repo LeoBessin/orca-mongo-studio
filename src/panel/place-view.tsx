@@ -2,7 +2,7 @@
 // (and collection) when the title doesn't already name them. Tabs that write somewhere else than
 // they read (a copy, an import, a sync) name each side. A side the tab writes to on a read-only
 // connection carries a Read only badge, placed first so a narrow panel never cuts it.
-import { Badge, read, Row, Text, type OrcaNode } from 'orca'
+import { Badge, read, Row, Text, type UiNode } from '../ui'
 import { connections } from './state'
 
 export type Place = {
@@ -23,7 +23,7 @@ export function placeText(p: Place, name: string): string {
   return `${p.label ? `${p.label}: ` : ''}${name}${where}`
 }
 
-export function PlaceLine({ places, detail }: { places: Place[]; detail?: string }): OrcaNode {
+export function PlaceLine({ places, detail }: { places: Place[]; detail?: string }): UiNode {
   // One pass over the connections for the whole line, not one per place and per question.
   const byId = new Map((read(connections)?.connections ?? []).map((c) => [c.id, c]))
   const locked = places.filter((p) => p.writes && byId.get(p.connectionId)?.readOnly)

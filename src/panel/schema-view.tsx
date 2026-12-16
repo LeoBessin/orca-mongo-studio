@@ -22,9 +22,9 @@ import {
   Toolbar,
   Tree,
   type KeyValueItem,
-  type OrcaNode,
+  type UiNode,
   type TreeItem
-} from 'orca'
+} from '../ui'
 import { BSON_TYPE_LABELS } from '../shared/ejson-view'
 import { bar, ELEMENT, percent, presenceText, rangeText, typeSummary, type Bucket, type SchemaField, type SchemaReport } from '../shared/schema'
 import { adminTabs, aguard, changeAdmin, closeAdmin, numberText, type SchemaTab } from './admin-state'
@@ -67,7 +67,7 @@ const BAR_COLUMNS = [
   { key: 'bar', label: 'Share', width: 'md' as const, hideBelow: 'sm' as const }
 ]
 
-function FieldDetails({ f }: { f: SchemaField }): OrcaNode {
+function FieldDetails({ f }: { f: SchemaField }): UiNode {
   const items: KeyValueItem[] = [
     { label: 'Path', value: f.path, code: true },
     { label: 'Present', value: presenceText(f) }
@@ -101,7 +101,7 @@ function FieldDetails({ f }: { f: SchemaField }): OrcaNode {
   )
 }
 
-function Export({ t }: { t: SchemaTab }): OrcaNode {
+function Export({ t }: { t: SchemaTab }): UiNode {
   const text = exportText(t)
   const name = `${t.ns.collection}.schema.json`
   return (
@@ -133,7 +133,7 @@ function Export({ t }: { t: SchemaTab }): OrcaNode {
   )
 }
 
-export function SchemaTabView({ id }: { id: string }): OrcaNode {
+export function SchemaTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t || t.kind !== 'schema') return null
   const r = t.report

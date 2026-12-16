@@ -18,8 +18,8 @@ import {
   Table,
   Text,
   Toolbar,
-  type OrcaNode
-} from 'orca'
+  type UiNode
+} from '../ui'
 import { idKey, toShell, valueText } from '../shared/ejson-view'
 import { adminTabs, aguard, changeAdmin, closeAdmin, numberText } from './admin-state'
 import { NoticeBar } from './admin-notice'
@@ -32,7 +32,7 @@ import { connections } from './state'
 import { PlaceLine } from './place-view'
 import { GAP } from './layout'
 
-function Other({ t }: { t: CompareTab }): OrcaNode {
+function Other({ t }: { t: CompareTab }): UiNode {
   const conns = read(connections)?.connections ?? []
   return (
     <Box gap={GAP.group}>
@@ -51,7 +51,7 @@ const SHOW: { value: CompareShow; label: (n: number) => string }[] = [
   { value: 'onlyB', label: (n) => `Only in B (${numberText(n)})` }
 ]
 
-function Results({ t }: { t: CompareTab }): OrcaNode {
+function Results({ t }: { t: CompareTab }): UiNode {
   const r = t.result
   if (!r || !t.ran) return null
   const ids = idsShown(t)
@@ -99,7 +99,7 @@ function Results({ t }: { t: CompareTab }): OrcaNode {
   )
 }
 
-function Pair({ t }: { t: CompareTab }): OrcaNode {
+function Pair({ t }: { t: CompareTab }): UiNode {
   const d = t.diff
   if (!d) return <Text size="xs" muted>Select a document to see it on both sides.</Text>
   if (d.loading) return <Skeleton lines={4} label="Reading both documents" />
@@ -125,7 +125,7 @@ function Pair({ t }: { t: CompareTab }): OrcaNode {
   )
 }
 
-function SyncSection({ t }: { t: CompareTab }): OrcaNode {
+function SyncSection({ t }: { t: CompareTab }): UiNode {
   const s = t.sync
   const plan = syncPlan(t)
   const r = t.result
@@ -172,7 +172,7 @@ function SyncSection({ t }: { t: CompareTab }): OrcaNode {
   )
 }
 
-export function CompareTabView({ id }: { id: string }): OrcaNode {
+export function CompareTabView({ id }: { id: string }): UiNode {
   const t = read(adminTabs)[id]
   if (!t || t.kind !== 'compare') return null
   const running = jobRunning(t.job)

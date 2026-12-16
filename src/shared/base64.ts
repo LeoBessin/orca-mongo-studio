@@ -1,6 +1,6 @@
 // Base64 to bytes, for the panel: downloads come from the worker in base64 pieces (one string is
 // cheap in Orca's size measure) and are joined into the ArrayBuffer `files.saveAs` takes. Written
-// out here because a components panel has no Buffer and may not have atob.
+// out here so the panel needs neither Node's Buffer nor atob's binary strings.
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 const LOOKUP = new Int16Array(128).fill(-1)
