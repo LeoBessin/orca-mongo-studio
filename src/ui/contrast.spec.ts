@@ -3,7 +3,7 @@
 // text. The theme's own pairs (text and muted text on its background and muted grey) are Orca's
 // to keep, and it checks them; these are the colours Mongo Studio picks itself.
 import { ACTIVE_LINE_PCT, SYNTAX } from '../editor/style'
-import { FIELD_BORDER_PCT, FIELD_FILL_PCT, MUTED_TEXT_PCT, SELECTED_PCT, STATUS, STATUS_TEXT_PCT, STATUS_TINT_PCT } from './style'
+import { FIELD_BORDER_PCT, FIELD_FILL_PCT, MUTED_TEXT_PCT, SELECTED_PCT, STATUS, STATUS_TEXT_PCT, STATUS_TINT_PCT, TIP } from './style'
 import { assert, describe, test } from './testing'
 
 type Theme = { background: string; foreground: string; card: string; muted: string; mutedForeground: string; primary: string; ring: string; destructive: string }
@@ -113,6 +113,25 @@ describe('colour contrast', () => {
         .map(([surface, bg]) => `${muted} on ${surface} ${bg}: ${contrast(muted, bg).toFixed(2)}`)
       assert.deepEqual(failures, [])
       assert.ok(contrast(t.mutedForeground, t.muted) >= 4.5, 'a disabled control: muted text on the muted grey')
+    })
+
+    test(`a tip's text, its Got it and its edge read on it, ${theme}`, () => {
+      const t = ORCA[theme]
+      const bg = mix(t.foreground, 3, t.background)
+      const tip = TIP[scheme]
+      const failures: string[] = []
+      for (const [what, colour, need] of [
+        ['text', t.foreground, 4.5],
+        ['key separators', mix(t.mutedForeground, MUTED_TEXT_PCT, t.foreground), 4.5],
+        ['Got it', mix(tip.violet, STATUS_TEXT_PCT, t.foreground), 4.5],
+        ['the lightbulb', STATUS[scheme].warning, 3],
+        ['the edge, blue', STATUS[scheme].info, 3],
+        ['the edge, violet', tip.violet, 3],
+        ['the edge, teal', tip.teal, 3]
+      ] as const) {
+        if (contrast(colour, bg) < need) failures.push(`${what} ${colour}: ${contrast(colour, bg).toFixed(2)}`)
+      }
+      assert.deepEqual(failures, [])
     })
 
     test(`fields and the shell's toolbar and Output pane stand apart from the background, ${theme}`, () => {

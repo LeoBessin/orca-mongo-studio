@@ -14,6 +14,12 @@ export const STATUS = {
   light: { info: '#2563eb', success: '#15803d', warning: '#b45309' },
   dark: { info: '#60a5fa', success: '#4ade80', warning: '#fbbf24' }
 } as const
+/** A tip's edge runs from the info blue through these: colours no status uses, so a tip never
+ *  reads as a notice, a warning or a success. */
+export const TIP = {
+  light: { violet: '#7c3aed', teal: '#0f766e' },
+  dark: { violet: '#a78bfa', teal: '#2dd4bf' }
+} as const
 /** Status text is pulled this far toward the text colour, so it reads on its own tint too. */
 export const STATUS_TEXT_PCT = 80
 /** How much of a status colour tints the background behind a callout or a box. */
@@ -27,6 +33,7 @@ export const FIELD_FILL_PCT = 4
 export const FIELD_BORDER_PCT = 45
 
 const statusVars = (palette: Record<string, string>): string => Object.entries(palette).map(([k, v]) => `--ms-${k}: ${v};`).join(' ')
+const tipVars = (palette: Record<string, string>): string => Object.entries(palette).map(([k, v]) => `--ms-tip-${k}: ${v};`).join(' ')
 const derived = ['info', 'success', 'warning', 'danger']
   .map((k) => `--ms-${k}-text: color-mix(in srgb, var(--ms-${k}) ${STATUS_TEXT_PCT}%, var(--orca-foreground)); --ms-${k}-bg: color-mix(in srgb, var(--ms-${k}) ${STATUS_TINT_PCT}%, var(--orca-background));`)
   .join('\n  ')
@@ -56,8 +63,12 @@ export const PANEL_CSS = SYNTAX_CSS + `
   ${statusVars(STATUS.light)}
   --ms-danger: var(--orca-destructive, #dc2626);
   ${derived}
+  /* Tip: a neutral fill inside a blue → violet → teal edge, its own button in violet. */
+  ${tipVars(TIP.light)}
+  --ms-tip-bg: color-mix(in srgb, var(--orca-foreground) 3%, var(--orca-background));
+  --ms-tip-text: color-mix(in srgb, var(--ms-tip-violet) ${STATUS_TEXT_PCT}%, var(--orca-foreground));
 }
-html.dark { ${statusVars(STATUS.dark)} }
+html.dark { ${statusVars(STATUS.dark)} ${tipVars(TIP.dark)} }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -283,14 +294,15 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
    the eye goes to it once; after that it sits still until Got it puts it away. */
 .ms-tip {
   position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-width: 0;
-  padding: 10px 12px; border-radius: calc(var(--ms-radius) + 2px);
-  border: 1px solid color-mix(in srgb, var(--ms-info) 45%, var(--orca-border)); background: var(--ms-info-bg);
+  padding: 10px 12px; border-radius: calc(var(--ms-radius) + 2px); border: 1px solid transparent;
+  background: linear-gradient(var(--ms-tip-bg), var(--ms-tip-bg)) padding-box,
+    linear-gradient(120deg, var(--ms-info), var(--ms-tip-violet), var(--ms-tip-teal)) border-box;
 }
 .ms-tip-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ms-tip-icon { color: var(--ms-info-text); }
+.ms-tip-icon { color: var(--ms-warning); }
 .ms-tip-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--orca-foreground); }
-.ms-tip-head .ms-btn { border-radius: 9999px; border-color: color-mix(in srgb, var(--ms-info) 45%, var(--orca-border)); color: var(--ms-info-text); }
-.ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-info) 18%, var(--orca-background)); }
+.ms-tip-head .ms-btn { border-radius: 9999px; border-color: color-mix(in srgb, var(--ms-tip-violet) 45%, var(--orca-border)); color: var(--ms-tip-text); }
+.ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-tip-violet) 16%, var(--orca-background)); }
 .ms-tip-lines { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 12px; align-items: baseline; }
 .ms-tip-line { display: contents; }
 .ms-tip-line dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -305,17 +317,17 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-tip[data-fresh=true] { animation: ms-tip-in .4s cubic-bezier(.2, .8, .2, 1) both; }
 .ms-tip[data-fresh=true]::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
-  background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--ms-info) 22%, transparent) 50%, transparent 75%);
+  background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--ms-tip-violet) 22%, transparent) 50%, transparent 75%);
   animation: ms-tip-shine 1.1s .35s ease-in-out both;
 }
 .ms-tip[data-fresh=true] .ms-tip-icon { animation: ms-tip-glow 1.2s .3s ease-in-out both; }
 .ms-tip[data-fresh=true] .ms-kbd { animation: ms-key-press .45s ease-in-out both; animation-delay: calc(.6s + var(--i) * .14s); }
 @keyframes ms-tip-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes ms-tip-shine { to { transform: translateX(110%); } }
-@keyframes ms-tip-glow { 0%, 100% { transform: none; } 30% { transform: scale(1.35) rotate(-12deg); filter: drop-shadow(0 0 6px var(--ms-info)); } 60% { transform: scale(1.1) rotate(8deg); } }
+@keyframes ms-tip-glow { 0%, 100% { transform: none; } 30% { transform: scale(1.35) rotate(-12deg); filter: drop-shadow(0 0 6px var(--ms-warning)); } 60% { transform: scale(1.1) rotate(8deg); } }
 @keyframes ms-key-press {
   0%, 100% { transform: none; }
-  45% { transform: translateY(1px); border-bottom-width: 1px; margin-bottom: 1px; background: color-mix(in srgb, var(--ms-info) 22%, var(--orca-background)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-info) 25%, transparent); }
+  45% { transform: translateY(1px); border-bottom-width: 1px; margin-bottom: 1px; background: color-mix(in srgb, var(--ms-tip-violet) 22%, var(--orca-background)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-tip-violet) 25%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ms-tip[data-fresh=true], .ms-tip[data-fresh=true]::after, .ms-tip[data-fresh=true] .ms-tip-icon, .ms-tip[data-fresh=true] .ms-kbd { animation: none; }
