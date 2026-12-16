@@ -90,7 +90,7 @@ function Preview({ t, p, plan }: { t: CollTab; p: NonNullable<BulkUpdate['previe
       {s?.tooBig ? <Text size="xs" muted>The document is too big to show here before and after, so it is cut down to its _id.</Text> : null}
       {s ? <CodeView label="Before" code={toShell(s.before)} language="javascript" maxHeight="sm" /> : null}
       {s?.after ? <CodeView label="After" code={toShell(s.after)} language="javascript" maxHeight="sm" /> : null}
-      {s?.error ? <Text size="sm" tone="danger">Fix the update first: updateMany would stop at a document like this one, after changing others.</Text> : r.count !== 0 ? <Confirm t={t} p={p} plan={plan} /> : null}
+      {s?.error ? <Text size="xs" tone="danger">Fix the update first: updateMany would stop at a document like this one, after changing others.</Text> : r.count !== 0 ? <Confirm t={t} p={p} plan={plan} /> : null}
     </Box>
   )
 }

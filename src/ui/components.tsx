@@ -262,8 +262,9 @@ export function Card({ title, description, children }: CardProps & Kids) {
   )
 }
 
-const CALLOUT_TITLE = { neutral: 'Note', accent: 'Important', success: 'Tip', warning: 'Warning', danger: 'Caution' } as const
-const CALLOUT_ICON = { neutral: 'info', accent: 'info', success: 'lightbulb', warning: 'warning', danger: 'error' } as const
+// A callout without a title is headed by what it reports, never by advice ("Tip", "Caution").
+const CALLOUT_TITLE = { neutral: 'Note', accent: 'Note', success: 'Done', warning: 'Warning', danger: 'Error' } as const
+const CALLOUT_ICON = { neutral: 'info', accent: 'info', success: 'check', warning: 'warning', danger: 'error' } as const
 
 export function Callout({ tone, title, icon, children }: CalloutProps & Kids) {
   const t = tone ?? 'neutral'

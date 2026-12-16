@@ -1791,8 +1791,8 @@ function Card({ title, description, children: children2 }) {
     /* @__PURE__ */ u3("div", { class: "ms-stack", "data-gap": "md", children: children2 })
   ] });
 }
-var CALLOUT_TITLE = { neutral: "Note", accent: "Important", success: "Tip", warning: "Warning", danger: "Caution" };
-var CALLOUT_ICON = { neutral: "info", accent: "info", success: "lightbulb", warning: "warning", danger: "error" };
+var CALLOUT_TITLE = { neutral: "Note", accent: "Note", success: "Done", warning: "Warning", danger: "Error" };
+var CALLOUT_ICON = { neutral: "info", accent: "info", success: "check", warning: "warning", danger: "error" };
 function Callout({ tone, title, icon, children: children2 }) {
   const t4 = tone ?? "neutral";
   return /* @__PURE__ */ u3("div", { class: "ms-callout", "data-tone": t4, children: [
@@ -37176,7 +37176,7 @@ function Pair({ t: t4 }) {
   const d3 = t4.diff;
   if (!d3) return /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Select a document to see it on both sides." });
   if (d3.loading) return /* @__PURE__ */ u3(Skeleton, { lines: 4, label: "Reading both documents" });
-  if (d3.error) return /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: d3.error });
+  if (d3.error) return /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the documents", children: d3.error });
   return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
     d3.diffs && d3.diffs.length ? /* @__PURE__ */ u3(
       Table,
@@ -37602,7 +37602,7 @@ function Selected2({ t: t4 }) {
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(KeyValue, { label: `${f4.filename} details`, items: items2 }),
     p3?.loading ? /* @__PURE__ */ u3(Skeleton, { lines: 3, label: "Reading the start of the file" }) : null,
-    p3?.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: p3.error }) : null,
+    p3?.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the file", children: p3.error }) : null,
     p3?.data?.text !== void 0 ? /* @__PURE__ */ u3(Box, { gap: "xs", children: [
       /* @__PURE__ */ u3(CodeView, { label: `Start of ${f4.filename}`, code: p3.data.text, language: language3(f4.filename, f4.contentType), lineNumbers: true, maxHeight: "md" }),
       p3.data.cut ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `The first ${bytesText(64 * 1024)} of ${bytesText(f4.length)}.` }) : null
@@ -40791,7 +40791,7 @@ function FieldEditorCard({ t: t4, e: e3 }) {
     /* @__PURE__ */ u3(ValueInputs, { t: t4, draft: e3.draft }),
     draftHint(e3.draft) ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: draftHint(e3.draft) }) : null,
     !result.ok && (e3.draft.text !== "" || e3.error) ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: result.error }) : null,
-    e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: e3.error }) : null,
+    e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Not saved", children: e3.error }) : null,
     /* @__PURE__ */ u3(Row, { gap: "xs", wrap: true, children: [
       /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || unchanged, onPress: guard4(t4.id, () => saveField(t4.id)), children: e3.saving ? "Saving…" : "Save field" }),
       /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => closeEditor(t4.id), children: "Cancel" }),
@@ -41053,7 +41053,7 @@ function Preview3({ t: t4, p: p3, plan }) {
     s3?.tooBig ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "The document is too big to show here before and after, so it is cut down to its _id." }) : null,
     s3 ? /* @__PURE__ */ u3(CodeView, { label: "Before", code: toShell(s3.before), language: "javascript", maxHeight: "sm" }) : null,
     s3?.after ? /* @__PURE__ */ u3(CodeView, { label: "After", code: toShell(s3.after), language: "javascript", maxHeight: "sm" }) : null,
-    s3?.error ? /* @__PURE__ */ u3(Text, { size: "sm", tone: "danger", children: "Fix the update first: updateMany would stop at a document like this one, after changing others." }) : r3.count !== 0 ? /* @__PURE__ */ u3(Confirm, { t: t4, p: p3, plan }) : null
+    s3?.error ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: "Fix the update first: updateMany would stop at a document like this one, after changing others." }) : r3.count !== 0 ? /* @__PURE__ */ u3(Confirm, { t: t4, p: p3, plan }) : null
   ] });
 }
 function Confirm({ t: t4, p: p3, plan }) {
@@ -41494,7 +41494,7 @@ function serverSection(def) {
         onChange: (v3) => edit((d3) => d3.options.directConnection = v3)
       }
     ) : null,
-    errorFor("topology") ? /* @__PURE__ */ u3(Text, { tone: "danger", size: "sm", children: errorFor("topology") }) : null
+    errorFor("topology") ? /* @__PURE__ */ u3(Text, { tone: "danger", size: "xs", children: errorFor("topology") }) : null
   ] }) });
 }
 function authSection(def) {
@@ -41589,7 +41589,7 @@ function tlsSection(def) {
   const tls = def.tls;
   return /* @__PURE__ */ u3(Collapsible, { title: "TLS", description: tls.enabled ? "On" : "Off", defaultOpen: tls.enabled, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(Switch, { label: "Use TLS", checked: tls.enabled, onChange: (v3) => edit((d3) => d3.tls.enabled = v3) }),
-    errorFor("tls.enabled") ? /* @__PURE__ */ u3(Text, { tone: "danger", size: "sm", children: errorFor("tls.enabled") }) : null,
+    errorFor("tls.enabled") ? /* @__PURE__ */ u3(Text, { tone: "danger", size: "xs", children: errorFor("tls.enabled") }) : null,
     tls.enabled ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
       pemInput("CA certificate", tls.ca, "tlsCaPem", (s3) => edit((d3) => d3.tls.ca = s3), "tls.ca"),
       pemInput("Client certificate and key", tls.clientCert, "tlsCertPem", (s3) => edit((d3) => d3.tls.clientCert = s3), "tls.clientCert"),
@@ -41627,7 +41627,7 @@ function sshSection(def) {
         /* @__PURE__ */ u3(KeyValue, { label: "SSH server", items: [{ label: "Trusted host key", value: `SHA256 ${s3.knownHostKey.slice(0, 16)}…`, code: true }] }),
         /* @__PURE__ */ u3(Button, { size: "xs", variant: "ghost", icon: "remove", onPress: () => def.id && !read(formIsNew) ? void forgetHostKey(def.id) : edit((d3) => d3.ssh.knownHostKey = ""), children: "Forget the trusted host key" })
       ] }) : /* @__PURE__ */ u3(Text, { muted: true, size: "sm", children: "The server's host key is trusted the first time you connect, and checked every time after." }),
-      def.hosts.length > 1 || def.topology === "srv" ? /* @__PURE__ */ u3(Callout, { tone: "warning", icon: "info", children: "Through SSH, Mongo Studio connects to the first database host only." }) : null
+      def.hosts.length > 1 || def.topology === "srv" ? /* @__PURE__ */ u3(Callout, { tone: "warning", icon: "warning", children: "Through SSH, Mongo Studio connects to the first database host only." }) : null
     ] }) : null
   ] }) });
 }
@@ -42294,7 +42294,7 @@ function detailsBlock() {
   const key2 = read(selected);
   if (!d3 || !key2 || d3.key !== realKey(key2)) return null;
   if (d3.status === "loading") return /* @__PURE__ */ u3(Skeleton, { lines: 4, label: "Loading details" });
-  if (d3.status === "error") return /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: d3.error });
+  if (d3.status === "error") return /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the details", children: d3.error });
   const data = d3.data;
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(Separator, {}),
@@ -42550,6 +42550,7 @@ var STATUS = {
 };
 var STATUS_TEXT_PCT = 80;
 var STATUS_TINT_PCT = 10;
+var MUTED_TEXT_PCT = 75;
 var statusVars = (palette) => Object.entries(palette).map(([k3, v3]) => `--ms-${k3}: ${v3};`).join(" ");
 var derived2 = ["info", "success", "warning", "danger"].map((k3) => `--ms-${k3}-text: color-mix(in srgb, var(--ms-${k3}) ${STATUS_TEXT_PCT}%, var(--orca-foreground)); --ms-${k3}-bg: color-mix(in srgb, var(--ms-${k3}) ${STATUS_TINT_PCT}%, var(--orca-background));`).join("\n  ");
 var PANEL_CSS = SYNTAX_CSS + `
@@ -42566,6 +42567,9 @@ var PANEL_CSS = SYNTAX_CSS + `
   --ms-selected-hover: color-mix(in srgb, var(--orca-primary) 20%, transparent);
   --ms-selected-edge: var(--orca-primary);
   --ms-focus: color-mix(in srgb, var(--orca-ring) 55%, var(--orca-foreground));
+  /* Secondary text (hints, descriptions, headers, captions): the theme's muted colour a step
+     toward its text colour, so it stays at 4.5:1 on cards, tints and selected rows as well. */
+  --ms-muted-text: color-mix(in srgb, var(--orca-muted-foreground) ${MUTED_TEXT_PCT}%, var(--orca-foreground));
   /* Status */
   ${statusVars(STATUS.light)}
   --ms-danger: var(--orca-destructive, #dc2626);
@@ -42641,13 +42645,13 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-text[data-inline=false] { display: block; }
 .ms-text[data-size=md] { font-size: 16px; line-height: 24px; } .ms-text[data-size=sm] { font-size: 14px; line-height: 20px; } .ms-text[data-size=xs] { font-size: 12px; line-height: 16px; }
 [data-tone=accent] { color: var(--orca-primary); } [data-tone=danger] { color: var(--ms-danger-text); }
-[data-tone=muted] { color: var(--orca-muted-foreground); } [data-tone=success] { color: var(--ms-success-text); } [data-tone=warning] { color: var(--ms-warning-text); }
+[data-tone=muted] { color: var(--ms-muted-text); } [data-tone=success] { color: var(--ms-success-text); } [data-tone=warning] { color: var(--ms-warning-text); }
 .ms-text[data-weight=medium] { font-weight: 500; } .ms-text[data-weight=semibold] { font-weight: 600; }
 .ms-truncate, .ms-text[data-truncate=true] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-h1 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
 .ms-h2 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
-.ms-h3 { margin: 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--orca-muted-foreground); }
-.ms-muted { color: var(--orca-muted-foreground); }
+.ms-h3 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ms-muted-text); }
+.ms-muted { color: var(--ms-muted-text); }
 .ms-xs { font-size: 12px; line-height: 16px; }
 .ms-code { font-family: var(--ms-mono); font-size: 12px; background: var(--orca-muted); border-radius: 4px; padding: 2px 4px; }
 .ms-pre { margin: 0; overflow-x: auto; font-family: var(--ms-mono); font-size: 12px; background: var(--orca-muted); border: 1px solid var(--orca-border); border-radius: var(--ms-radius); padding: 8px; }
@@ -42667,7 +42671,6 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-btn[data-size=md] { height: 32px; padding: 0 14px; font-size: 14px; }
 .ms-btn[data-icon-only] { padding: 0; width: 28px; }
 .ms-btn[data-icon-only][data-size=xs] { width: 24px; } .ms-btn[data-icon-only][data-size=md] { width: 32px; }
-.ms-btn:disabled { opacity: .5; cursor: default; pointer-events: none; }
 .ms-btn[data-variant=outline] { border-color: var(--orca-border); background: var(--orca-background); }
 .ms-btn[data-variant=outline]:hover, .ms-btn[data-variant=ghost]:hover { background: var(--ms-hover); }
 .ms-btn[data-variant=secondary] { background: var(--orca-secondary); color: var(--orca-secondary-foreground); }
@@ -42678,6 +42681,11 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-btn[data-variant=destructive]:hover { background: color-mix(in srgb, var(--ms-danger) 90%, var(--orca-background)); }
 .ms-btn[data-variant=destructive-chip] { color: var(--ms-danger-text); border-color: color-mix(in srgb, var(--ms-danger) 45%, transparent); background: var(--ms-danger-bg); }
 .ms-btn[data-variant=destructive-chip]:hover { background: color-mix(in srgb, var(--ms-danger) 18%, var(--orca-background)); }
+/* Disabled controls are greyed by colour rather than faded: the theme's muted text (4.5:1 on its
+   muted grey, Orca checks) on that grey, behind a dashed edge, so they read as inactive and stay
+   readable. Ghost buttons have no background or edge to change. */
+.ms-btn:disabled { cursor: default; pointer-events: none; color: var(--orca-muted-foreground); }
+.ms-btn:disabled:not([data-variant=ghost]) { background: var(--orca-muted); border: 1px dashed var(--orca-border); }
 
 /* Badges */
 .ms-badge { display: inline-flex; align-items: center; gap: 4px; flex: none; width: fit-content; white-space: nowrap; border-radius: 6px; border: 1px solid transparent; padding: 1px 7px; font-size: 12px; line-height: 16px; font-weight: 500; }
@@ -42693,7 +42701,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-label-control { font-size: 14px; line-height: 20px; color: var(--orca-foreground); cursor: pointer; }
 .ms-field-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ms-field-error { font-size: 12px; line-height: 16px; color: var(--ms-danger-text); }
-.ms-field-desc { font-size: 12px; line-height: 16px; color: var(--orca-muted-foreground); }
+.ms-field-desc { font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
 .ms-input, .ms-select {
   width: 100%; min-width: 0; height: 32px; padding: 4px 10px; border: 1px solid var(--orca-input); border-radius: var(--ms-radius);
   background: transparent; font-size: 14px; color: var(--orca-foreground); outline: none;
@@ -42702,7 +42710,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-input::placeholder { color: var(--orca-muted-foreground); }
 .ms-input:focus-visible, .ms-select:focus-visible { border-color: var(--ms-focus); box-shadow: 0 0 0 1px var(--ms-focus); }
 .ms-input[aria-invalid=true], .ms-select[aria-invalid=true] { border-color: var(--ms-danger); }
-.ms-input:disabled, .ms-select:disabled { opacity: .5; cursor: not-allowed; }
+.ms-input:disabled, .ms-select:disabled { cursor: not-allowed; background: var(--orca-muted); color: var(--orca-muted-foreground); border-style: dashed; }
 textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 6px 10px; }
 .ms-select { appearance: none; padding-right: 28px; cursor: pointer; background-repeat: no-repeat; background-position: right 8px center; background-size: 14px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
@@ -42716,14 +42724,18 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-switch[aria-checked=true] { background: var(--orca-primary); }
 .ms-switch::after { content: ''; position: absolute; top: 1px; left: 1px; width: 14px; height: 14px; border-radius: 9999px; background: var(--orca-background); transition: transform .15s; }
 .ms-switch[aria-checked=true]::after { transform: translateX(14px); }
-.ms-switch:disabled { opacity: .5; cursor: not-allowed; }
+.ms-switch:disabled { cursor: not-allowed; background: var(--orca-muted); border: 1px dashed var(--orca-muted-foreground); }
+.ms-switch:disabled::after { background: var(--orca-muted-foreground); }
+.ms-switch[aria-checked=true]:disabled { background: color-mix(in srgb, var(--orca-primary) 30%, var(--orca-muted)); }
+.ms-check input:disabled { cursor: not-allowed; }
+.ms-check:has(input:disabled) .ms-label-control { color: var(--orca-muted-foreground); cursor: not-allowed; }
 .ms-progress { height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--orca-primary) 20%, transparent); overflow: hidden; }
 .ms-progress > div { height: 100%; background: var(--orca-primary); transition: width .2s; }
 .ms-progress[data-indeterminate] > div { width: 30%; animation: ms-slide 1.2s ease-in-out infinite; }
 @keyframes ms-slide { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
 .ms-spin { animation: ms-rotate 1s linear infinite; }
 @keyframes ms-rotate { to { transform: rotate(360deg); } }
-.ms-spinner { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--orca-muted-foreground); }
+.ms-spinner { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ms-muted-text); }
 .ms-skeleton { display: flex; flex-direction: column; gap: 8px; }
 .ms-skeleton span { display: block; background: var(--orca-muted); animation: ms-pulse 2s ease-in-out infinite; }
 .ms-skeleton span[data-shape=text] { height: 12px; border-radius: 4px; }
@@ -42740,17 +42752,17 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-tab {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; margin-bottom: -1px; max-width: 220px;
   border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font-size: 13px; font-weight: 500;
-  color: var(--orca-muted-foreground); border-radius: 4px 4px 0 0;
+  color: var(--ms-muted-text); border-radius: 4px 4px 0 0;
 }
 .ms-tab > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-tab:hover { color: var(--orca-foreground); }
 .ms-tab[aria-selected=true] { color: var(--orca-foreground); border-bottom-color: var(--orca-foreground); }
-.ms-tab:disabled { opacity: .5; cursor: default; }
+.ms-tab:disabled { cursor: not-allowed; color: var(--orca-muted-foreground); text-decoration: line-through; }
 .ms-tabpanel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 /* Collapsible */
 .ms-coll-trigger { display: flex; align-items: center; justify-content: flex-start; width: 100%; text-align: left; border: 0; background: none; padding: 4px 0; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--orca-foreground); border-radius: 4px; }
-.ms-coll-trigger:disabled { cursor: default; opacity: .6; }
+.ms-coll-trigger:disabled { cursor: default; color: var(--orca-muted-foreground); }
 .ms-coll-trigger .ms-chev { transition: transform .15s; color: var(--orca-muted-foreground); }
 .ms-coll-trigger[aria-expanded=true] .ms-chev { transform: rotate(90deg); }
 .ms-coll-content { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; min-width: 0; }
@@ -42758,7 +42770,7 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }
 .ms-card-title { font-size: 14px; font-weight: 600; }
-.ms-card-desc { font-size: 12px; color: var(--orca-muted-foreground); }
+.ms-card-desc { font-size: 12px; color: var(--ms-muted-text); }
 /* A callout is told apart by its colour, its tinted background and its icon: an error, a warning
    and a success never look alike at a glance. */
 .ms-callout {
@@ -42768,7 +42780,7 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 }
 .ms-callout-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
 .ms-callout-title .ms-icon { width: 1em; height: 1em; }
-.ms-callout[data-tone=neutral] .ms-callout-title { color: var(--orca-muted-foreground); }
+.ms-callout[data-tone=neutral] .ms-callout-title { color: var(--ms-muted-text); }
 .ms-callout[data-tone=accent] { border-color: var(--ms-info); background: var(--ms-info-bg); }
 .ms-callout[data-tone=accent] .ms-callout-title { color: var(--ms-info-text); }
 .ms-callout[data-tone=success] { border-color: var(--ms-success); background: var(--ms-success-bg); }
@@ -42781,7 +42793,7 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover { background: v
 .ms-listitem[data-current=true] { background: var(--ms-selected); box-shadow: inset 3px 0 0 var(--ms-selected-edge); }
 button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hover); }
 .ms-kv { margin: 0; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 6px 12px; font-size: 14px; min-width: 0; }
-.ms-kv dt { color: var(--orca-muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-kv dt { color: var(--ms-muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .ms-kv dd[data-code=true] { font-family: var(--ms-mono); font-size: 12px; }
 .ms-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
@@ -42795,7 +42807,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-grid-scroll[data-max-height=sm] { max-height: 16rem; } .ms-grid-scroll[data-max-height=md] { max-height: 24rem; } .ms-grid-scroll[data-max-height=lg] { max-height: 32rem; }
 .ms-grid-inner { position: relative; min-width: 100%; }
 .ms-grid-head { position: sticky; top: 0; z-index: 1; display: grid; border-bottom: 1px solid var(--orca-border); background: color-mix(in srgb, var(--orca-muted) 92%, var(--orca-background)); }
-.ms-grid-th { display: flex; align-items: center; height: 32px; min-width: 0; padding: 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--orca-muted-foreground); }
+.ms-grid-th { display: flex; align-items: center; height: 32px; min-width: 0; padding: 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ms-muted-text); }
 .ms-grid-th button { display: flex; align-items: center; gap: 4px; min-width: 0; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
 .ms-grid-th button:hover { color: var(--orca-foreground); }
 .ms-grid-th .ms-icon { width: 12px; height: 12px; }
@@ -42808,11 +42820,11 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 /* The keyboard's row, or its cell when it is on one. */
 .ms-grid:focus-visible .ms-grid-row[data-active=true]:not(:has([data-active-cell=true])) { box-shadow: inset 0 0 0 2px var(--ms-focus); }
 .ms-grid:focus-visible .ms-grid-row[data-active=true][data-current=true]:not(:has([data-active-cell=true])) { box-shadow: inset 3px 0 0 var(--ms-selected-edge), inset 0 0 0 2px var(--ms-focus); }
-.ms-grid-row[aria-disabled=true] { opacity: .5; }
+.ms-grid-row[aria-disabled=true] { color: var(--orca-muted-foreground); cursor: not-allowed; }
 .ms-grid-td { display: flex; align-items: center; min-width: 0; padding: 0 8px; }
 .ms-grid-td .ms-icon { width: 16px; height: 16px; }
-.ms-grid-empty { padding: 12px 8px; text-align: center; color: var(--orca-muted-foreground); }
-.ms-grid-loading { position: absolute; left: 0; right: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--orca-muted-foreground); }
+.ms-grid-empty { padding: 12px 8px; text-align: center; color: var(--ms-muted-text); }
+.ms-grid-loading { position: absolute; left: 0; right: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--ms-muted-text); }
 
 /* Tree */
 .ms-tree { display: flex; flex-direction: column; min-width: 0; overflow-y: auto; font-size: 14px; }
@@ -42823,18 +42835,18 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-treeitem[data-current=true]:hover { background: var(--ms-selected-hover); }
 .ms-treeitem:focus-visible { box-shadow: inset 0 0 0 2px var(--ms-focus); }
 .ms-treeitem[data-current=true]:focus-visible { box-shadow: inset 3px 0 0 var(--ms-selected-edge), inset 0 0 0 2px var(--ms-focus); }
-.ms-treeitem[aria-disabled=true] { cursor: not-allowed; opacity: .5; }
+.ms-treeitem[aria-disabled=true] { cursor: not-allowed; color: var(--orca-muted-foreground); }
 .ms-tree-twisty { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; color: var(--orca-muted-foreground); }
 .ms-tree-twisty .ms-icon { transition: transform .15s; }
 .ms-tree-twisty[data-expanded=true] .ms-icon { transform: rotate(90deg); }
 .ms-treeitem > .ms-icon { color: var(--orca-muted-foreground); }
-.ms-tree-loading { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; color: var(--orca-muted-foreground); flex: none; }
+.ms-tree-loading { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; color: var(--ms-muted-text); flex: none; }
 
 /* Code */
 .ms-codeview { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ms-codeview figcaption { font-family: var(--ms-mono); font-size: 12px; color: var(--orca-muted-foreground); display: flex; align-items: center; gap: 8px; }
+.ms-codeview figcaption { font-family: var(--ms-mono); font-size: 12px; color: var(--ms-muted-text); display: flex; align-items: center; gap: 8px; }
 .ms-codeview figcaption .ms-fold-actions { margin-left: auto; display: inline-flex; flex: none; gap: 2px; }
-.ms-codeview figcaption button { white-space: nowrap; border: 0; background: none; color: var(--orca-muted-foreground); cursor: pointer; font: inherit; padding: 0 4px; border-radius: 4px; }
+.ms-codeview figcaption button { white-space: nowrap; border: 0; background: none; color: var(--ms-muted-text); cursor: pointer; font: inherit; padding: 0 4px; border-radius: 4px; }
 .ms-codeview figcaption button:hover { color: var(--orca-foreground); background: var(--ms-hover); }
 .ms-codeview figcaption button:focus-visible { outline: 2px solid var(--ms-focus); outline-offset: -1px; }
 .ms-cm { min-width: 0; border: 1px solid var(--orca-border); border-radius: var(--ms-radius); overflow: hidden; background: var(--orca-muted); }
@@ -42877,7 +42889,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-menu-item[data-active] { background: var(--ms-hover); }
 .ms-menu-item[data-danger] { color: var(--ms-danger-text); }
 .ms-menu-item[data-danger] .ms-icon { color: currentColor; }
-.ms-menu-item[aria-disabled=true] { opacity: .5; }
+.ms-menu-item[aria-disabled=true] { color: var(--orca-muted-foreground); }
 .ms-menu-sep { height: 1px; margin: 4px -4px; background: var(--orca-border); }
 .ms-grid-td[data-menu-cell=true] { background: color-mix(in srgb, var(--orca-primary) 16%, transparent); box-shadow: inset 0 0 0 1px var(--orca-primary); }
 .ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 2px var(--ms-focus); }

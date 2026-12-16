@@ -212,7 +212,7 @@ function serverSection(def: ConnectionDef): UiNode {
             onChange={(v) => edit((d) => (d.options.directConnection = v))}
           />
         ) : null}
-        {errorFor('topology') ? <Text tone="danger" size="sm">{errorFor('topology')}</Text> : null}
+        {errorFor('topology') ? <Text tone="danger" size="xs">{errorFor('topology')}</Text> : null}
       </Box>
     </Collapsible>
   )
@@ -317,7 +317,7 @@ function tlsSection(def: ConnectionDef): UiNode {
     <Collapsible title="TLS" description={tls.enabled ? 'On' : 'Off'} defaultOpen={tls.enabled}>
       <Box gap="sm">
         <Switch label="Use TLS" checked={tls.enabled} onChange={(v) => edit((d) => (d.tls.enabled = v))} />
-        {errorFor('tls.enabled') ? <Text tone="danger" size="sm">{errorFor('tls.enabled')}</Text> : null}
+        {errorFor('tls.enabled') ? <Text tone="danger" size="xs">{errorFor('tls.enabled')}</Text> : null}
         {tls.enabled ? (
           <Box gap="sm">
             {pemInput('CA certificate', tls.ca, 'tlsCaPem', (s) => edit((d) => (d.tls.ca = s)), 'tls.ca')}
@@ -369,7 +369,7 @@ function sshSection(def: ConnectionDef): UiNode {
               <Text muted size="sm">The server's host key is trusted the first time you connect, and checked every time after.</Text>
             )}
             {def.hosts.length > 1 || def.topology === 'srv' ? (
-              <Callout tone="warning" icon="info">Through SSH, Mongo Studio connects to the first database host only.</Callout>
+              <Callout tone="warning" icon="warning">Through SSH, Mongo Studio connects to the first database host only.</Callout>
             ) : null}
           </Box>
         ) : null}

@@ -95,7 +95,7 @@ function FieldEditorCard({ t, e }: { t: CollTab; e: FieldEditor }): UiNode {
         <ValueInputs t={t} draft={e.draft} />
         {draftHint(e.draft) ? <Text size="xs" muted>{draftHint(e.draft)}</Text> : null}
         {!result.ok && (e.draft.text !== '' || e.error) ? <Text size="xs" tone="danger">{result.error}</Text> : null}
-        {e.error ? <Callout tone="danger" icon="error">{e.error}</Callout> : null}
+        {e.error ? <Callout tone="danger" icon="error" title="Not saved">{e.error}</Callout> : null}
         <Row gap="xs" wrap>
           <Button variant="solid" tone="accent" icon="check" disabled={e.saving || unchanged} onPress={guard(t.id, () => saveField(t.id))}>
             {e.saving ? 'Saving…' : 'Save field'}
@@ -161,6 +161,7 @@ export function DocEditorForm({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
         />
         {problem && shown ? <Text size="xs" tone="danger">{problem.message}</Text> : <Text size="xs" muted>Ctrl+Enter saves.</Text>}
       </Box>
+      {/* Not only a failed save: a switch of syntax that the text refused says why here too. */}
       {e.error ? <Callout tone="danger" icon="error">{e.error}</Callout> : null}
       <Row gap="xs">
         <Button variant="solid" tone="accent" icon="check" disabled={e.saving || shown} onPress={save}>

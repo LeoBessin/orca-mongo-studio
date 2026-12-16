@@ -169,7 +169,7 @@ function detailsBlock(): UiNode {
   const key = read(selected)
   if (!d || !key || d.key !== realKey(key)) return null
   if (d.status === 'loading') return <Skeleton lines={4} label="Loading details" />
-  if (d.status === 'error') return <Callout tone="danger" icon="error">{d.error}</Callout>
+  if (d.status === 'error') return <Callout tone="danger" icon="error" title="Could not read the details">{d.error}</Callout>
   const data = d.data!
   return (
     <Box gap="sm">

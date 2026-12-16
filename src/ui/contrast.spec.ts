@@ -3,7 +3,7 @@
 // text. The theme's own pairs (text and muted text on its background and muted grey) are Orca's
 // to keep, and it checks them; these are the colours Mongo Studio picks itself.
 import { ACTIVE_LINE_PCT, SYNTAX } from '../editor/style'
-import { STATUS, STATUS_TEXT_PCT, STATUS_TINT_PCT } from './style'
+import { MUTED_TEXT_PCT, STATUS, STATUS_TEXT_PCT, STATUS_TINT_PCT } from './style'
 import { assert, describe, test } from './testing'
 
 type Theme = { background: string; foreground: string; card: string; muted: string; mutedForeground: string; primary: string; ring: string; destructive: string }
@@ -89,6 +89,26 @@ describe('colour contrast', () => {
       assert.ok(contrast(t.primary, selected) >= 3, "selected's edge shows on it")
       assert.ok(contrast(focus, t.background) >= 3 && contrast(focus, selected) >= 3, 'the focus ring shows (3:1), on a selected row too')
       assert.ok(contrast(t.foreground, mix(t.primary, 20, t.background)) >= 4.5, 'text stays readable on a selected row under the mouse')
+    })
+
+    test(`secondary text reaches 4.5:1 wherever it is drawn, and disabled controls stay readable, ${scheme}`, () => {
+      const t = ORCA[scheme]
+      const muted = mix(t.mutedForeground, MUTED_TEXT_PCT, t.foreground)
+      const surfaces: Record<string, string> = {
+        background: t.background,
+        card: t.card,
+        muted: t.muted,
+        hover: mix(t.foreground, 7, t.background),
+        selected: mix(t.primary, 14, t.background),
+        'selected under the mouse': mix(t.primary, 20, t.background),
+        'neutral callout': mix(t.foreground, 4, t.background)
+      }
+      for (const [status, colour] of Object.entries({ ...STATUS[scheme], danger: t.destructive })) surfaces[`${status} tint`] = mix(colour, STATUS_TINT_PCT, t.background)
+      const failures = Object.entries(surfaces)
+        .filter(([, bg]) => contrast(muted, bg) < 4.5)
+        .map(([surface, bg]) => `${muted} on ${surface} ${bg}: ${contrast(muted, bg).toFixed(2)}`)
+      assert.deepEqual(failures, [])
+      assert.ok(contrast(t.mutedForeground, t.muted) >= 4.5, 'a disabled control: muted text on the muted grey')
     })
   }
 })
