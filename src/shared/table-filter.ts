@@ -21,20 +21,31 @@ export function isStubRow(doc: JsonObject): boolean {
   return isTruncated(doc['(document)']) && Object.keys(doc).every((k) => k === '_id' || k === '(document)')
 }
 
+/** Why the page can't say what a column holds in a row: the row is a stub (`stub`), the column
+ *  is a key of a sub-document that is an array there (`array`), or that sub-document was cut
+ *  short (`cut`). */
+export type Unreadable = { error: string; why: 'stub' | 'array' | 'cut' }
+
+/** What a column holds in a row as the page shows it: the value, `undefined` when the row has no
+ *  such field, or why it can't be read from the page. */
+export function readCell(doc: JsonObject, c: FilterColumn): { value: JsonValue | undefined } | Unreadable {
+  if (isStubRow(doc) && !(c.field === '_id' && c.sub === undefined)) {
+    return { why: 'stub', error: 'A selected document is too big to show here, so its fields can’t be read. Open it, or filter in the Query Builder.' }
+  }
+  const top = doc[c.field]
+  if (c.sub === undefined) return { value: top }
+  // The filter's dotted path reaches into arrays of sub-documents too, which the table shows
+  // as an empty cell; the value it would have to match isn't on screen.
+  if (Array.isArray(top)) return { why: 'array', error: `${c.field} is an array in a selected row, so ${c.name} can’t be matched from the table. Filter on it in the Query Builder.` }
+  if (top !== undefined && isTruncated(top)) return { why: 'cut', error: `A selected ${c.field} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` }
+  return { value: top !== undefined && isObject(top) && bsonType(top) === 'object' ? top[c.sub] : undefined }
+}
+
 /** What a column holds in a row, as a filter would match it: a missing field is `null`, which
  *  matches both null and missing in MongoDB. */
 function cellFor(doc: JsonObject, c: FilterColumn): { value: JsonValue } | { error: string } {
-  if (isStubRow(doc) && !(c.field === '_id' && c.sub === undefined)) {
-    return { error: 'A selected document is too big to show here, so its fields can’t be read. Open it, or filter in the Query Builder.' }
-  }
-  const top = doc[c.field]
-  if (c.sub === undefined) return { value: top === undefined ? null : top }
-  // The filter's dotted path reaches into arrays of sub-documents too, which the table shows
-  // as an empty cell; the value it would have to match isn't on screen.
-  if (Array.isArray(top)) return { error: `${c.field} is an array in a selected row, so ${c.name} can’t be matched from the table. Filter on it in the Query Builder.` }
-  if (top !== undefined && isTruncated(top)) return { error: `A selected ${c.field} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` }
-  const v = top !== undefined && isObject(top) && bsonType(top) === 'object' ? top[c.sub] : undefined
-  return { value: v === undefined ? null : v }
+  const cell = readCell(doc, c)
+  return 'error' in cell ? { error: cell.error } : { value: cell.value === undefined ? null : cell.value }
 }
 
 /** Values that an equality would read as something else: a regular expression matches by

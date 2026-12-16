@@ -3,9 +3,11 @@ import { assert, describe, mockHost, mount, test } from 'orca/testing'
 import type { ConnectionsState, TestReport } from './protocol'
 import { emptyConnection, type ConnectionDef, type SecretDraft } from './shared/model'
 import * as panel from './panel'
-import { onNode, onSelected } from './test-menus'
+import { item, onNode, onSelected, onTab } from './test-menus'
+import { tabMenu } from './panel/tabs-menu'
+import { TASKS_TAB } from './panel/tasks-state'
 import { itemNamed } from './panel/menu'
-import { openSettings } from './panel/settings-state'
+import { openSettings, SETTINGS_TAB } from './panel/settings-state'
 import { nodeMenu } from './panel/tree-menu'
 
 const emptyState: ConnectionsState = { connections: [], favourites: [], secretsProtection: 'os-keyring' }
@@ -477,5 +479,44 @@ describe("a group's right-click menu", () => {
     await view.press({ text: 'Rename' })
     assert.deepEqual(renames, [{ from: 'Clients', to: 'Customers' }])
     assert.equal(view.find({ label: 'Group name' }), null)
+  })
+})
+
+describe("the tabs' right-click menu", () => {
+  test('closes a tab, the others or those to its right; Connections stays, and so does the tab on screen', async () => {
+    const host = mockHost({
+      requests: {
+        'connections.state': { ...oneConn, connections: [{ ...oneConn.connections[0]!, connected: true }] },
+        'tree.children': { nodes: [{ key: 'conn:c1/db:shop', kind: 'db', label: 'shop', hasChildren: true }] },
+        'tree.details': { title: 'shop', subtitle: 'Database', items: [] },
+        'tasks.list': { tasks: [] },
+        'admin.database': { stats: [], documents: 0, collections: [] },
+        'profiler.status': { level: 0, slowms: 100, sampleRate: 1 }
+      }
+    })
+    const view = await mount(panel, { host })
+    const tabs = () => view.findAll({ type: 'Tab' }).map((t) => t.props.value)
+    await view.expand({ type: 'Tree' }, 'conn:c1')
+    await view.post('ui.navigate', { view: 'tasks' })
+    openSettings()
+    await onNode(view, 'conn:c1/db:shop', 'Manage database')
+    const shop = view.valueOf({ type: 'Tabs' }) as string
+    assert.deepEqual(tabs(), ['tree', TASKS_TAB, SETTINGS_TAB, shop])
+    assert.equal(item(tabMenu('tree'), 'Close').disabled, 'Connections always stays open.')
+
+    // The tab on screen stays when it isn't one of those closed.
+    await view.select({ type: 'Tabs' }, TASKS_TAB)
+    await onTab(view, SETTINGS_TAB, 'Close tabs to the right')
+    assert.deepEqual(tabs(), ['tree', TASKS_TAB, SETTINGS_TAB])
+    assert.equal(view.valueOf({ type: 'Tabs' }), TASKS_TAB)
+    assert.equal(item(tabMenu(SETTINGS_TAB), 'Close tabs to the right').disabled, 'No tab to the right to close.')
+
+    // It goes to the tab right-clicked when it was closed.
+    await onTab(view, SETTINGS_TAB, 'Close others')
+    assert.deepEqual(tabs(), ['tree', SETTINGS_TAB])
+    assert.equal(view.valueOf({ type: 'Tabs' }), SETTINGS_TAB)
+    await onTab(view, SETTINGS_TAB, 'Close')
+    assert.deepEqual(tabs(), ['tree'])
+    assert.equal(view.valueOf({ type: 'Tabs' }), 'tree')
   })
 })

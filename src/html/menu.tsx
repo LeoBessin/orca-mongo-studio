@@ -15,6 +15,10 @@ let count = 0
 /** When the keyboard last opened a menu: the `contextmenu` event the same key may also fire is
  *  then not a second request. */
 let keyboardAt = 0
+/** When a pointer was last pressed: a `contextmenu` right after one came from it, whatever its
+ *  button says (a Ctrl+click on a Mac reports the main button). */
+let pointerAt = 0
+const POINTER_MS = 1000
 
 /** The Menu key, or Shift+F10. */
 export function isMenuKey(e: KeyboardEvent): boolean {
@@ -31,9 +35,9 @@ export function openMenu(items: Menu, at: { x: number; y: number }, label: strin
 /** A right click: opens the menu where it was pressed (under `restore` when a key sent it). */
 export function openFromMouse(e: MouseEvent, items: () => Menu, label: string, restore: HTMLElement | null, onClose?: () => void): void {
   e.preventDefault()
-  // The Menu key or Shift+F10 can also fire `contextmenu` (not from a mouse button): the menu that
-  // key opened a moment ago already answered it.
-  const keyboard = e.button !== 2
+  // The Menu key or Shift+F10 can also fire `contextmenu`, with no pointer pressed: the menu that
+  // key opened a moment ago already answered it, and one from it opens under `restore`.
+  const keyboard = e.button !== 2 && Date.now() - pointerAt > POINTER_MS
   if (keyboard && Date.now() - keyboardAt < 400) return onClose?.()
   openMenu(items(), keyboard && restore ? anchorOf(restore) : { x: e.clientX, y: e.clientY }, label, restore, onClose)
 }
@@ -59,8 +63,13 @@ export function MenuHost() {
   const [opened, setOpened] = useState<Opened | null>(null)
   useEffect(() => {
     show = setOpened
+    const pressed = (): void => {
+      pointerAt = Date.now()
+    }
+    document.addEventListener('pointerdown', pressed, true)
     return () => {
       show = null
+      document.removeEventListener('pointerdown', pressed, true)
     }
   }, [])
   return opened ? <Popup key={opened.id} opened={opened} close={() => setOpened(null)} /> : null

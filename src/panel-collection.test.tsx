@@ -7,7 +7,7 @@ import * as panel from './panel'
 import { change, docTabIdFor, runQuery, tabIdFor, treeKey } from './panel/collection-state'
 import { itemNamed, type Menu, type TableMenuTarget } from './panel/menu'
 import { documentTreeMenu, resultTreeMenu } from './panel/results-menu'
-import { choose, item, labels, onNode, onResultItem, onRow, tableMenuOf } from './test-menus'
+import { choose, item, labels, onField, onNode, onResultItem, onRow, tableMenuOf } from './test-menus'
 import { AGGREGATION_PLACES, COLLECTION_PLACES, noticePlace } from './panel/notice-view'
 
 const state: ConnectionsState = {
@@ -1656,6 +1656,70 @@ describe('right-click menus on the results', () => {
     assert.ok(view.find({ text: /status/ }))
     await choose(view, resultTreeMenu(ID, 'r1'), 'Delete document')
     assert.ok(view.find({ type: 'Callout', label: 'Delete 1 document from shop.orders?' }))
+  })
+
+  test("a cell the page can't read has nothing to copy or add, as Filter by already says", async () => {
+    const stub = { _id: oid(5), '(document)': { $msTruncated: { kind: 'object', size: 20_000_000, preview: null } } }
+    const docs: JsonObject[] = [orders[0]!, { _id: oid(1), status: 'pending', payment: [{ method: 'cash' }] }, stub]
+    const { host } = setup({ 'query.run': () => ({ queryId: 'q1', offset: 0, docs, truncated: [], hasMore: false, stoppedForSize: false, ms: 1 }) })
+    const view = await openOrders(host)
+    await choose(view, cellMenu({ row: row(0), column: 'payment' }), 'Show payment as columns')
+    await view.selectRows(table, [row(1)])
+    let menu = cellMenu({ row: row(1), column: 'payment.method' })
+    assert.match(String(item(menu, 'Copy value').disabled), /payment is an array in a selected row/)
+    assert.match(String(item(menu, 'Add to the Query Builder').disabled), /payment is an array in a selected row/)
+    assert.equal(item(menu, 'Edit field').disabled, 'payment is an array in this document: edit it in the Tree view.')
+    await view.selectRows(table, [row(5)])
+    menu = cellMenu({ row: row(5), column: 'status' })
+    assert.match(String(item(menu, 'Copy value').disabled), /too big to show here/)
+    assert.match(String(item(menu, 'Add to the Query Builder').disabled), /too big to show here/)
+    assert.equal(item(menu, 'Edit field').disabled, undefined, 'editing reads the whole document first')
+  })
+
+  test('a value the projection changes is not added to the Query Builder either', async () => {
+    const { host } = setup()
+    const view = await openOrders(host)
+    await view.type({ label: 'Projection' }, "{ total: { $multiply: ['$qty', 2] } }", { replace: true })
+    await view.press({ text: 'Run' })
+    await view.selectRows(table, [row(0)])
+    const reason = 'The projection changes total, so the value shown is not the one stored.'
+    assert.equal(item(cellMenu({ row: row(0), column: 'total' }), 'Add to the Query Builder').disabled, reason)
+    await view.press({ text: 'Tree' })
+    await view.expand({ type: 'Tree', label: 'Documents' }, 'r0')
+    assert.equal(item(resultTreeMenu(ID, 'r0/total'), 'Add to the Query Builder').disabled, reason)
+  })
+
+  test('filtering from a document opened over the results goes back to them', async () => {
+    const { host, calls } = setup()
+    const view = await openOrders(host)
+    await onRow(view, ID, { row: row(1) }, 'Open')
+    assert.equal(view.find(table), null)
+    await onField(view, ID, treeKey(0, ['status']), 'Filter by this value')
+    assert.deepEqual(calls.runs.at(-1)!.spec.filter, { status: 'pending' })
+    assert.ok(view.find(table), 'the results show again, with the filter that made them')
+    assert.equal(view.valueOf({ label: 'Filter' }), "{ status: 'pending' }")
+    await onRow(view, ID, { row: row(1) }, 'Open')
+    await onField(view, ID, treeKey(0, ['qty']), 'Add to the Query Builder')
+    assert.ok(view.find(table))
+    assert.ok(view.find({ text: 'Added qty to the Query Builder. Apply it to the filter to run it.' }))
+  })
+
+  test('a sub-document past the columns drawn is shown as columns from the picker; a drawn one from its cell', async () => {
+    const wide: JsonObject = { _id: oid(0), payment: { method: 'card' } }
+    for (let i = 0; i < 35; i++) wide[`f${String(i).padStart(2, '0')}`] = i
+    wide.zaddress = { city: 'Lyon' }
+    const { host } = setup({ 'query.run': () => ({ queryId: 'q1', offset: 0, docs: [wide], truncated: [], hasMore: false, stoppedForSize: false, ms: 1 }) })
+    const view = await openOrders(host)
+    assert.equal(view.columnsOf(table).includes('zaddress'), false)
+    const picker = view.find({ label: 'Show a sub-document as columns' })!
+    assert.deepEqual((picker.props.options as { value: string }[]).map((o) => o.value), ['zaddress'], 'only what the table does not draw')
+    await view.select(picker, 'zaddress')
+    assert.ok(view.columnsOf(table).includes('zaddress.city'))
+    await view.selectRows(table, [row(0)])
+    await choose(view, cellMenu({ row: row(0), column: 'payment' }), 'Show payment as columns')
+    assert.ok(view.columnsOf(table).includes('payment.method'))
+    await choose(view, cellMenu({ row: row(0), column: 'zaddress.city' }), 'Show zaddress as one column')
+    assert.equal(view.columnsOf(table).includes('zaddress.city'), false)
   })
 
   test("a field's menu in an opened document, and in a document's own tab only copies", async () => {

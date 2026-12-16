@@ -28,9 +28,13 @@ function stripTabs(): Strip[] {
   return tabs
 }
 
+/** Closes `tabs` but `keep`. The tab on screen stays on screen when it isn't one of them;
+ *  otherwise `keep` is shown. */
 function closeAll(tabs: readonly Strip[], keep: string): void {
-  for (const t of tabs) if (t.bulk && t.value !== keep) t.close()
-  set(view, keep)
+  const current = read(view)
+  const closing = tabs.filter((t) => t.bulk && t.value !== keep)
+  for (const t of closing) t.close()
+  if (closing.some((t) => t.value === current)) set(view, keep)
 }
 
 export function tabMenu(value: string): Menu {

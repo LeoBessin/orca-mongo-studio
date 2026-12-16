@@ -1418,6 +1418,8 @@ function Icon({ name: name2, class: className }) {
 var show = null;
 var count = 0;
 var keyboardAt = 0;
+var pointerAt = 0;
+var POINTER_MS = 1e3;
 function isMenuKey(e3) {
   return e3.key === "ContextMenu" || e3.key === "F10" && e3.shiftKey && !e3.ctrlKey && !e3.altKey && !e3.metaKey;
 }
@@ -1427,7 +1429,7 @@ function openMenu(items2, at, label, restore, onClose) {
 }
 function openFromMouse(e3, items2, label, restore, onClose) {
   e3.preventDefault();
-  const keyboard = e3.button !== 2;
+  const keyboard = e3.button !== 2 && Date.now() - pointerAt > POINTER_MS;
   if (keyboard && Date.now() - keyboardAt < 400) return onClose?.();
   openMenu(items2(), keyboard && restore ? anchorOf(restore) : { x: e3.clientX, y: e3.clientY }, label, restore, onClose);
 }
@@ -1447,8 +1449,13 @@ function MenuHost() {
   const [opened, setOpened] = d2(null);
   h2(() => {
     show = setOpened;
+    const pressed = () => {
+      pointerAt = Date.now();
+    };
+    document.addEventListener("pointerdown", pressed, true);
     return () => {
       show = null;
+      document.removeEventListener("pointerdown", pressed, true);
     };
   }, []);
   return opened ? /* @__PURE__ */ u3(Popup, { opened, close: () => setOpened(null) }, opened.id) : null;
@@ -31376,16 +31383,19 @@ function same2(a3, b2) {
 function isStubRow(doc3) {
   return isTruncated(doc3["(document)"]) && Object.keys(doc3).every((k3) => k3 === "_id" || k3 === "(document)");
 }
-function cellFor(doc3, c4) {
+function readCell(doc3, c4) {
   if (isStubRow(doc3) && !(c4.field === "_id" && c4.sub === void 0)) {
-    return { error: "A selected document is too big to show here, so its fields can’t be read. Open it, or filter in the Query Builder." };
+    return { why: "stub", error: "A selected document is too big to show here, so its fields can’t be read. Open it, or filter in the Query Builder." };
   }
   const top3 = doc3[c4.field];
-  if (c4.sub === void 0) return { value: top3 === void 0 ? null : top3 };
-  if (Array.isArray(top3)) return { error: `${c4.field} is an array in a selected row, so ${c4.name} can’t be matched from the table. Filter on it in the Query Builder.` };
-  if (top3 !== void 0 && isTruncated(top3)) return { error: `A selected ${c4.field} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` };
-  const v3 = top3 !== void 0 && isObject(top3) && bsonType(top3) === "object" ? top3[c4.sub] : void 0;
-  return { value: v3 === void 0 ? null : v3 };
+  if (c4.sub === void 0) return { value: top3 };
+  if (Array.isArray(top3)) return { why: "array", error: `${c4.field} is an array in a selected row, so ${c4.name} can’t be matched from the table. Filter on it in the Query Builder.` };
+  if (top3 !== void 0 && isTruncated(top3)) return { why: "cut", error: `A selected ${c4.field} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` };
+  return { value: top3 !== void 0 && isObject(top3) && bsonType(top3) === "object" ? top3[c4.sub] : void 0 };
+}
+function cellFor(doc3, c4) {
+  const cell = readCell(doc3, c4);
+  return "error" in cell ? { error: cell.error } : { value: cell.value === void 0 ? null : cell.value };
 }
 function needsEq(v3) {
   const t4 = bsonType(v3);
@@ -38916,9 +38926,10 @@ function copyItem(t4, label, text, why, done) {
 function plural(n3, one, many = `${one}s`) {
   return `${n3.toLocaleString("en-US")} ${n3 === 1 ? one : many}`;
 }
-function filterItems(t4, built, field, values, distinct) {
+function filterItems(t4, built, field, values, distinct, { builder, before } = {}) {
   const why = canFilterBySelection(t4) ? void 0 : "Only a collection’s own query has a filter: these results come from a script or a pipeline.";
   const disabled = why ?? built.error;
+  const builderBlock = why ?? builder ?? (field ? void 0 : "This field has no name the Query Builder can use.");
   const filter2 = built.filter;
   const several = distinct > 1;
   return [
@@ -38926,19 +38937,28 @@ function filterItems(t4, built, field, values, distinct) {
       label: several ? `Filter by these ${distinct} values` : "Filter by this value",
       icon: "filter",
       ...disabled ? { disabled } : {},
-      run: guard2(t4.id, () => filterBySelection(t4.id, filter2, "replace"))
+      run: guard2(t4.id, () => {
+        before?.();
+        return filterBySelection(t4.id, filter2, "replace");
+      })
     },
     {
       label: several ? `Add these ${distinct} values to the filter` : "Add to the filter",
       icon: "add",
       ...disabled ? { disabled } : {},
-      run: guard2(t4.id, () => filterBySelection(t4.id, filter2, "merge"))
+      run: guard2(t4.id, () => {
+        before?.();
+        return filterBySelection(t4.id, filter2, "merge");
+      })
     },
     {
       label: several ? `Add these ${distinct} values to the Query Builder` : "Add to the Query Builder",
       icon: "filter",
-      ...why ? { disabled: why } : field ? {} : { disabled: "This field has no name the Query Builder can use." },
-      run: () => addValuesToQuery(t4.id, field, values)
+      ...builderBlock ? { disabled: builderBlock } : {},
+      run: () => {
+        before?.();
+        addValuesToQuery(t4.id, field, values);
+      }
     }
   ];
 }
@@ -38959,22 +38979,37 @@ function tableMenu(id2, target, cols) {
   return tidy([...column ? cellItems(t4, rows, column) : [], "separator", ...rowItems(t4, rows)]);
 }
 function cellItems(t4, rows, column) {
-  const values = rows.map((d3) => columnValue(d3, column) ?? null);
+  const reads = rows.map((d3) => readCell(d3, column));
+  const unreadable = reads.find((r3) => "error" in r3);
+  const values = reads.map((r3) => "error" in r3 ? null : r3.value ?? null);
   const n3 = distinctCount(values);
-  const one = rows.length === 1 ? values[0] : void 0;
   const name2 = column.name || "(empty name)";
-  const copy = one !== void 0 ? copyItem(t4, "Copy value", valueText3(one), hasTruncated(one) ? "This value is cut short here: open the document to copy it whole." : void 0, `Copied the value of ${name2}.`) : null;
+  const one = rows.length === 1 ? reads[0] : void 0;
+  const copy = one ? copyItem(t4, "Copy value", "error" in one || one.value === void 0 ? void 0 : valueText3(one.value), copyBlock(one, name2), `Copied the value of ${name2}.`) : null;
   const projected = projectionKeeps(t4.spec?.projection, column.name) ? void 0 : `The projection changes ${name2}, so the value shown is not the one stored.`;
-  const named = column.name !== "" && !column.field.startsWith("$") && !column.field.includes(".") && !(column.sub ?? "").includes(".");
+  const named = filterablePath(column);
   const built = projected ? { error: projected } : named ? filterFromRows(rows, [column]) : { error: `${name2} can't be named in a filter.` };
-  return [editCellItem(t4, rows, column), "separator", copy, ...filterItems(t4, built, named ? column.name : "", values, n3)].filter((e3) => e3 !== null);
+  return [
+    editCellItem(t4, rows, column),
+    "separator",
+    copy,
+    ...filterItems(t4, built, named ? column.name : "", values, n3, { builder: projected ?? unreadable?.error }),
+    "separator",
+    ...columnItems(t4, column)
+  ].filter((e3) => e3 !== null);
+}
+function copyBlock(read2, name2) {
+  if ("error" in read2) return read2.error;
+  if (read2.value === void 0) return `This document has no ${name2}.`;
+  return hasTruncated(read2.value) ? "This value is cut short here: open the document to copy it whole." : void 0;
 }
 function editCellItem(t4, rows, column) {
   const doc3 = rows.length === 1 ? rows[0] : void 0;
   if (!doc3) return null;
   const path = column.sub === void 0 ? [column.field] : [column.field, column.sub];
   const name2 = column.name || "(empty name)";
-  const why = writeBlock(t4) ?? (!("_id" in doc3) ? "Documents without an _id (from a projection or a view) can't be edited here." : column.field === "_id" ? "A document's _id can't be changed." : path.some((p3) => p3 === "" || p3.length > 1e3) ? `${name2} can't be edited here: edit the whole document.` : columnValue(doc3, column) === void 0 ? `This document has no ${name2}: Add field adds one.` : void 0);
+  const read2 = readCell(doc3, column);
+  const why = writeBlock(t4) ?? (!("_id" in doc3) ? "Documents without an _id (from a projection or a view) can't be edited here." : column.field === "_id" ? "A document's _id can't be changed." : path.some((p3) => p3 === "" || p3.length > 1e3) ? `${name2} can't be edited here: edit the whole document.` : "error" in read2 ? read2.why === "array" ? `${column.field} is an array in this document: edit it in the Tree view.` : void 0 : read2.value === void 0 ? `This document has no ${name2}: Add field adds one.` : void 0);
   return { label: "Edit field", icon: "edit", ...why ? { disabled: why } : {}, run: guard2(t4.id, () => editField(t4.id, doc3._id, path)) };
 }
 function rowItems(t4, docs2) {
@@ -39008,7 +39043,9 @@ function rowItems(t4, docs2) {
     },
     "separator",
     { label: one ? "Copy as JSON" : `Copy ${plural(docs2.length, "document")} as JSON`, icon: "copy", run: guard2(t4.id, () => copyAsJson(t4.id, docs2)) },
-    hasId && !t4.shell ? {
+    // A paste reads the documents again from the collection by _id: a script's or a pipeline's
+    // results aren't its documents.
+    hasId && canOpenDocuments(t4) ? {
       label: "Copy, to paste into another collection",
       icon: "copy",
       run: () => {
@@ -39022,23 +39059,30 @@ function rowItems(t4, docs2) {
 function headerMenu(t4, column) {
   const sort = activeHeaderSort(t4);
   const sorted = sort && sort.field === column.field && sort.sub === column.sub ? sort.direction : void 0;
-  const docs2 = t4.page?.docs ?? [];
-  const isObject2 = column.sub === void 0 && docs2.some((d3) => d3[column.field] !== void 0 && bsonType(d3[column.field]) === "object");
   const name2 = column.name || "(empty name)";
   return tidy([
     { label: "Sort ascending", icon: "collapse", ...sorted === "asc" ? { disabled: `Already sorted by ${name2}, ascending.` } : {}, run: () => sortBy(t4.id, column, "asc") },
     { label: "Sort descending", icon: "expand", ...sorted === "desc" ? { disabled: `Already sorted by ${name2}, descending.` } : {}, run: () => sortBy(t4.id, column, "desc") },
     sort ? { label: "Result order", icon: "refresh", run: () => clearHeaderSort(t4.id) } : null,
     "separator",
-    isObject2 && !t4.flattened.includes(column.field) && column.field !== "" && column.field.length <= 1e3 ? { label: `Show ${name2} as columns`, icon: "layers", run: () => change(t4.id, (x2) => ({ flattened: [...x2.flattened, column.field] })) } : null,
-    t4.flattened.includes(column.field) ? { label: `Show ${column.field || "(empty name)"} as one column`, icon: "layers", run: () => change(t4.id, (x2) => ({ flattened: x2.flattened.filter((f4) => f4 !== column.field) })) } : null,
+    ...columnItems(t4, column),
     copyItem(t4, "Copy the field name", column.name, void 0, `Copied ${name2}.`)
   ]);
+}
+function columnItems(t4, column) {
+  const docs2 = t4.page?.docs ?? [];
+  const field = column.field;
+  if (t4.flattened.includes(field)) {
+    return [{ label: `Show ${field || "(empty name)"} as one column`, icon: "layers", run: () => change(t4.id, (x2) => ({ flattened: x2.flattened.filter((f4) => f4 !== field) })) }];
+  }
+  const isObject2 = column.sub === void 0 && docs2.some((d3) => d3[field] !== void 0 && bsonType(d3[field]) === "object");
+  if (!isObject2 || field === "" || field.length > 1e3) return [];
+  return [{ label: `Show ${column.name} as columns`, icon: "layers", run: () => change(t4.id, (x2) => ({ flattened: [...x2.flattened, field] })) }];
 }
 function filterable(path) {
   return path.every((p3) => typeof p3 === "number" || p3 !== "" && !p3.includes(".") && !p3.startsWith("$"));
 }
-function fieldItems(t4, path, value) {
+function fieldItems(t4, path, value, opened = false) {
   const copies = [
     copyItem(t4, "Copy value", valueText3(value), hasTruncated(value) ? "This value is cut short here: open the document to copy it whole." : void 0, `Copied the value of ${pathText2(path)}.`),
     copyItem(t4, "Copy path", pathText2(path), void 0, `Copied ${pathText2(path)}.`)
@@ -39047,7 +39091,7 @@ function fieldItems(t4, path, value) {
   const field = builderField(path);
   const projected = projectionKeeps(t4.spec?.projection, field) ? void 0 : `The projection changes ${field}, so the value shown is not the one stored.`;
   const built = projected ? { error: projected } : filterable(path) && field ? filterForValues(field, [value]) : { error: `${pathText2(path)} can't be named in a filter.` };
-  return [...copies, "separator", ...filterItems(t4, built, filterable(path) ? field : "", [value], 1)];
+  return [...copies, "separator", ...filterItems(t4, built, filterable(path) ? field : "", [value], 1, { builder: projected, before: opened ? () => closeDocument(t4.id) : void 0 })];
 }
 function resultTreeMenu(id2, key2) {
   const t4 = tab(id2);
@@ -39089,7 +39133,7 @@ function documentTreeMenu(id2, key2) {
   return tidy([
     { label: "Edit field", icon: "edit", ...block2 ? { disabled: block2 } : path[0] === "_id" ? { disabled: "A document's _id can't be changed." } : {}, run: guard2(t4.id, () => editField(t4.id, f4.id, path)) },
     "separator",
-    ...fieldItems(t4, path, value)
+    ...fieldItems(t4, path, value, true)
   ]);
 }
 
@@ -39219,8 +39263,26 @@ function ResultTable({ t: t4, cols }) {
       }
     ),
     total > shown.length ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: `Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.` }) : null,
-    /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: selectionHint(t4) })
+    /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: selectionHint(t4) }),
+    /* @__PURE__ */ jsx2(HiddenSubDocuments, { t: t4, shown })
   ] });
+}
+function HiddenSubDocuments({ t: t4, shown }) {
+  const docs2 = t4.page?.docs ?? [];
+  const hidden = topKeys(docs2).filter(
+    (k3) => k3 !== "" && k3.length <= 1e3 && !t4.flattened.includes(k3) && !shown.some((c4) => c4.field === k3) && docs2.some((d3) => d3[k3] !== void 0 && bsonType(d3[k3]) === "object")
+  );
+  if (!hidden.length) return null;
+  return /* @__PURE__ */ jsx2(
+    Select2,
+    {
+      label: "Show a sub-document as columns",
+      value: "",
+      placeholder: "Show a sub-document not drawn here as columns…",
+      options: hidden.map((k3) => ({ value: k3, label: k3 })),
+      onChange: (k3) => change(t4.id, (x2) => ({ flattened: [...x2.flattened, k3] }))
+    }
+  );
 }
 function childEntries(v3) {
   if (Array.isArray(v3)) return v3.map((x2, i4) => [i4, x2]);
@@ -42494,8 +42556,10 @@ function stripTabs() {
   return tabs;
 }
 function closeAll(tabs, keep) {
-  for (const t4 of tabs) if (t4.bulk && t4.value !== keep) t4.close();
-  set(view, keep);
+  const current = read(view);
+  const closing2 = tabs.filter((t4) => t4.bulk && t4.value !== keep);
+  for (const t4 of closing2) t4.close();
+  if (closing2.some((t4) => t4.value === current)) set(view, keep);
 }
 function tabMenu(value) {
   const tabs = stripTabs();

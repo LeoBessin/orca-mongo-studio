@@ -203,7 +203,27 @@ function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): OrcaNode {
       />
       {total > shown.length ? <Text size="xs" muted>{`Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.`}</Text> : null}
       <Text muted size="xs">{selectionHint(t)}</Text>
+      <HiddenSubDocuments t={t} shown={shown} />
     </Box>
+  )
+}
+
+/** Sub-documents past the columns the Table draws have no header or cell whose menu shows them as
+ *  columns: they are picked here. Shown as columns, they stay among those drawn (tableColumns). */
+function HiddenSubDocuments({ t, shown }: { t: CollTab; shown: readonly ResultColumn[] }): OrcaNode {
+  const docs = t.page?.docs ?? []
+  const hidden = topKeys(docs).filter(
+    (k) => k !== '' && k.length <= 1000 && !t.flattened.includes(k) && !shown.some((c) => c.field === k) && docs.some((d) => d[k] !== undefined && bsonType(d[k]!) === 'object')
+  )
+  if (!hidden.length) return null
+  return (
+    <Select
+      label="Show a sub-document as columns"
+      value=""
+      placeholder="Show a sub-document not drawn here as columns…"
+      options={hidden.map((k) => ({ value: k, label: k }))}
+      onChange={(k) => change(t.id, (x) => ({ flattened: [...x.flattened, k] }))}
+    />
   )
 }
 

@@ -10,7 +10,6 @@ import { choose, labels, onSelected } from './test-menus'
 import { adminTabId } from './panel/admin-state'
 import { manageTabId } from './panel/manage-state'
 import { itemNamed } from './panel/menu'
-import { tabMenu } from './panel/tabs-menu'
 import { nodeMenu } from './panel/tree-menu'
 
 const state: ConnectionsState = {
@@ -754,30 +753,5 @@ describe("the tree's right-click menu", () => {
     for (const label of ['New collection…', 'Import into this database…', 'Drop database…']) assert.equal(itemNamed(nodeMenu('conn:c1/db:shop'), label)!.disabled, 'This connection is read only.')
     await choose(view, menu, 'Manage the collection')
     assert.equal(view.valueOf({ type: 'Tabs' }), MANAGE)
-  })
-})
-
-describe("the tabs' right-click menu", () => {
-  test('closes a tab, the others or those to its right; Connections stays', async () => {
-    const { host } = setup()
-    const view = await atCollection(host)
-    await onSelected(view, 'Manage the collection')
-    await choose(view, nodeMenu('conn:c1/db:shop/coll:orders'), 'Schema')
-    await choose(view, nodeMenu('conn:c1/db:shop'), 'Manage database')
-    const tabs = () => view.findAll({ type: 'Tab' }).map((t) => t.label)
-    assert.deepEqual(tabs(), ['Connections', 'orders', 'Schema: orders', 'shop'])
-    assert.equal(itemNamed(tabMenu('tree'), 'Close')!.disabled, 'Connections always stays open.')
-
-    await choose(view, tabMenu(MANAGE), 'Close tabs to the right')
-    assert.deepEqual(tabs(), ['Connections', 'orders'])
-    assert.equal(view.valueOf({ type: 'Tabs' }), MANAGE)
-    assert.equal(itemNamed(tabMenu(MANAGE), 'Close tabs to the right')!.disabled, 'No tab to the right to close.')
-
-    await choose(view, nodeMenu('conn:c1/db:shop'), 'Manage database')
-    await choose(view, tabMenu(MANAGE), 'Close others')
-    assert.deepEqual(tabs(), ['Connections', 'orders'])
-    await choose(view, tabMenu(MANAGE), 'Close')
-    assert.deepEqual(tabs(), ['Connections'])
-    assert.equal(view.valueOf({ type: 'Tabs' }), 'tree')
   })
 })

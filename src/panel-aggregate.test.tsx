@@ -9,7 +9,8 @@ import * as panel from './panel'
 import { aggTabId } from './panel/aggregate-state'
 import { tabIdFor } from './panel/collection-state'
 import { resultTreeMenu } from './panel/results-menu'
-import { item, onNode } from './test-menus'
+import { item, onNode, tableMenuOf } from './test-menus'
+import { itemNamed } from './panel/menu'
 
 const state: ConnectionsState = {
   connections: [{ id: 'c1', name: 'Local dev', group: '', subtitle: 'localhost', topology: 'replicaSet', connected: true, readOnly: false }],
@@ -132,6 +133,18 @@ describe('aggregation notices', () => {
     await view.expand(tree, 'r0')
     await view.selectItem(tree, 'r0/status')
     assert.match(String(item(resultTreeMenu(AGG, 'r0/status'), 'Add to the Query Builder').disabled), /these results come from a script or a pipeline/)
+  })
+
+  test("a pipeline's rows can't be copied to paste: a paste reads the collection's own documents by _id", async () => {
+    const { host } = setup()
+    const view = await openAggregation(host)
+    await view.press({ text: 'Run' })
+    const table = { type: 'Table', label: 'Documents' }
+    const first = view.rowsOf(table)[0]!
+    await view.selectRows(table, [first])
+    const menu = tableMenuOf(AGG, { row: first })
+    assert.ok(itemNamed(menu, 'Copy as JSON'))
+    assert.equal(itemNamed(menu, 'Copy, to paste into another collection'), undefined)
   })
 })
 
