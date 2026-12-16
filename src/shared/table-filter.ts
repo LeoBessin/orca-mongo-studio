@@ -60,14 +60,39 @@ export function filterFromRows(rows: readonly JsonObject[], columns: readonly Fi
       const k = key(cell.value)
       if (!seen.has(k)) seen.add(k), values.push(cell.value)
     }
-    if (values.some(hasTruncated)) return { error: `A selected ${c.name} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` }
-    // $in has no form that matches a regular expression as stored.
-    if (values.length > 1 && values.some((v) => bsonType(v) === 'regex')) {
-      return { error: `${c.name} holds a regular expression in one of the selected rows; select only that row to match it.` }
-    }
-    const v = values[0]!
-    setOwn(filter, c.name, values.length > 1 ? { $in: values } : needsEq(v) ? { $eq: v } : v)
+    const condition = conditionOn(c.name, values)
+    if ('error' in condition) return condition
+    setOwn(filter, c.name, condition.value)
   }
+  return { filter }
+}
+
+/** What a path must match to be one of `values` (distinct): the value, or an `$in` of them. */
+function conditionOn(name: string, values: readonly JsonValue[]): { value: JsonValue } | { error: string } {
+  if (values.some(hasTruncated)) return { error: `A selected ${name} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` }
+  // $in has no form that matches a regular expression as stored.
+  if (values.length > 1 && values.some((v) => bsonType(v) === 'regex')) {
+    return { error: `${name} holds a regular expression in one of the selected rows; select only that row to match it.` }
+  }
+  const v = values[0]!
+  return { value: values.length > 1 ? { $in: [...values] } : needsEq(v) ? { $eq: v } : v }
+}
+
+/** A filter on one dotted path matching any of `values`, as Filter by makes it for a column: an
+ *  equality for one value, an `$in` for several. A missing value (`undefined`) matches as null. */
+export function filterForValues(path: string, values: readonly (JsonValue | undefined)[]): { filter?: JsonObject; error?: string } {
+  if (values.length === 0) return { error: 'Select the rows to filter by first.' }
+  const seen = new Set<string>()
+  const distinct: JsonValue[] = []
+  for (const raw of values) {
+    const v = raw === undefined ? null : raw
+    const k = key(v)
+    if (!seen.has(k)) seen.add(k), distinct.push(v)
+  }
+  const condition = conditionOn(path, distinct)
+  if ('error' in condition) return condition
+  const filter: JsonObject = {}
+  setOwn(filter, path, condition.value)
   return { filter }
 }
 

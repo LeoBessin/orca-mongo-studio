@@ -1,13 +1,16 @@
 // Administration tabs over a stand-in worker: managing a collection (indexes, validation, rename,
 // clear, drop), a database (create collections, profiler, drop), users and roles, the server
 // (status, live refresh, current operations) and the Schema Explorer.
-import { assert, describe, hostError, mockHost, mount, test, type MockRequests } from 'orca/testing'
+import { assert, describe, hostError, mockHost, mount, test, type MockRequests, type TestPanel } from 'orca/testing'
 import type { CollectionInfo, ConnectionsState, CurrentOp, IndexList, ServerStatus, UsersState } from './protocol'
 import type { JsonObject } from './shared/ejson-view'
 import { analyzeDocuments } from './shared/schema'
 import * as panel from './panel'
 import { adminTabId } from './panel/admin-state'
 import { manageTabId } from './panel/manage-state'
+import { itemNamed, type Menu } from './panel/menu'
+import { tabMenu } from './panel/tabs-menu'
+import { nodeMenu } from './panel/tree-menu'
 
 const state: ConnectionsState = {
   connections: [{ id: 'c1', name: 'Local dev', group: '', subtitle: 'localhost', topology: 'replicaSet', connected: true, readOnly: false }],
@@ -695,5 +698,95 @@ describe('settings for dropping', () => {
     await view.press({ text: 'Drop' })
     assert.ok(view.find({ text: /not authorized on shop/ }))
     assert.equal(view.find({ type: 'Callout', label: 'Drop ttl_at from shop.orders?' }), null)
+  })
+})
+
+// The menus themselves are drawn only by the HTML runtime; here they are opened by calling their
+// builders, as the runtime does on a right click, and their items run as a click on them would.
+const labels = (menu: Menu) => menu.map((e) => (e === 'separator' ? '—' : e.label))
+
+async function choose(view: TestPanel, menu: Menu, label: string): Promise<void> {
+  const item = itemNamed(menu, label)
+  assert.ok(item, `"${label}" is in ${JSON.stringify(labels(menu))}`)
+  assert.equal(item.disabled, undefined, `"${label}" can run`)
+  await item.run()
+  await view.settled()
+}
+
+describe("the tree's right-click menu", () => {
+  const ORDERS = 'conn:c1/db:shop/coll:orders'
+
+  test("a collection's menu lists its actions, and Drop opens Manage and asks there", async () => {
+    const { host, calls } = setup()
+    const view = await atCollection(host)
+    assert.deepEqual(labels(nodeMenu(ORDERS)), [
+      'Open', 'Aggregate', '—', 'Manage the collection', 'Indexes', 'Schema', 'Compare with another collection…', '—',
+      'Import into this collection…', 'Export…', 'Copy, to paste into another database or connection', 'Copy name', '—',
+      'Refresh', 'Add to favourites', '—', 'Drop collection…'
+    ])
+    await choose(view, nodeMenu(ORDERS), 'Drop collection…')
+    assert.equal(view.valueOf({ type: 'Tabs' }), MANAGE)
+    assert.ok(view.find({ type: 'Callout', label: 'Drop shop.orders?' }))
+    assert.equal(calls.dropCollection, undefined, 'nothing is dropped before confirming')
+    const drops = view.findAll({ type: 'Button', text: 'Drop collection' })
+    await view.press(drops[drops.length - 1]!)
+    assert.deepEqual(calls.dropCollection, [{ ns }])
+  })
+
+  test('Copy name copies; an index drops after its confirmation; a database opens at New collection or Drop', async () => {
+    const { host, calls } = setup({ 'clipboard.copyText': (input) => ((calls.copyText ??= []).push(input), null) })
+    const view = await atCollection(host)
+    await choose(view, nodeMenu(ORDERS), 'Copy name')
+    assert.deepEqual(calls.copyText, [{ text: 'orders' }])
+    assert.ok(view.find({ text: 'Copied the collection name orders.' }))
+
+    await view.expand(tree, ORDERS)
+    await view.expand(tree, `${ORDERS}/indexes`)
+    await choose(view, nodeMenu(`${ORDERS}/indexes/index:ttl_at`), 'Drop index…')
+    assert.ok(view.find({ type: 'Callout', label: 'Drop ttl_at from shop.orders?' }))
+    await view.press({ text: 'Drop index' })
+    assert.deepEqual(calls.dropIndex, [{ ns, name: 'ttl_at' }])
+
+    await choose(view, nodeMenu('conn:c1/db:shop'), 'New collection…')
+    assert.equal(view.valueOf({ type: 'Tabs' }), adminTabId('database', ['c1', 'shop']))
+    assert.ok(view.find({ type: 'Input', label: 'Name' }), 'the New collection form is open')
+    await choose(view, nodeMenu('conn:c1/db:shop'), 'Drop database…')
+    assert.ok(view.find({ type: 'Callout', label: 'Drop shop?' }))
+    assert.equal(calls.dropDatabase, undefined)
+  })
+
+  test('on a read-only connection, writes are greyed out with the reason, and the rest still runs', async () => {
+    const { host } = setup({ 'connections.state': { ...state, connections: [{ ...state.connections[0]!, readOnly: true }] } })
+    const view = await atCollection(host)
+    const menu = nodeMenu(ORDERS)
+    for (const label of ['Import into this collection…', 'Drop collection…']) assert.equal(itemNamed(menu, label)!.disabled, 'This connection is read only.')
+    for (const label of ['New collection…', 'Import into this database…', 'Drop database…']) assert.equal(itemNamed(nodeMenu('conn:c1/db:shop'), label)!.disabled, 'This connection is read only.')
+    await choose(view, menu, 'Manage the collection')
+    assert.equal(view.valueOf({ type: 'Tabs' }), MANAGE)
+  })
+})
+
+describe("the tabs' right-click menu", () => {
+  test('closes a tab, the others or those to its right; Connections stays', async () => {
+    const { host } = setup()
+    const view = await atCollection(host)
+    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await choose(view, nodeMenu('conn:c1/db:shop/coll:orders'), 'Schema')
+    await choose(view, nodeMenu('conn:c1/db:shop'), 'Manage database')
+    const tabs = () => view.findAll({ type: 'Tab' }).map((t) => t.label)
+    assert.deepEqual(tabs(), ['Connections', 'orders', 'Schema: orders', 'shop'])
+    assert.equal(itemNamed(tabMenu('tree'), 'Close')!.disabled, 'Connections always stays open.')
+
+    await choose(view, tabMenu(MANAGE), 'Close tabs to the right')
+    assert.deepEqual(tabs(), ['Connections', 'orders'])
+    assert.equal(view.valueOf({ type: 'Tabs' }), MANAGE)
+    assert.equal(itemNamed(tabMenu(MANAGE), 'Close tabs to the right')!.disabled, 'No tab to the right to close.')
+
+    await choose(view, nodeMenu('conn:c1/db:shop'), 'Manage database')
+    await choose(view, tabMenu(MANAGE), 'Close others')
+    assert.deepEqual(tabs(), ['Connections', 'orders'])
+    await choose(view, tabMenu(MANAGE), 'Close')
+    assert.deepEqual(tabs(), ['Connections'])
+    assert.equal(view.valueOf({ type: 'Tabs' }), 'tree')
   })
 })

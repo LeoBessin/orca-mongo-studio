@@ -1,6 +1,7 @@
 // Connections tab: the tree, its filter and favourites, and the actions and details for the
 // selected node. Orca's components have no context menu, so a node's actions sit in a bar under
-// the tree, and every connection-level action is also in the command palette.
+// the tree, and every connection-level action is also in the command palette. Where the HTML
+// runtime draws menus, a node's right-click menu (tree-menu.ts) lists them too.
 import {
   Box,
   Button,
@@ -34,7 +35,7 @@ import { openSchema } from './schema-state'
 import { openServer } from './server-state'
 import { openUsers } from './users-state'
 import { openCompare } from './compare-state'
-import { clipboard, clipText, copyToClipboard, type Clip } from './data-state'
+import { clipboard, clipText } from './data-state'
 import { openExport, paste, type PasteTarget } from './export-state'
 import { openGridfs } from './gridfs-state'
 import { openImport } from './import-state'
@@ -43,6 +44,8 @@ import { NoticeCallout } from './notice-view'
 import { openSettings } from './settings-state'
 import { StudioTabButton, studioButtonInTabs } from './studio-tab'
 import { closeTabsFor, openCollection } from './collection-state'
+import { menuProp } from './menu'
+import { act, connectionIdOf, copied, nodeMenu, pasteFits } from './tree-menu'
 import {
   busy,
   children,
@@ -161,37 +164,15 @@ function treeItems(): TreeItem[] {
 }
 
 
-function connectionIdOf(key: string): string | null {
-  const m = /^conn:([^/]+)/.exec(key)
-  return m ? decodeURIComponent(m[1]!) : null
-}
-
-function act(run: () => Promise<void>): () => Promise<void> {
-  return async () => {
-    try {
-      await run()
-    } catch (error) {
-      set(notice, { tone: 'danger', text: error instanceof Error ? error.message : String(error) })
-    }
-  }
-}
-
 /** A Paste button for what the clipboard holds, when it can land on this node. */
 function pasteButton(at: PasteTarget): OrcaNode {
   const clip = read(clipboard)
-  if (!clip) return null
-  const fits = at.collection !== undefined ? clip.kind !== 'database' : at.db !== undefined ? true : clip.kind === 'database'
-  if (!fits) return null
+  if (!clip || !pasteFits(clip, at)) return null
   return (
     <Button size="sm" icon="copy" variant="ghost" tone="accent" onPress={act(async () => paste(clip, at))}>
       Paste
     </Button>
   )
-}
-
-function copied(clip: Clip): void {
-  copyToClipboard(clip)
-  set(notice, { tone: 'neutral', text: `Copied ${clipText(clip)}. Select a connection, database or collection, on any connection, and press Paste.` })
 }
 
 function actionBar(key: string): OrcaNode {
@@ -408,6 +389,7 @@ export function TreeView(): OrcaNode {
             expanded={[...read(expanded), ...rootKeys().filter((k) => !read(collapsedRoots).includes(k))]}
             {...(sel ? { selected: sel } : {})}
             maxHeight="lg"
+            {...menuProp<{ key: string }>('Tree', ({ key }) => nodeMenu(key))}
             onToggle={({ key, expanded: open }) => {
               if (rootKeys().includes(key)) update(collapsedRoots, (prev) => (open ? prev.filter((k) => k !== key) : [...prev, key]))
               else void act(() => toggleNode(key, open))()

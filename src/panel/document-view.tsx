@@ -26,6 +26,8 @@ import {
   type Path
 } from './collection-state'
 import { guard } from './guard'
+import { menuProp } from './menu'
+import { documentTreeMenu } from './results-menu'
 import { PlaceLine } from './place-view'
 import { LongValues } from './long-values-view'
 import { shortenLongStrings } from '../shared/code-chunks'
@@ -67,6 +69,7 @@ function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): O
         expanded={f.expanded}
         {...(f.selected ? { selected: f.selected } : {})}
         maxHeight="lg"
+        {...menuProp<{ key: string }>('Tree', ({ key }) => documentTreeMenu(t.id, key))}
         onToggle={({ key, expanded: open }) => setFocus(t.id, { expanded: open ? [...new Set([...f.expanded, key])] : f.expanded.filter((k) => k !== key && !k.startsWith(`${key}/`)) })}
         onSelect={({ key }) => setFocus(t.id, { selected: key })}
         onAction={({ key }) => {

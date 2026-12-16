@@ -1033,7 +1033,7 @@ export function askDelete(id: string): Promise<void> {
 
 /** Asks first, or deletes at once when Settings says not to ask: then no confirmation shows, so
  *  nothing on screen can cancel or repeat it while it runs. */
-function askDeleteIds(id: string, ids: JsonValue[]): Promise<void> {
+export function askDeleteIds(id: string, ids: JsonValue[]): Promise<void> {
   if (!settings().confirmDeleteDocs) {
     patch(id, { editor: undefined })
     return deleteDocuments(id, ids)
@@ -1225,9 +1225,27 @@ export function setBuilder(id: string, builder: Group): void {
 
 /** "Add to query": a condition on this field and value, in the builder. */
 export function addToQuery(id: string, path: Path, value: JsonValue | undefined): void {
-  const field = path.filter((p) => typeof p === 'string').join('.')
-  const usable = value !== undefined && bsonType(value) !== 'truncated' && bsonType(value) !== 'object' && bsonType(value) !== 'array'
-  const cond = newCondition(field, usable ? 'eq' : 'exists', usable ? toShellInline(value) : '')
+  addValuesToQuery(id, builderField(path), value === undefined ? [] : [value])
+}
+
+/** A field path as the builder names it: array places left out, so `items.sku` matches the
+ *  value in any element. */
+export function builderField(path: Path): string {
+  return path.filter((p) => typeof p === 'string').join('.')
+}
+
+/** A builder condition that `field` is one of `values`: equal to one, or one of several. A value
+ *  a row can't hold (a sub-document, an array, one cut short) makes it "exists" instead. */
+export function addValuesToQuery(id: string, field: string, values: readonly JsonValue[]): void {
+  const seen = new Set<string>()
+  const distinct: JsonValue[] = []
+  for (const v of values) if (!seen.has(idKey(v))) seen.add(idKey(v)), distinct.push(v)
+  const usable = distinct.length > 0 && distinct.every((v) => !hasTruncated(v) && bsonType(v) !== 'object' && bsonType(v) !== 'array')
+  const cond = !usable
+    ? newCondition(field, 'exists', '')
+    : distinct.length === 1
+      ? newCondition(field, 'eq', toShellInline(distinct[0]!))
+      : newCondition(field, 'in', `[${distinct.map((v) => toShellInline(v)).join(', ')}]`)
   change(id, (t) => ({ builder: { ...t.builder, items: [...t.builder.items, cond] }, builderOpen: true, builderProblems: [] }))
   say(id, 'neutral', `Added ${field} to the Query Builder. Apply it to the filter to run it.`, 'builder')
 }

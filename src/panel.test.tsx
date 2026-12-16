@@ -3,7 +3,9 @@ import { assert, describe, mockHost, mount, test } from 'orca/testing'
 import type { ConnectionsState, TestReport } from './protocol'
 import { emptyConnection, type ConnectionDef, type SecretDraft } from './shared/model'
 import * as panel from './panel'
+import { itemNamed } from './panel/menu'
 import { openSettings } from './panel/settings-state'
+import { nodeMenu } from './panel/tree-menu'
 
 const emptyState: ConnectionsState = { connections: [], favourites: [], secretsProtection: 'os-keyring' }
 const oneConn: ConnectionsState = {
@@ -418,5 +420,40 @@ describe('settings tab', () => {
     release()
     const view = await mounting
     assert.equal(view.valueOf({ type: 'Tabs' }), 'settings')
+  })
+})
+
+describe("a connection's right-click menu", () => {
+  test('Connect, the actions that need a connection greyed out until then, and Delete asks first', async () => {
+    let state = oneConn
+    let deleted = ''
+    const host = mockHost({
+      requests: {
+        'connections.state': () => state,
+        'tree.children': () => {
+          state = { ...oneConn, connections: [{ ...oneConn.connections[0]!, connected: true }] }
+          return { nodes: [{ key: 'conn:c1/db:shop', kind: 'db', label: 'shop', hasChildren: true }] }
+        },
+        'tree.details': { title: 'Local dev', subtitle: 'Connection', items: [] },
+        'connections.delete': ({ id }) => ((deleted = id), null)
+      }
+    })
+    const view = await mount(panel, { host })
+    const menu = nodeMenu('conn:c1')
+    assert.equal(itemNamed(menu, 'Refresh')!.disabled, 'Connect first.')
+    assert.equal(itemNamed(menu, 'New database…')!.disabled, 'Connect first.')
+    await itemNamed(menu, 'Connect')!.run()
+    await view.settled()
+    assert.deepEqual(view.expandedOf({ type: 'Tree' }).filter((k) => k.startsWith('conn')), ['conn:c1'])
+    await view.post('connections.changed', state)
+    assert.ok(itemNamed(nodeMenu('conn:c1'), 'Disconnect'))
+
+    await view.selectItem({ type: 'Tree' }, 'conn:c1')
+    await itemNamed(nodeMenu('conn:c1'), 'Delete connection…')!.run()
+    await view.settled()
+    assert.ok(view.find({ type: 'Callout', label: 'Delete "Local dev"?' }))
+    assert.equal(deleted, '', 'nothing is deleted before confirming')
+    await view.press({ text: 'Delete connection' })
+    assert.equal(deleted, 'c1')
   })
 })

@@ -37,6 +37,8 @@ import { openTasks, setTasks, TASKS_TAB, tasksOpen } from './panel/tasks-state'
 import { TasksView } from './panel/tasks-view'
 import { loadSettings, openSettings, SETTINGS_TAB, settingsOpen } from './panel/settings-state'
 import { SettingsView } from './panel/settings-view'
+import { menuProp } from './panel/menu'
+import { tabMenu } from './panel/tabs-menu'
 
 export function setup(ctx: PanelContext): void {
   set(inTab, ctx.panel.id === STUDIO_TAB)
@@ -95,7 +97,7 @@ export default function Panel(): OrcaNode {
   read(connections)
   scheduleLayoutSave()
   return (
-    <Tabs label="Mongo Studio" value={current} onChange={changeView} {...tabActions()}>
+    <Tabs label="Mongo Studio" value={current} onChange={changeView} {...tabActions()} {...menuProp<{ value: string }>('Tabs', ({ value }) => tabMenu(value))}>
       <Tab value="tree" label="Connections" icon="database">
         <TreeView />
       </Tab>

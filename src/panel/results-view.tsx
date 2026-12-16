@@ -66,6 +66,8 @@ import {
 } from './collection-state'
 import { copyToClipboard } from './data-state'
 import { guardAt } from './guard'
+import { menuProp, type TableMenuTarget } from './menu'
+import { resultTreeMenu, tableMenu } from './results-menu'
 import { arrayText, chunkForHighlight, chunkLabel, shortenLongStrings } from '../shared/code-chunks'
 import { highlightsWhole } from './highlight'
 import { LongValues } from './long-values-view'
@@ -197,6 +199,7 @@ function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): OrcaNode {
           loading={t.loading}
           emptyText="No documents match."
           maxHeight="lg"
+          {...menuProp<TableMenuTarget>('Table', (target) => tableMenu(t.id, target, { columns: shown, keys: colKeys }))}
           onSortChange={({ column, direction }) => {
             const c = shown[colKeys.indexOf(column)]
             if (c) sortBy(t.id, c, direction)
@@ -270,6 +273,7 @@ function ResultTree({ t }: { t: CollTab }): OrcaNode {
       expanded={t.treeExpanded}
       {...(t.treeSelected ? { selected: t.treeSelected } : {})}
       maxHeight="lg"
+      {...menuProp<{ key: string }>('Tree', ({ key }) => resultTreeMenu(t.id, key))}
       onToggle={({ key, expanded: open }) => change(t.id, (x) => ({ treeExpanded: open ? [...new Set([...x.treeExpanded, key])] : x.treeExpanded.filter((k) => k !== key && !k.startsWith(`${key}/`)) }))}
       onSelect={({ key }) => change(t.id, () => ({ treeSelected: key, confirmDelete: undefined }))}
       onAction={({ key }) => {

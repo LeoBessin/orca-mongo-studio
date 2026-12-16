@@ -1,10 +1,13 @@
 // Collection tabs over a stand-in worker: querying, paging, the views, the editors, the Query
 // Builder and history. What the person sees, and what reaches the worker.
-import { assert, describe, mockHost, mount, test, type MockRequests, type MountOptions } from 'orca/testing'
+import { assert, describe, mockHost, mount, test, type MockRequests, type MountOptions, type TestPanel } from 'orca/testing'
 import type { ConnectionsState, JobState, QueryLibrary, QueryPage, QuerySpec, QueryText } from './protocol'
 import type { JsonObject, JsonValue } from './shared/ejson-view'
 import * as panel from './panel'
-import { change, docTabIdFor, runQuery, tabIdFor } from './panel/collection-state'
+import { change, docTabIdFor, runQuery, tab, tabIdFor, treeKey } from './panel/collection-state'
+import { itemNamed, type Menu, type TableMenuTarget } from './panel/menu'
+import { documentTreeMenu, resultTreeMenu, tableMenu } from './panel/results-menu'
+import { columnKeys, tableColumns } from './panel/results-view'
 import { AGGREGATION_PLACES, COLLECTION_PLACES, noticePlace } from './panel/notice-view'
 
 const state: ConnectionsState = {
@@ -1548,5 +1551,140 @@ describe('Shell mode', () => {
     await view.type(statement, 'db.orders.find({ y: 2 })', { replace: true, submit: true })
     await view.press({ label: 'Reset the query' })
     assert.equal(view.valueOf(statement), 'db.getCollection("orders").find({})')
+  })
+})
+
+// The menus themselves are drawn only by the HTML runtime; here they are opened by calling their
+// builders, as the runtime does on a right click (after selecting the row), and run as a click.
+describe('right-click menus on the results', () => {
+  const ID = tabIdFor({ connectionId: 'c1', db: 'shop', collection: 'orders' })
+  const row = (n: number) => JSON.stringify(oid(n))
+  const labels = (menu: Menu) => menu.map((e) => (e === 'separator' ? '—' : e.label))
+  const cellMenu = (target: TableMenuTarget): Menu => {
+    const { columns } = tableColumns(tab(ID)!)
+    return tableMenu(ID, target, { columns, keys: columnKeys(columns) })
+  }
+  async function choose(view: TestPanel, menu: Menu, label: string): Promise<void> {
+    const item = itemNamed(menu, label)
+    assert.ok(item, `"${label}" is in ${JSON.stringify(labels(menu))}`)
+    assert.equal(item.disabled, undefined, `"${label}" can run`)
+    await item.run()
+    await view.settled()
+  }
+  const copies = (calls: Calls) => (calls.copyText ?? []) as { text: string }[]
+  const copying = (calls: Calls): MockRequests => ({ 'clipboard.copyText': (input) => ((calls.copyText ??= []).push(input), null) })
+
+  test("a cell's menu: copy its value, filter by it, and the row's actions", async () => {
+    const calls: Calls = { runs: [], pages: [] }
+    const { host, calls: seen } = setup(copying(calls))
+    const view = await openOrders(host)
+    await view.selectRows(table, [row(0)])
+    const menu = cellMenu({ row: row(0), column: 'status' })
+    assert.deepEqual(labels(menu), [
+      'Copy value', 'Filter by this value', 'Add to the filter', 'Add to the Query Builder', '—',
+      'Open', 'Open in a tab', 'Show in Tree', '—', 'Edit document', 'Add field', 'Clone', 'Delete document', '—',
+      'Copy as JSON', 'Copy, to paste into another collection'
+    ])
+    await choose(view, menu, 'Copy value')
+    assert.deepEqual(copies(calls), [{ text: 'shipped' }])
+    await choose(view, cellMenu({ row: row(0), column: 'total' }), 'Copy value')
+    assert.equal(copies(calls)[1]!.text, "NumberDecimal('10.5')")
+
+    await choose(view, cellMenu({ row: row(0), column: 'status' }), 'Filter by this value')
+    assert.deepEqual(seen.runs.at(-1)!.spec.filter, { status: 'shipped' })
+    assert.equal(view.valueOf({ label: 'Filter' }), "{ status: 'shipped' }")
+    await view.selectRows(table, [row(0)])
+    await choose(view, cellMenu({ row: row(0), column: 'qty' }), 'Add to the filter')
+    assert.equal(view.valueOf({ label: 'Filter' }), "{ status: 'shipped', qty: 1 }")
+  })
+
+  test('Add to the Query Builder puts the value in a condition, or the values of every selected row', async () => {
+    const { host, calls } = setup()
+    const view = await openOrders(host)
+    await view.selectRows(table, [row(0)])
+    await choose(view, cellMenu({ row: row(0), column: 'total' }), 'Add to the Query Builder')
+    assert.ok(view.find({ text: 'Added total to the Query Builder. Apply it to the filter to run it.' }))
+    await view.selectRows(table, [row(0), row(1), row(2)])
+    const menu = cellMenu({ row: row(1), column: 'status' })
+    assert.ok(itemNamed(menu, 'Filter by these 2 values'))
+    await choose(view, menu, 'Add these 2 values to the Query Builder')
+    await view.press({ text: 'Apply to filter and run' })
+    assert.deepEqual(calls.runs.at(-1)!.spec.filter, { total: { $numberDecimal: '10.5' }, status: { $in: ['shipped', 'pending'] } })
+  })
+
+  test("a row's menu acts on the whole selection, and Delete asks first as its button does", async () => {
+    const { host, calls } = setup()
+    const view = await openOrders(host)
+    await view.selectRows(table, [row(0), row(2)])
+    const menu = cellMenu({ row: row(2) })
+    assert.deepEqual(labels(menu), ['Update 2', 'Delete 2 documents', '—', 'Copy 2 documents as JSON', 'Copy, to paste into another collection'])
+    await choose(view, menu, 'Delete 2 documents')
+    assert.ok(view.find({ type: 'Callout', label: 'Delete 2 documents from shop.orders?' }))
+    assert.deepEqual(calls.deletes, [], 'nothing is deleted before confirming')
+    await view.press({ text: 'Delete 2 documents' })
+    assert.deepEqual(calls.deletes, [{ ns: { connectionId: 'c1', db: 'shop', collection: 'orders' }, ids: [oid(0), oid(2)] }])
+    // A row outside the selection is on its own.
+    await view.selectRows(table, [row(0)])
+    assert.ok(itemNamed(cellMenu({ row: row(1) }), 'Delete document'))
+  })
+
+  test('on a read-only connection the writes are greyed out with the reason', async () => {
+    const { host } = setup({ 'connections.state': { ...state, connections: [{ ...state.connections[0]!, readOnly: true }] } })
+    const view = await openOrders(host)
+    await view.selectRows(table, [row(0)])
+    const menu = cellMenu({ row: row(0), column: 'status' })
+    for (const label of ['Edit document', 'Add field', 'Clone', 'Delete document']) assert.equal(itemNamed(menu, label)!.disabled, 'This connection is read only.')
+    assert.equal(itemNamed(menu, 'Filter by this value')!.disabled, undefined)
+  })
+
+  test("a column header's menu sorts the page and shows a sub-document as columns", async () => {
+    const { host } = setup()
+    const view = await openOrders(host)
+    await choose(view, cellMenu({ column: 'qty' }), 'Sort descending')
+    assert.deepEqual(view.rowsOf(table), [row(2), row(1), row(0)])
+    assert.equal(itemNamed(cellMenu({ column: 'qty' }), 'Sort descending')!.disabled, 'Already sorted by qty, descending.')
+    await choose(view, cellMenu({ column: 'qty' }), 'Result order')
+    assert.deepEqual(view.rowsOf(table), [row(0), row(1), row(2)])
+    await choose(view, cellMenu({ column: 'payment' }), 'Show payment as columns')
+    assert.ok(view.columnsOf(table).includes('payment.method'))
+    await choose(view, cellMenu({ column: 'payment.method' }), 'Show payment as one column')
+    assert.ok(view.columnsOf(table).includes('payment'))
+  })
+
+  test("a field's menu in the Tree view: copy its path, filter by it, add it to the Query Builder, edit it", async () => {
+    const calls: Calls = { runs: [], pages: [] }
+    const { host, calls: seen } = setup(copying(calls))
+    const view = await openOrders(host)
+    await view.press({ text: 'Tree' })
+    const tree = { type: 'Tree', label: 'Documents' }
+    await view.expand(tree, 'r0')
+    await view.expand(tree, 'r0/payment')
+    await choose(view, resultTreeMenu(ID, 'r0/payment/method'), 'Copy path')
+    assert.deepEqual(copies(calls), [{ text: 'payment.method' }])
+    await choose(view, resultTreeMenu(ID, 'r0/payment/method'), 'Add to the Query Builder')
+    await view.press({ text: 'Apply to filter and run' })
+    assert.deepEqual(seen.runs.at(-1)!.spec.filter, { 'payment.method': 'card' })
+    await choose(view, resultTreeMenu(ID, 'r0/status'), 'Filter by this value')
+    assert.deepEqual(seen.runs.at(-1)!.spec.filter, { status: 'shipped' })
+    assert.equal(itemNamed(resultTreeMenu(ID, 'r0/_id'), 'Edit field')!.disabled, "A document's _id can't be changed.")
+    await choose(view, resultTreeMenu(ID, 'r0/status'), 'Edit field')
+    assert.ok(view.find({ text: /status/ }))
+    await choose(view, resultTreeMenu(ID, 'r1'), 'Delete document')
+    assert.ok(view.find({ type: 'Callout', label: 'Delete 1 document from shop.orders?' }))
+  })
+
+  test("a field's menu in an opened document, and in a document's own tab only copies", async () => {
+    const calls: Calls = { runs: [], pages: [] }
+    const { host } = setup(copying(calls))
+    const view = await openOrders(host)
+    await view.selectRows(table, [row(1)])
+    await choose(view, cellMenu({ row: row(1) }), 'Open')
+    const menu = documentTreeMenu(ID, treeKey(0, ['status']))
+    assert.deepEqual(labels(menu), ['Edit field', '—', 'Copy value', 'Copy path', '—', 'Filter by this value', 'Add to the filter', 'Add to the Query Builder'])
+    await choose(view, menu, 'Copy value')
+    assert.deepEqual(copies(calls), [{ text: 'pending' }])
+    await choose(view, cellMenu({ row: row(1) }), 'Open in a tab')
+    const doc = docTabIdFor({ connectionId: 'c1', db: 'shop', collection: 'orders' }, oid(1))
+    assert.deepEqual(labels(documentTreeMenu(doc, treeKey(0, ['status']))), ['Edit field', '—', 'Copy value', 'Copy path'])
   })
 })

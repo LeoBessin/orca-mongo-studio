@@ -72,6 +72,11 @@ Open **Mongo Studio** from Orca's right sidebar and add your first connection.
 - **Filter by** what you see: select rows in the Table, pick columns, and their values become the
   filter (one value an equality, several an `$in`, types kept), replacing the filter or added to it
   as typed.
+- **Right-click menus** on the tree, the tabs, a Table cell, row or column header, and a field or
+  document in the Tree views, also opened with the Menu key or Shift+F10 and used from the keyboard.
+  Each lists what that item's buttons do, acts on every selected row, and asks before a write as
+  its button does; what a read-only connection can't do shows greyed out. On a value: copy it or
+  its path, filter by it, or add it to the Query Builder.
 - **Open** a document to see it whole, as a tree, Extended JSON or shell syntax, over the results;
   **Back to results** returns to them as they were. **Open in a tab** keeps it in a tab of its own
   next to its collection.
