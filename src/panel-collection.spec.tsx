@@ -1595,7 +1595,7 @@ describe('shell statements in the query bar', () => {
     const view = await barAt(host, 'conn:c1/db:shop/coll:orders')
     await onNode(view, 'conn:c1/db:shop/coll:orders', 'Aggregate')
     await view.press({ text: 'Edit as text' })
-    const text = { type: 'Textarea', label: 'Pipeline' }
+    const text = { type: 'CodeInput', label: 'Pipeline' }
     await view.type(text, "db.orders.aggregate([{ $match: { a: 1 } }, { $count: 'n' }], { allowDiskUse: true, maxTimeMS: 10 })", { replace: true, submit: true })
     assert.equal(view.rowsOf(stages).length, 2)
     assert.equal(view.valueOf({ label: 'Allow disk use (for big $group and $sort stages)' }), true)

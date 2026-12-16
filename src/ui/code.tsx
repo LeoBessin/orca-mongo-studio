@@ -3,8 +3,8 @@
 //   "Fold all", "Fold to level 2" (one line per document in a page of results) and "Unfold all".
 //   Copying still copies the full text: folding only hides lines.
 // - CodeInput: an editable code field (the query bar, the pipeline text, a whole document):
-//   highlighting, suggestions filtered on the word before the cursor (`wordChars`), none inside
-//   a string (`quotes`), diagnostics underlined, and `rows`/`maxRows` with Enter or
+//   highlighting, suggestions filtered on the word before the cursor (`wordChars`), inside a
+//   string (`quotes`) only those that can be written there, diagnostics underlined, and `rows`/`maxRows` with Enter or
 //   Cmd/Ctrl+Enter submitting; line numbers and folding when asked for.
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks'
 import {
@@ -227,13 +227,16 @@ export function CodeInput(props: CodeInputProps) {
       if (!items.length) return null
       const before = context.state.doc.sliceString(Math.max(0, context.pos - 200), context.pos)
       const word = wordPattern(p.wordChars ?? '_$.').exec(before)?.[0] ?? ''
-      if (!context.explicit && (!word || insideString(context.state.doc.toString(), context.pos, p.quotes ?? ''))) return null
-      const options: Completion[] = items.map((c) => ({
-        label: c.label,
-        ...(c.detail ? { detail: c.detail } : {}),
-        ...(c.insert ? { apply: c.insert } : {}),
-        type: KIND_TYPE[c.kind ?? 'keyword']
-      }))
+      if (!context.explicit && !word) return null
+      // Inside a string, typing offers only what is written there (a field path, `'$total'`), as
+      // it reads inside the quotes; Ctrl+Space offers everything.
+      const inString = insideString(context.state.doc.toString(), context.pos, p.quotes ?? '')
+      const offered = inString && !context.explicit ? items.filter((c) => c.quoted !== undefined) : items
+      if (!offered.length) return null
+      const options: Completion[] = offered.map((c) => {
+        const apply = inString && c.quoted !== undefined ? c.quoted : c.insert
+        return { label: c.label, ...(c.detail ? { detail: c.detail } : {}), ...(apply ? { apply } : {}), type: KIND_TYPE[c.kind ?? 'keyword'] }
+      })
       return { from: context.pos - word.length, options, validFor: wordPattern(p.wordChars ?? '_$.') }
     }
     const extensions: Extension[] = [

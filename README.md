@@ -99,7 +99,9 @@ Open **Mongo Studio** from Orca's right sidebar and add your first connection.
 ### Aggregation and performance
 
 - A stage-by-stage **aggregation editor**. It previews each stage's input and output, and stages
-  can be turned off, reordered or duplicated.
+  can be turned off, reordered or duplicated. Each stage's value, like the pipeline as text, is
+  highlighted, suggests the fields, field paths (`'$total'`) and operators that fit its stage,
+  and underlines where it stops parsing.
 - Edit a pipeline as text (a `db.<collection>.aggregate([...])` statement works too), save it,
   or create a view from it. `$out` and `$merge` ask before they
   write.

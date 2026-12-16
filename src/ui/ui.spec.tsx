@@ -3,7 +3,7 @@
 // CodeView folding. The panel's specs (src/panel*.spec.tsx) cover the same through Mongo Studio.
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
-import { currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
+import { acceptCompletion, currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
 import { Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
@@ -185,6 +185,23 @@ describe('CodeInput', () => {
     assert.deepEqual(currentCompletions(v.state).map((c) => c.label), ['status'])
     await typeKeys(": 'st")
     assert.deepEqual(currentCompletions(v.state), [], 'nothing inside a string')
+  })
+
+  test('inside a string, typing offers only what has a quoted form, and inserts that form', async () => {
+    const view = await field({ completions: [{ label: '$total', insert: "'$total'", quoted: '$total', kind: 'field' }, { label: '$tan', kind: 'operator' }], quotes: `'"` })
+    const v = view.editorOf({ type: 'CodeInput' })
+    const typeKeys = async (s: string): Promise<void> => {
+      v.dispatch({ changes: { from: v.state.doc.length, insert: s }, selection: { anchor: v.state.doc.length + s.length }, userEvent: 'input.type' })
+      await wait(150)
+      await view.settled()
+    }
+    await typeKeys('{ a: $t')
+    assert.deepEqual(currentCompletions(v.state).map((c) => c.label).sort(), ['$tan', '$total'], 'outside a string, both')
+    await typeKeys("o, b: '$t")
+    assert.deepEqual(currentCompletions(v.state).map((c) => c.label), ['$total'], 'only the field path inside the quotes')
+    acceptCompletion(v)
+    await view.settled()
+    assert.equal(view.valueOf({ type: 'CodeInput' }), "{ a: $to, b: '$total", 'its quoted form, with no second pair of quotes')
   })
 
   test('problems are underlined where they are, and hidden once the text changes', async () => {

@@ -4,7 +4,7 @@
 // reuses the results views, paging and counting.
 import { plugin, read, set, update } from '../ui'
 import type { AggOptions, Namespace } from '../protocol'
-import type { JsonObject } from '../shared/ejson-view'
+import { fieldPaths, type JsonObject } from '../shared/ejson-view'
 import { nodeKey, nodeTarget, type NodeKind } from '../shared/nodes'
 import type { AggregateOperation } from '../shared/operation'
 import {
@@ -23,7 +23,7 @@ import {
   type StageDraft
 } from '../shared/pipeline'
 import type { StatementRead } from '../shared/shell-call'
-import { collTabs, change, newTab, nsLabel, openNamespace, recount, say, startResultView, tab, tabIdFor, tabOrder, type AggState, type CollTab } from './collection-state'
+import { collTabs, change, fieldList, newTab, nsLabel, openNamespace, queryTabFor, recount, sampleTabFields, say, startResultView, tab, tabIdFor, tabOrder, type AggState, type CollTab } from './collection-state'
 import { openExport } from './export-state'
 import { errorText, nodeIndex, refreshNode, view } from './state'
 
@@ -83,7 +83,27 @@ export async function openAggregation(ns: Namespace, kind: NodeKind, stages?: St
   update(collTabs, (prev) => ({ ...prev, [id]: t }))
   update(tabOrder, (prev) => [...prev, id])
   set(view, id)
+  // In the background, as for a query tab: the collection's fields, for the stages' suggestions.
+  void sampleTabFields(id)
   await Promise.all([refreshPreview(id), loadSavedPipelines(id)])
+}
+
+/**
+ * The fields an aggregation field suggests: the collection's (the tab's sample and what its query
+ * tab has seen), and for a stage, what its preview's input documents hold. A stage after the first
+ * takes only those once its preview has them: earlier stages may have reshaped the documents, so
+ * the collection's fields are only a guess until then.
+ */
+export function aggregationFields(t: CollTab, stageId?: string): string[] {
+  const query = queryTabFor(t.ns)
+  const collection = new Set([...t.seenFields, ...(query ? (tab(query)?.seenFields ?? []) : [])])
+  const a = t.agg
+  if (!a || stageId === undefined) return fieldList(collection)
+  const input = a.preview?.stageId === stageId ? a.preview.result?.input.docs : undefined
+  const first = a.stages.find((s) => s.enabled)?.id === stageId
+  const seen = first || !input ? collection : new Set<string>()
+  for (const d of input ?? []) fieldPaths(d, '', seen)
+  return fieldList(seen)
 }
 
 /** The tree's action: an aggregation tab for the selected collection, view or time-series. */
