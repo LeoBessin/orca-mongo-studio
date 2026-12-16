@@ -2,7 +2,6 @@
 // selected. Table cells are text only, so values show as short text and editing happens in the
 // editors under the results.
 import {
-  Badge,
   Box,
   Button,
   CodeView,
@@ -21,21 +20,15 @@ import {
   type TableRow,
   type TreeItem
 } from 'orca'
-import { BSON_TYPE_LABELS, bsonType, isContainer, isObject, toJsonText, toShellInline, valueAt, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
+import { BSON_TYPE_LABELS, bsonType, isContainer, toJsonText, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import { QUERY_TEXT_MAX } from '../shared/host-size'
 import { PAGE_SIZES } from '../shared/settings'
 import { filterablePath, filterFromRows, projectionKeeps } from '../shared/table-filter'
 import {
-  addField,
-  addToQuery,
-  askDelete,
-  canUpdateMany,
   dropBulkPreview,
-  openUpdateMany,
   canFilterBySelection,
   canOpenDocuments,
   change,
-  cloneDocument,
   copyAsJson,
   editDocument,
   editField,
@@ -43,13 +36,11 @@ import {
   goToPage,
   nextPage,
   openDocument,
-  openDocumentTab,
   parseTreeKey,
   previousPage,
   recount,
   RESULT_VIEWS,
   rowKeys,
-  say,
   selectedDocs,
   setPageSize,
   setResultView,
@@ -64,8 +55,9 @@ import {
   type Path,
   type ResultView
 } from './collection-state'
-import { copyToClipboard } from './data-state'
 import { guardAt } from './guard'
+import { menuProp, type TableMenuTarget } from './menu'
+import { resultTreeMenu, tableMenu } from './results-menu'
 import { arrayText, chunkForHighlight, chunkLabel, shortenLongStrings } from '../shared/code-chunks'
 import { highlightsWhole } from './highlight'
 import { LongValues } from './long-values-view'
@@ -182,48 +174,56 @@ function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): OrcaNode {
     })
     return { key: keys[i]!, cells }
   })
-  const objectColumns = topKeys(docs).filter((k) => k !== '' && k.length <= 1000 && docs.some((d) => d[k] !== undefined && bsonType(d[k]!) === 'object'))
-  const hint = selectedDocs(t).length ? undefined : selectionHint(t)
   return (
-    <Box gap={GAP.group}>
-      <Box gap={GAP.tight}>
-        <Table
-          label="Documents"
-          columns={columns}
-          rows={rows}
-          {...(sort ? { sort } : {})}
-          selectionMode={canFilterBySelection(t) ? 'multiple' : 'single'}
-          selected={t.selectedRows}
-          loading={t.loading}
-          emptyText="No documents match."
-          maxHeight="lg"
-          onSortChange={({ column, direction }) => {
-            const c = shown[colKeys.indexOf(column)]
-            if (c) sortBy(t.id, c, direction)
-          }}
-          onSelectionChange={({ keys: sel }) => change(t.id, (x) => ({ ...dropBulkPreview(x), selectedRows: sel, confirmDelete: undefined }))}
-          onRowAction={({ key }) => {
-            const i = keys.indexOf(key)
-            const d = docs[i]
-            if (!d || !('_id' in d)) return
-            if (!t.readOnly) void guard(t.id, () => editDocument(t.id, d._id!))()
-            else if (canOpenDocuments(t)) void guard(t.id, () => openDocument(t.id, d._id!))()
-            else setResultView(t.id, 'tree', { treeExpanded: [`r${i}`], treeSelected: `r${i}` })
-          }}
-        />
-        {total > shown.length ? <Text size="xs" muted>{`Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.`}</Text> : null}
-        {hint ? <Text muted size="xs">{hint}</Text> : null}
-      </Box>
-      {objectColumns.length ? (
-        <Select
-          label="Show a sub-document as columns"
-          value=""
-          placeholder={t.flattened.length ? `Showing ${t.flattened.join(', ')} as columns` : 'Show a sub-document as columns…'}
-          options={objectColumns.map((k) => ({ value: k, label: t.flattened.includes(k) ? `${k} (back to one column)` : k }))}
-          onChange={(k) => change(t.id, (x) => ({ flattened: x.flattened.includes(k) ? x.flattened.filter((f) => f !== k) : [...x.flattened, k] }))}
-        />
-      ) : null}
+    <Box gap={GAP.tight}>
+      <Table
+        label="Documents"
+        columns={columns}
+        rows={rows}
+        {...(sort ? { sort } : {})}
+        selectionMode={canFilterBySelection(t) ? 'multiple' : 'single'}
+        selected={t.selectedRows}
+        loading={t.loading}
+        emptyText="No documents match."
+        maxHeight="lg"
+        {...menuProp<TableMenuTarget>('Table', (target) => tableMenu(t.id, target, { columns: shown, keys: colKeys }))}
+        onSortChange={({ column, direction }) => {
+          const c = shown[colKeys.indexOf(column)]
+          if (c) sortBy(t.id, c, direction)
+        }}
+        onSelectionChange={({ keys: sel }) => change(t.id, (x) => ({ ...dropBulkPreview(x), selectedRows: sel, confirmDelete: undefined }))}
+        onRowAction={({ key }) => {
+          const i = keys.indexOf(key)
+          const d = docs[i]
+          if (!d || !('_id' in d)) return
+          if (!t.readOnly) void guard(t.id, () => editDocument(t.id, d._id!))()
+          else if (canOpenDocuments(t)) void guard(t.id, () => openDocument(t.id, d._id!))()
+          else setResultView(t.id, 'tree', { treeExpanded: [`r${i}`], treeSelected: `r${i}` })
+        }}
+      />
+      {total > shown.length ? <Text size="xs" muted>{`Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.`}</Text> : null}
+      <Text muted size="xs">{selectionHint(t)}</Text>
+      <HiddenSubDocuments t={t} shown={shown} />
     </Box>
+  )
+}
+
+/** Sub-documents past the columns the Table draws have no header or cell whose menu shows them as
+ *  columns: they are picked here. Shown as columns, they stay among those drawn (tableColumns). */
+function HiddenSubDocuments({ t, shown }: { t: CollTab; shown: readonly ResultColumn[] }): OrcaNode {
+  const docs = t.page?.docs ?? []
+  const hidden = topKeys(docs).filter(
+    (k) => k !== '' && k.length <= 1000 && !t.flattened.includes(k) && !shown.some((c) => c.field === k) && docs.some((d) => d[k] !== undefined && bsonType(d[k]!) === 'object')
+  )
+  if (!hidden.length) return null
+  return (
+    <Select
+      label="Show a sub-document as columns"
+      value=""
+      placeholder="Show a sub-document not drawn here as columns…"
+      options={hidden.map((k) => ({ value: k, label: k }))}
+      onChange={(k) => change(t.id, (x) => ({ flattened: [...x.flattened, k] }))}
+    />
   )
 }
 
@@ -270,6 +270,7 @@ function ResultTree({ t }: { t: CollTab }): OrcaNode {
       expanded={t.treeExpanded}
       {...(t.treeSelected ? { selected: t.treeSelected } : {})}
       maxHeight="lg"
+      {...menuProp<{ key: string }>('Tree', ({ key }) => resultTreeMenu(t.id, key))}
       onToggle={({ key, expanded: open }) => change(t.id, (x) => ({ treeExpanded: open ? [...new Set([...x.treeExpanded, key])] : x.treeExpanded.filter((k) => k !== key && !k.startsWith(`${key}/`)) }))}
       onSelect={({ key }) => change(t.id, () => ({ treeSelected: key, confirmDelete: undefined }))}
       onAction={({ key }) => {
@@ -310,89 +311,13 @@ function ResultJson({ t }: { t: CollTab }): OrcaNode {
 
 // ---- Selection actions ----
 
-/** Open (over the results) and Open in a tab, for one document of the collection. */
-function OpenButtons({ t, doc }: { t: CollTab; doc: JsonObject | undefined }): OrcaNode {
-  if (!doc || !('_id' in doc) || !canOpenDocuments(t)) return null
-  return (
-    <>
-      <Button size="sm" icon="expand" variant="ghost" onPress={guard(t.id, () => openDocument(t.id, doc._id!))}>Open</Button>
-      <IconButton icon="file-text" label="Open in a tab" size="sm" variant="ghost" onPress={guard(t.id, () => openDocumentTab(t.id, doc._id!))} />
-    </>
-  )
-}
-
-/** What selecting rows does here, shown under the table while nothing is selected. Filtering goes
- *  with opening: both need the tab's own query (not shell results or a pipeline), and every tab
- *  that can edit has one. */
+/** What the Table's menus do here, shown under it. Filtering goes with opening: both need the
+ *  tab's own query (not shell results or a pipeline), and every tab that can edit has one. */
 function selectionHint(t: CollTab): string {
-  if (!t.readOnly) return 'Select rows to open, edit, clone, delete or filter by. Enter on a row edits it.'
+  if (!t.readOnly) return 'Right-click a row or a cell to open, edit, clone, delete or filter by it; with rows selected, it acts on all of them. Enter on a row edits it.'
   return canFilterBySelection(t)
-    ? 'Select a row to open it, or rows to filter by. Enter on a row opens it.'
-    : 'Select a row to look at it in the Tree view.'
-}
-
-function TableActions({ t, cols }: { t: CollTab; cols: Columns }): OrcaNode {
-  const docs = selectedDocs(t)
-  // With nothing selected, the table shows selectionHint under itself.
-  if (docs.length === 0) return null
-  const one = docs.length === 1 ? docs[0]! : undefined
-  const hasId = docs.every((d) => '_id' in d)
-  const copyJson = (
-    <Button size="sm" icon="copy" variant="ghost" onPress={guard(t.id, () => copyAsJson(t.id, docs))}>Copy as JSON</Button>
-  )
-  const copy = hasId && !t.shell ? (
-    <IconButton icon="copy" label={`Copy ${docs.length === 1 ? 'this document' : `these ${docs.length} documents`}, to paste into another collection`} size="sm" variant="ghost" onPress={() => {
-      copyToClipboard({ kind: 'documents', ns: t.ns, ids: docs.map((d) => d._id!) })
-      say(t.id, 'neutral', `Copied ${docs.length} document${docs.length === 1 ? '' : 's'}. Select a collection or database in the tree and press Paste.`, 'results')
-    }} />
-  ) : null
-  if (t.readOnly) {
-    return (
-      <Box gap={GAP.section}>
-        <Toolbar label="Row actions" gap="xs">
-          <OpenButtons t={t} doc={one} />
-          {one ? <Button size="sm" icon="search" variant="ghost" onPress={() => {
-                const key = treeKey(t.page!.docs.indexOf(one), [])
-                setResultView(t.id, 'tree', { treeExpanded: [key], treeSelected: key })
-              }}>Show in Tree</Button> : null}
-          {copyJson}
-          {copy}
-        </Toolbar>
-        <FilterBySelection t={t} docs={docs} cols={cols} />
-      </Box>
-    )
-  }
-  // Orca refuses a Select option with an empty value, and $set can't name an empty field either.
-  const fields = one ? Object.keys(one).filter((k) => k !== '_id' && k !== '' && k.length <= 1000) : []
-  return (
-    <Box gap={GAP.section}>
-      <Box gap={GAP.tight}>
-        <Toolbar label="Row actions" gap="xs">
-          {one && hasId ? <Button size="sm" icon="edit" onPress={guard(t.id, () => editDocument(t.id, one._id!))}>Edit document</Button> : null}
-          <OpenButtons t={t} doc={one} />
-          {one && hasId ? <Button size="sm" icon="copy" variant="ghost" onPress={guard(t.id, () => cloneDocument(t.id, one._id!))}>Clone</Button> : null}
-          {hasId && docs.length > 1 && canUpdateMany(t) ? (
-            <Button size="sm" icon="edit" variant="ghost" onPress={() => openUpdateMany(t.id, 'selection')}>{`Update ${docs.length}`}</Button>
-          ) : null}
-          {hasId ? (
-            <Button size="sm" icon="delete" variant="ghost" tone="danger" onPress={guard(t.id, () => askDelete(t.id))}>
-              {docs.length === 1 ? 'Delete' : `Delete ${docs.length}`}
-            </Button>
-          ) : null}
-          {copyJson}
-          {copy}
-        </Toolbar>
-        {!hasId ? <Text muted size="xs">Documents without an _id (from a projection or a view) can't be edited here.</Text> : null}
-      </Box>
-      {one && hasId ? (
-        <Row gap="xs" align="end" wrap>
-          <Select label="Edit a field" value="" placeholder="Choose a field to edit…" options={fields.map((f) => ({ value: f, label: f }))} onChange={(f) => void guard(t.id, () => editField(t.id, one._id!, [f]))()} />
-          <Button size="sm" icon="add" variant="ghost" onPress={() => addField(t.id, one._id!)}>Add field</Button>
-        </Row>
-      ) : null}
-      <FilterBySelection t={t} docs={docs} cols={cols} />
-    </Box>
-  )
+    ? 'Right-click a row to open it, or a cell to filter by its value. Enter on a row opens it.'
+    : 'Right-click a row to copy it or look at it in the Tree view.'
 }
 
 /** The longest filter shown before it is cut short; the filter run is the whole of it. */
@@ -441,26 +366,13 @@ function FilterBySelection({ t, docs, cols }: { t: CollTab; docs: JsonObject[]; 
   )
 }
 
-function TreeActions({ t }: { t: CollTab }): OrcaNode {
-  if (!t.treeSelected) return <Text muted size="xs">{t.readOnly ? 'Select a field to add it to the Query Builder.' : 'Select a field to edit it or add it to the query. Enter edits.'}</Text>
-  const { row, path } = parseTreeKey(t.treeSelected)
-  const doc = t.page?.docs[row]
-  if (!doc) return null
-  const value = path.length ? valueAt(doc, path) : undefined
-  const canEdit = !t.readOnly && '_id' in doc
-  return (
-    <Toolbar label="Field actions" gap="xs">
-      {canEdit && path.length && path[0] !== '_id' ? <Button size="sm" icon="edit" onPress={guard(t.id, () => editField(t.id, doc._id!, path))}>Edit field</Button> : null}
-      {canEdit && !path.length ? <Button size="sm" icon="edit" onPress={guard(t.id, () => editDocument(t.id, doc._id!))}>Edit document</Button> : null}
-      {canEdit && !path.length ? <Button size="sm" icon="add" variant="ghost" onPress={() => addField(t.id, doc._id!)}>Add field</Button> : null}
-      {!path.length ? <OpenButtons t={t} doc={doc} /> : null}
-      {!path.length ? <Button size="sm" icon="copy" variant="ghost" onPress={guard(t.id, () => copyAsJson(t.id, [doc]))}>Copy as JSON</Button> : null}
-      {path.length && !path.some((p) => typeof p === 'number') ? (
-        <Button size="sm" icon="filter" variant="ghost" onPress={() => addToQuery(t.id, path, value)}>Add to query</Button>
-      ) : null}
-      {value !== undefined ? <Badge>{BSON_TYPE_LABELS[bsonType(value)]}</Badge> : null}
-    </Toolbar>
-  )
+function TreeHint({ t }: { t: CollTab }): OrcaNode {
+  const text = t.readOnly
+    ? canFilterBySelection(t)
+      ? 'Right-click a field to copy it, filter by it or add it to the Query Builder, or a document to open it.'
+      : 'Right-click a field or a document to copy it.'
+    : 'Right-click a field to edit, copy or filter by it, or add it to the Query Builder; a document to open, edit, clone or delete it. Enter edits.'
+  return <Text muted size="xs">{text}</Text>
 }
 
 /** Says the rows are in a header's order, sorted here and only within this page, with the way
@@ -513,8 +425,8 @@ export function Results({ t }: { t: CollTab }): OrcaNode {
       ) : (
         <ResultJson t={t} />
       )}
-      {p.docs.length && cols ? <TableActions t={t} cols={cols} /> : null}
-      {p.docs.length && t.resultView === 'tree' ? <TreeActions t={t} /> : null}
+      {p.docs.length && cols && selectedDocs(t).length ? <FilterBySelection t={t} docs={selectedDocs(t)} cols={cols} /> : null}
+      {p.docs.length && t.resultView === 'tree' ? <TreeHint t={t} /> : null}
     </Box>
   )
 }

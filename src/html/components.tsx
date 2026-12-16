@@ -12,7 +12,9 @@ import type {
   SkeletonProps, SliderProps, SpinnerProps, StackProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
   TextProps, ToolbarProps, TreeItem, TreeProps
 } from 'orca'
+import type { Menu, TableMenuTarget } from '../panel/menu'
 import { Icon } from './icons'
+import { isMenuKey, openFromKey, openFromMouse } from './menu'
 
 type Kids = { children?: ComponentChildren }
 const IS_MAC = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac')
@@ -585,9 +587,10 @@ export function Slider(props: SliderProps) {
 
 type TabElement = { props: TabProps & Kids }
 
-/** Holds only `Tab`; only the selected tab's children are drawn. */
-/** `actions`: this runtime's addition to Orca's Tabs, controls drawn at the right of the strip. */
-export function Tabs(props: TabsProps & Kids & { actions?: ComponentChildren }) {
+/** Holds only `Tab`; only the selected tab's children are drawn. This runtime's additions to
+ *  Orca's Tabs: `actions`, controls drawn at the right of the strip, and `menu`, a tab's
+ *  right-click menu (menu.tsx). */
+export function Tabs(props: TabsProps & Kids & { actions?: ComponentChildren; menu?: (tab: { value: string }) => Menu }) {
   const tabs = flatten(props.children).filter((c): c is TabElement => typeof c === 'object' && c !== null && (c as { type?: unknown }).type === Tab)
   const first = tabs.find((t) => !t.props.disabled)?.props.value ?? ''
   const { value, change } = useHostValue(props.value, props.defaultValue, first, props.onChange)
@@ -607,6 +610,14 @@ export function Tabs(props: TabsProps & Kids & { actions?: ComponentChildren }) 
             disabled={t.props.disabled}
             title={t.props.label}
             onClick={() => change(t.props.value)}
+            onContextMenu={(e) => {
+              const menu = props.menu
+              if (menu) openFromMouse(e, () => menu({ value: t.props.value }), `${t.props.label} tab`, e.currentTarget as HTMLElement)
+            }}
+            onKeyDown={(e) => {
+              const menu = props.menu
+              if (menu) openFromKey(e, () => menu({ value: t.props.value }), `${t.props.label} tab`, e.currentTarget as HTMLElement)
+            }}
           >
             {t.props.icon ? <Icon name={t.props.icon} /> : null}
             <span>{t.props.label}</span>
@@ -684,8 +695,12 @@ function nextSelection(mode: 'single' | 'multiple', selected: readonly string[],
 /**
  * Rows scroll inside the table and only those in view are drawn. The header row sits in the same
  * scroll area, sticky at the top, so it scrolls sideways with the cells.
+ *
+ * `menu`, this runtime's addition, is the right-click menu of a cell, a row or a column header.
+ * Right-clicking a row outside the selection selects it first, so the menu acts on what is
+ * selected. From the keyboard, Left and Right pick the cell whose menu the Menu key opens.
  */
-export function Table(props: TableProps) {
+export function Table(props: TableProps & { menu?: (target: TableMenuTarget) => Menu }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(Number.POSITIVE_INFINITY)
@@ -694,6 +709,16 @@ export function Table(props: TableProps) {
   const { rows } = props
   const selection = useHostValue<readonly string[]>(props.selected, props.defaultSelected, [], props.onSelectionChange ? (keys) => props.onSelectionChange?.({ keys: [...keys] }) : undefined)
   const [active, setActive] = useState(0)
+  const [activeCol, setActiveCol] = useState(-1)
+  // The cell whose menu is open, highlighted until the menu closes.
+  const [menuCell, setMenuCell] = useState<{ row: string; col: string } | null>(null)
+  const markCell = (row: string, col: string | undefined): (() => void) | undefined => {
+    if (col === undefined) return undefined
+    const mine = { row, col }
+    setMenuCell(mine)
+    // Another cell's menu may have opened since: only this one's highlight goes.
+    return () => setMenuCell((now) => (now === mine ? null : now))
+  }
   const [anchor, setAnchor] = useState<string | null>(null)
   const requestedFor = useRef<string | null>(null)
 
@@ -717,6 +742,7 @@ export function Table(props: TableProps) {
   const first = Math.max(0, Math.floor(view.top / ROW_HEIGHT) - 8)
   const last = Math.min(count - 1, Math.ceil((view.top + view.height) / ROW_HEIGHT) + 8)
   const activeIndex = Math.min(active, Math.max(0, rows.length - 1))
+  const activeColumn = props.menu && activeCol >= 0 ? columns[Math.min(activeCol, columns.length - 1)]?.key : undefined
   const keys = rows.map((r) => r.key)
   const signature = `${rows.length}:${rows[0]?.key ?? ''}`
 
@@ -735,6 +761,20 @@ export function Table(props: TableProps) {
   }
   const act = (key: string): void => {
     if (props.onRowAction && !rows.find((r) => r.key === key)?.disabled) props.onRowAction({ key })
+  }
+  /** A row's menu, with the row selected first unless it is already part of the selection. */
+  const rowMenu = (key: string, index: number, column: string | undefined): (() => Menu) | null => {
+    const menu = props.menu
+    const row = rows.find((r) => r.key === key)
+    if (!menu || !row || row.disabled) return null
+    return () => {
+      setActive(index)
+      if (mode !== 'none' && !selection.value.includes(key)) {
+        selection.change([key])
+        setAnchor(key)
+      }
+      return menu(column === undefined ? { row: key } : { row: key, column })
+    }
   }
   const scrollTo = (index: number): void => {
     const s = scrollRef.current
@@ -773,9 +813,17 @@ export function Table(props: TableProps) {
           select(row.key, IS_MAC ? e.metaKey : e.ctrlKey, e.shiftKey)
         }}
         onDblClick={() => act(row.key)}
+        onContextMenu={(e) => {
+          const cell = (e.target as Element).closest('[data-col]')?.getAttribute('data-col') ?? undefined
+          const build = rowMenu(row.key, index, cell)
+          if (!build) return
+          if (cell !== undefined) setActiveCol(columns.findIndex((c) => c.key === cell))
+          rootRef.current?.focus()
+          openFromMouse(e, build, 'Row actions', rootRef.current, markCell(row.key, cell))
+        }}
       >
         {columns.map((c) => (
-          <div key={c.key} role="gridcell" class="ms-grid-td" data-cell-align={c.align ?? 'start'}>
+          <div key={c.key} role="gridcell" class="ms-grid-td" data-col={c.key} data-active-cell={index === activeIndex && c.key === activeColumn} data-menu-cell={menuCell?.row === row.key && menuCell.col === c.key} data-cell-align={c.align ?? 'start'}>
             <CellValue value={row.cells[c.key]} />
           </div>
         ))}
@@ -794,6 +842,23 @@ export function Table(props: TableProps) {
       tabIndex={0}
       onKeyDown={(e) => {
         const row = rows[activeIndex]
+        if (row && props.menu) {
+          const build = rowMenu(row.key, activeIndex, activeColumn)
+          const root = e.currentTarget as HTMLElement
+          const at = root.querySelector<HTMLElement>('.ms-grid-row[data-active=true] [data-active-cell=true]') ?? root.querySelector<HTMLElement>('.ms-grid-row[data-active=true]') ?? root
+          if (build && isMenuKey(e)) {
+            openFromKey(e, build, 'Row actions', root, at, markCell(row.key, activeColumn))
+            return
+          }
+          if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && columns.length) {
+            e.preventDefault()
+            const from = activeColumn === undefined ? -1 : columns.findIndex((c) => c.key === activeColumn)
+            const next = Math.min(columns.length - 1, Math.max(0, from + (e.key === 'ArrowRight' ? 1 : -1)))
+            setActiveCol(next)
+            requestAnimationFrame(() => root.querySelector('.ms-grid-row[data-active=true] [data-active-cell=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+            return
+          }
+        }
         if (e.key === 'Enter' && row) {
           e.preventDefault()
           act(row.key)
@@ -829,7 +894,19 @@ export function Table(props: TableProps) {
             {columns.map((c) => {
               const direction = props.sort?.column === c.key ? props.sort.direction : null
               return (
-                <div key={c.key} role="columnheader" class="ms-grid-th" data-cell-align={c.align ?? 'start'} aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}>
+                <div
+                  key={c.key}
+                  role="columnheader"
+                  class="ms-grid-th"
+                  data-cell-align={c.align ?? 'start'}
+                  aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}
+                  onContextMenu={(e) => {
+                    const menu = props.menu
+                    if (!menu) return
+                    rootRef.current?.focus()
+                    openFromMouse(e, () => menu({ column: c.key }), `${c.label} column`, rootRef.current)
+                  }}
+                >
                   {c.sortable && props.onSortChange ? (
                     <button
                       type="button"
@@ -881,8 +958,10 @@ function visibleTreeRows(items: readonly TreeItem[], expanded: ReadonlySet<strin
 
 type ItemRow = Extract<TreeRow, { kind: 'item' }>
 
-/** A WAI-ARIA tree: one tab stop, arrow keys move, expand and collapse, Enter acts. */
-export function Tree(props: TreeProps) {
+/** A WAI-ARIA tree: one tab stop, arrow keys move, expand and collapse, Enter acts. `menu`, this
+ *  runtime's addition, is an item's right-click menu: opening it selects the item first, so the
+ *  menu and the actions under the tree are about the same one. */
+export function Tree(props: TreeProps & { menu?: (item: { key: string }) => Menu }) {
   const controlled = props.expanded?.join('\u0000')
   const open = useRef<{ controlled: string | undefined; keys: Set<string> } | null>(null)
   open.current ??= { controlled, keys: new Set(props.expanded ?? props.defaultExpanded ?? []) }
@@ -914,6 +993,14 @@ export function Tree(props: TreeProps) {
   const act = (row: ItemRow): void => {
     if (!row.item.disabled) props.onAction?.({ key: row.item.key })
   }
+  const menuFor = (row: ItemRow): (() => Menu) | null => {
+    const menu = props.menu
+    if (!menu || row.item.disabled) return null
+    return () => {
+      select(row)
+      return menu({ key: row.item.key })
+    }
+  }
 
   return (
     <div class="ms-tree ms-scroll" role="tree" aria-label={props.label} data-max-height={props.maxHeight ?? 'none'}>
@@ -939,7 +1026,16 @@ export function Tree(props: TreeProps) {
             data-current={selection.value === row.item.key}
             style={{ paddingLeft: `${(row.level - 1) * 12 + 4}px` }}
             onFocus={() => setFocused(row.item.key)}
+            onContextMenu={(e) => {
+              const build = menuFor(row)
+              if (!build) return
+              setFocused(row.item.key)
+              ;(e.currentTarget as HTMLElement).focus()
+              openFromMouse(e, build, row.item.label, e.currentTarget as HTMLElement)
+            }}
             onKeyDown={(e) => {
+              const menu = menuFor(row)
+              if (menu && openFromKey(e, menu, row.item.label, e.currentTarget as HTMLElement)) return
               const index = items.indexOf(row)
               const handlers: Record<string, () => void> = {
                 ArrowDown: () => focus(items[index + 1]),

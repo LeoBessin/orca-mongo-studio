@@ -286,4 +286,21 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--ms-mono); font-size: 12px; max-height: 16em; }
 .cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: 2px 8px; }
 .cm-tooltip-lint { font-size: 12px; padding: 0; }
+
+/* Right-click menu (menu.tsx), drawn like Orca's own context menus */
+.ms-menu {
+  position: fixed; z-index: 50; min-width: 180px; max-width: min(320px, calc(100vw - 8px)); max-height: calc(100vh - 8px); overflow-y: auto;
+  padding: 4px; border: 1px solid var(--orca-border); border-radius: var(--ms-radius); outline: none;
+  background: var(--orca-popover, var(--orca-card)); color: var(--orca-popover-foreground, var(--orca-foreground));
+  box-shadow: 0 4px 16px color-mix(in srgb, #000 18%, transparent); font-size: 13px;
+}
+.ms-menu-item { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: calc(var(--ms-radius) - 2px); cursor: default; outline: none; user-select: none; }
+.ms-menu-item .ms-icon { width: 14px; height: 14px; color: var(--orca-muted-foreground); }
+.ms-menu-item[data-active] { background: var(--orca-accent); color: var(--orca-accent-foreground); }
+.ms-menu-item[data-danger] { color: var(--ms-danger); }
+.ms-menu-item[data-danger] .ms-icon { color: currentColor; }
+.ms-menu-item[aria-disabled=true] { opacity: .5; }
+.ms-menu-sep { height: 1px; margin: 4px -4px; background: var(--orca-border); }
+.ms-grid-td[data-menu-cell=true] { background: color-mix(in srgb, var(--orca-primary) 16%, transparent); box-shadow: inset 0 0 0 1px var(--orca-primary); }
+.ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orca-ring) 70%, transparent); }
 `

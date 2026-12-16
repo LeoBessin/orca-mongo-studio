@@ -6,6 +6,7 @@ import type { ConnectionsState, JobResult, JobState } from './protocol'
 import { emptyConnection } from './shared/model'
 import type { Task, TaskRequest } from './shared/tasks'
 import * as panel from './panel'
+import { onSelected } from './test-menus'
 
 const state: ConnectionsState = {
   connections: [
@@ -103,7 +104,7 @@ describe('saved tasks', () => {
   test('an export saved from its tab runs again from Saved tasks', async () => {
     const { host, calls } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Export: JSON, CSV, BSON or another collection' })
+    await onSelected(view, 'Export…')
     await view.select({ type: 'RadioGroup', label: 'Save to' }, 'path')
     await view.type({ type: 'Input', label: 'Path' }, '/tmp/orders.json')
     await view.toggle({ type: 'Collapsible', label: 'Save as task' })
@@ -192,7 +193,7 @@ describe('saved tasks', () => {
   test('an import of pasted text can\'t be saved; one from a path can', async () => {
     const { host } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Import into this collection' })
+    await onSelected(view, 'Import into this collection…')
     assert.ok(view.find({ text: /pasted text can't/ }))
     assert.equal(view.find({ type: 'Collapsible', label: 'Save as task' }), null)
     await view.select({ type: 'RadioGroup', label: 'Source' }, 'path')
@@ -204,7 +205,7 @@ describe('read-only connections in the panel', () => {
   test('tabs of a read-only connection say so', async () => {
     const { host } = setup()
     const view = await at(host, 'conn:c2/db:shop/coll:orders', 'c2')
-    await view.press({ text: 'Open' })
+    await onSelected(view, 'Open')
     assert.ok(view.find({ type: 'Badge', text: 'Read only' }))
     assert.ok(view.find({ type: 'Text', text: 'Prod' }))
     assert.equal(view.find({ type: 'Button', text: 'Insert document' }), null, 'no editing offered')
@@ -214,12 +215,12 @@ describe('read-only connections in the panel', () => {
   test('a compare or a copy marks only the read-only side it writes to', async () => {
     const { host } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Compare with another collection' })
+    await onSelected(view, 'Compare with another collection…')
     await view.select({ type: 'Select', label: 'Compare with, on' }, 'c2')
     assert.ok(view.find({ type: 'Badge', text: 'B read only' }))
     assert.equal(view.find({ type: 'Badge', text: 'A read only' }), null)
     await view.select({ type: 'Tabs' }, 'tree')
-    await view.press({ label: 'Export: JSON, CSV, BSON or another collection' })
+    await onSelected(view, 'Export…')
     assert.equal(view.find({ type: 'Badge', text: /read only/i }), null, 'an export to a file writes to no connection')
     await view.select({ type: 'RadioGroup', label: 'Format' }, 'collection')
     await view.select({ type: 'Select', label: 'Connection' }, 'c2')
@@ -230,7 +231,7 @@ describe('read-only connections in the panel', () => {
   test('the connection form sets the flag', async () => {
     const { host, calls } = setup()
     const view = await at(host, 'conn:c1')
-    await view.press({ label: 'Edit connection' })
+    await onSelected(view, 'Edit connection')
     assert.equal(view.valueOf({ type: 'Switch', label: 'Read only' }), false)
     await view.toggle({ type: 'Switch', label: 'Read only' })
     await view.press({ type: 'Button', text: 'Save' })

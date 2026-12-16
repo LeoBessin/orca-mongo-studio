@@ -50,8 +50,13 @@ function newTab(connectionId: string, db: string, isNew: boolean): DatabaseTab {
   }
 }
 
-export async function openDatabase(connectionId: string, db: string): Promise<void> {
-  if (showOrAdd(newTab(connectionId, db, false))) await loadDatabase(databaseTabId(connectionId, db))
+/** Opens (or shows) a database's tab, with `section` open: the tree's menu opens New collection
+ *  and Drop there. */
+export async function openDatabase(connectionId: string, db: string, section?: keyof DatabaseTab['open']): Promise<void> {
+  const id = databaseTabId(connectionId, db)
+  const fresh = showOrAdd(newTab(connectionId, db, false))
+  if (section) changeAdmin(id, 'database', (t) => ({ open: { ...t.open, [section]: true } }))
+  if (fresh) await loadDatabase(id)
 }
 
 /** A tab to create a database: MongoDB makes one with its first collection. */

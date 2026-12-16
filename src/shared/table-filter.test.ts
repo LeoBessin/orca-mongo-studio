@@ -3,7 +3,7 @@
 import { assert, describe, test } from 'orca/testing'
 import type { JsonObject } from './ejson-view'
 import { parseShellDocument } from './shell-parse'
-import { filterablePath, filterFromRows, mergeFilters, mergeFilterText, projectionKeeps, type FilterColumn } from './table-filter'
+import { filterablePath, filterForValues, filterFromRows, mergeFilters, mergeFilterText, projectionKeeps, type FilterColumn } from './table-filter'
 
 const oid = (n: number) => ({ $oid: `6542f1a2b3c4d5e6f7a8b9${String(n).padStart(2, '0')}` })
 const col = (name: string): FilterColumn => {
@@ -58,6 +58,22 @@ describe('filter from rows', () => {
   test('says what is missing', () => {
     assert.match(filterFromRows([], [col('a')]).error!, /Select the rows/)
     assert.match(filterFromRows([{ a: 1 }], []).error!, /Choose a column/)
+  })
+})
+
+describe('filter for values', () => {
+  test('one path: an equality for one value, $in for several, missing as null', () => {
+    assert.deepEqual(filterForValues('items.sku', ['A1']).filter, { 'items.sku': 'A1' })
+    assert.deepEqual(filterForValues('status', ['a', 'b', 'a']).filter, { status: { $in: ['a', 'b'] } })
+    assert.deepEqual(filterForValues('note', [undefined]).filter, { note: null })
+    assert.deepEqual(filterForValues('_id', [oid(1)]).filter, { _id: oid(1) })
+    const re = { $regularExpression: { pattern: '^a', options: '' } }
+    assert.deepEqual(filterForValues('rule', [re]).filter, { rule: { $eq: re } })
+  })
+
+  test('refuses values cut short, and says when there are none', () => {
+    assert.match(filterForValues('body', [cut('abc')]).error!, /body is too long/)
+    assert.match(filterForValues('a', []).error!, /Select the rows/)
   })
 })
 

@@ -6,8 +6,11 @@ import type { CollectionInfo, ConnectionsState, CurrentOp, IndexList, ServerStat
 import type { JsonObject } from './shared/ejson-view'
 import { analyzeDocuments } from './shared/schema'
 import * as panel from './panel'
+import { choose, labels, onSelected } from './test-menus'
 import { adminTabId } from './panel/admin-state'
 import { manageTabId } from './panel/manage-state'
+import { itemNamed } from './panel/menu'
+import { nodeMenu } from './panel/tree-menu'
 
 const state: ConnectionsState = {
   connections: [{ id: 'c1', name: 'Local dev', group: '', subtitle: 'localhost', topology: 'replicaSet', connected: true, readOnly: false }],
@@ -209,7 +212,7 @@ describe('managing a collection', () => {
   test('the tree opens the Manage tab with statistics and indexes', async () => {
     const { host } = setup()
     const view = await atCollection(host)
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     assert.equal(view.valueOf({ type: 'Tabs' }), MANAGE)
     assert.ok(view.find({ text: 'shop.orders' }))
     assert.equal(view.rowsOf({ type: 'Table', label: 'Indexes' }).length, 3)
@@ -225,7 +228,7 @@ describe('managing a collection', () => {
     await view.expand(tree, 'conn:c1/db:shop/coll:orders')
     await view.expand(tree, 'conn:c1/db:shop/coll:orders/indexes')
     await view.selectItem(tree, 'conn:c1/db:shop/coll:orders/indexes/index:ttl_at')
-    await view.press({ text: 'Manage indexes' })
+    await onSelected(view, 'Manage indexes')
     assert.deepEqual(view.find({ type: 'Table', label: 'Indexes' })!.props.selected, ['i:ttl_at'])
     assert.equal(view.valueOf({ type: 'Input', label: 'Expire after (seconds)' }), '3600')
   })
@@ -233,7 +236,7 @@ describe('managing a collection', () => {
   test('New index builds the key and options from the form, and shows mistakes first', async () => {
     const { host, calls } = setup()
     const view = await atCollection(host)
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     await view.press({ text: 'New index' })
     await view.press({ text: 'Create index' })
     assert.ok(view.find({ text: 'Add at least one field.' }))
@@ -255,7 +258,7 @@ describe('managing a collection', () => {
   test('hide, change a TTL, and drop with a confirmation', async () => {
     const { host, calls } = setup()
     const view = await atCollection(host)
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     const table = { type: 'Table', label: 'Indexes' }
     await view.selectRows(table, ['i:_id_'])
     assert.equal(view.find({ text: 'Drop' }), null, 'the _id index has no drop')
@@ -277,7 +280,7 @@ describe('managing a collection', () => {
   test('validation: loads the rules, checks documents, saves and reports parse errors', async () => {
     const { host, calls } = setup()
     const view = await atCollection(host)
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     await view.toggle({ type: 'Collapsible', label: 'Validation' })
     const editor = { type: 'Textarea', label: 'Validator' }
     assert.equal(view.valueOf(editor), "{\n  status: {\n    $in: [\n      'shipped',\n      'pending'\n    ]\n  }\n}")
@@ -301,9 +304,9 @@ describe('managing a collection', () => {
   test('clear and drop name the namespace and count; drop closes its tabs', async () => {
     const { host, calls } = setup()
     const view = await atCollection(host)
-    await view.press({ text: 'Open' })
+    await onSelected(view, 'Open')
     await view.select({ type: 'Tabs' }, 'tree')
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     await view.toggle({ type: 'Collapsible', label: 'Rename, clear and drop' })
     await view.press({ text: 'Delete all documents' })
     assert.ok(view.find({ type: 'Callout', label: 'Delete every document in shop.orders?' }))
@@ -323,7 +326,7 @@ describe('managing a collection', () => {
   test('rename moves the tab to the new name', async () => {
     const { host, calls } = setup()
     const view = await atCollection(host)
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     await view.toggle({ type: 'Collapsible', label: 'Rename, clear and drop' })
     await view.type({ type: 'Input', label: 'New name' }, 'orders_2025')
     await view.press({ text: 'Rename' })
@@ -335,7 +338,7 @@ describe('managing a collection', () => {
   test('renaming over a collection that exists asks first, with its count', async () => {
     const { host, calls } = setup()
     const view = await atCollection(host)
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     await view.toggle({ type: 'Collapsible', label: 'Rename, clear and drop' })
     await view.type({ type: 'Input', label: 'New name' }, 'archive')
     await view.toggle({ type: 'Checkbox', label: 'Replace a collection that has the name' })
@@ -355,7 +358,7 @@ describe('managing a database', () => {
     const view = await mount(panel, { host })
     await view.expand(tree, 'conn:c1')
     await view.selectItem(tree, 'conn:c1/db:shop')
-    await view.press({ text: 'Manage' })
+    await onSelected(view, 'Manage database')
     return view
   }
 
@@ -420,7 +423,7 @@ describe('managing a database', () => {
     const { host, calls } = setup()
     const view = await mount(panel, { host })
     await view.selectItem(tree, 'conn:c1')
-    await view.press({ label: 'New database' })
+    await onSelected(view, 'New database…')
     await view.type({ type: 'Input', label: 'Database name' }, 'inventory')
     assert.ok(view.find({ text: 'Local dev › inventory' }), 'a new database names the one it creates')
     await view.type({ type: 'Input', label: 'Name' }, 'items')
@@ -437,7 +440,7 @@ describe('users and roles', () => {
     const view = await mount(panel, { host })
     await view.expand(tree, 'conn:c1')
     await view.selectItem(tree, 'conn:c1/db:shop')
-    await view.press({ text: 'Users' })
+    await onSelected(view, 'Users and roles')
     assert.equal(view.rowsOf({ type: 'Table', label: 'Users' }).length, 1)
     await view.press({ text: 'New user' })
     await view.type({ type: 'Input', label: 'Name' }, 'ana')
@@ -465,7 +468,7 @@ describe('users and roles', () => {
     await view.expand(tree, 'conn:c1')
     await view.expand(tree, 'conn:c1/db:shop')
     await view.selectItem(tree, 'conn:c1/db:shop/users')
-    await view.press({ text: 'Manage users and roles' })
+    await onSelected(view, 'Manage users and roles')
     await view.activateRow({ type: 'Table', label: 'Custom roles' }, 'r:reporter')
     const privileges = { type: 'Textarea', label: 'Privileges' }
     await view.type(privileges, '{ resource: 1 }', { replace: true })
@@ -481,7 +484,7 @@ describe('server', () => {
   async function atServer(host: ReturnType<typeof setup>['host']) {
     const view = await mount(panel, { host })
     await view.selectItem(tree, 'conn:c1')
-    await view.press({ label: 'Server status and operations' })
+    await onSelected(view, 'Server status and operations')
     return view
   }
 
@@ -533,7 +536,7 @@ describe('schema explorer', () => {
   test('samples, shows fields with types and a histogram, and exports a validator', async () => {
     const { host, calls } = setup()
     const view = await atCollection(host)
-    await view.press({ label: 'Schema: sample the fields and their types' })
+    await onSelected(view, 'Schema')
     assert.deepEqual(calls.analyze, [{ ns, size: 1000 }])
     assert.ok(view.find({ text: '20 documents · 6 fields · 5 ms' }))
     const fields = { type: 'Tree', label: 'Fields' }
@@ -564,7 +567,7 @@ describe('every tab', () => {
   test('draws with every section open, without errors or props Orca would drop', async () => {
     const { host } = setup()
     const view = await atCollection(host)
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     await view.toggle({ type: 'Collapsible', label: 'Validation' })
     await view.toggle({ type: 'Collapsible', label: 'Rename, clear and drop' })
     await view.press({ text: 'New index' })
@@ -576,7 +579,7 @@ describe('every tab', () => {
     await view.toggle({ type: 'Collapsible', label: 'Export the schema' })
     await view.select({ type: 'Tabs' }, 'tree')
     await view.selectItem(tree, 'conn:c1/db:shop')
-    await view.press({ text: 'Manage' })
+    await onSelected(view, 'Manage database')
     for (const label of ['Create a collection', 'Profiler', 'Drop the database']) await view.toggle({ type: 'Collapsible', label })
     await view.select({ type: 'RadioGroup', label: 'Kind' }, 'timeseries')
     await view.press({ text: 'Read entries' })
@@ -585,7 +588,7 @@ describe('every tab', () => {
     await view.press({ text: 'New role' })
     await view.select({ type: 'Tabs' }, 'tree')
     await view.selectItem(tree, 'conn:c1')
-    await view.press({ label: 'Server status and operations' })
+    await onSelected(view, 'Server status and operations')
     await view.selectRows({ type: 'Table', label: 'Current operations' }, ['17'])
     const tabs = view.findAll({ type: 'Tab' }).map((t) => t.label)
     assert.deepEqual(tabs, ['Connections', 'orders', 'Schema: orders', 'shop', 'Users: shop', 'Server'])
@@ -601,7 +604,7 @@ describe('a read-only connection', () => {
   test('Manage shows the collection and checks rules, but offers no changes', async () => {
     const { host } = setup(readOnly)
     const view = await atCollection(host)
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     assert.ok(view.find({ type: 'Badge', text: 'Read only' }))
     assert.equal(view.rowsOf({ type: 'Table', label: 'Indexes' }).length, 3)
     assert.equal(view.find({ text: 'New index' }), null)
@@ -623,7 +626,7 @@ describe('a read-only connection', () => {
     const view = await mount(panel, { host })
     await view.expand(tree, 'conn:c1')
     await view.selectItem(tree, 'conn:c1/db:shop')
-    await view.press({ text: 'Manage' })
+    await onSelected(view, 'Manage database')
     assert.equal(view.find({ type: 'Collapsible', label: 'Create a collection' }), null)
     assert.equal(view.find({ type: 'Collapsible', label: 'Drop the database' }), null)
     await view.toggle({ type: 'Collapsible', label: 'Profiler' })
@@ -637,7 +640,7 @@ describe('a read-only connection', () => {
     assert.equal(view.find({ text: 'Edit' }), null)
     await view.select({ type: 'Tabs' }, 'tree')
     await view.selectItem(tree, 'conn:c1')
-    await view.press({ label: 'Server status and operations' })
+    await onSelected(view, 'Server status and operations')
     await view.selectRows({ type: 'Table', label: 'Current operations' }, ['4242'])
     assert.ok(view.find({ type: 'KeyValue', label: 'Operation 4242' }))
     assert.ok(view.find({ type: 'Text', text: 'Local dev' }), 'a server tab names its connection, without a database')
@@ -651,10 +654,10 @@ describe('closing', () => {
   test('deleting a connection closes its administration tabs', async () => {
     const { host } = setup()
     const view = await atCollection(host)
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     await view.select({ type: 'Tabs' }, 'tree')
     await view.selectItem(tree, 'conn:c1')
-    await view.press({ label: 'Delete connection' })
+    await onSelected(view, 'Delete connection…')
     await view.press({ text: 'Delete connection' })
     assert.equal(view.find({ type: 'Tab', label: 'orders' }), null)
   })
@@ -667,7 +670,7 @@ describe('settings for dropping', () => {
     await view.press({ type: 'IconButton', label: 'Settings' })
     await view.toggle({ type: 'Checkbox', label: 'Ask before dropping collections and indexes' })
     await view.select({ type: 'Tabs' }, 'tree')
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     const table = { type: 'Table', label: 'Indexes' }
     await view.selectRows(table, ['i:ttl_at'])
     await view.press({ text: 'Drop' })
@@ -690,10 +693,65 @@ describe('settings for dropping', () => {
     await view.press({ type: 'IconButton', label: 'Settings' })
     await view.toggle({ type: 'Checkbox', label: 'Ask before dropping collections and indexes' })
     await view.select({ type: 'Tabs' }, 'tree')
-    await view.press({ label: 'Manage the collection: indexes, validation, rename, drop' })
+    await onSelected(view, 'Manage the collection')
     await view.selectRows({ type: 'Table', label: 'Indexes' }, ['i:ttl_at'])
     await view.press({ text: 'Drop' })
     assert.ok(view.find({ text: /not authorized on shop/ }))
     assert.equal(view.find({ type: 'Callout', label: 'Drop ttl_at from shop.orders?' }), null)
+  })
+})
+
+// The menus are opened by calling their builders, as the HTML runtime does on a right click (see
+// test-menus.ts).
+describe("the tree's right-click menu", () => {
+  const ORDERS = 'conn:c1/db:shop/coll:orders'
+
+  test("a collection's menu lists its actions, and Drop opens Manage and asks there", async () => {
+    const { host, calls } = setup()
+    const view = await atCollection(host)
+    assert.deepEqual(labels(nodeMenu(ORDERS)), [
+      'Open', 'Aggregate', '—', 'Manage the collection', 'Indexes', 'Schema', 'Compare with another collection…', '—',
+      'Import into this collection…', 'Export…', 'Copy, to paste into another database or connection', 'Copy name', '—',
+      'Refresh', 'Add to favourites', '—', 'Drop collection…'
+    ])
+    await choose(view, nodeMenu(ORDERS), 'Drop collection…')
+    assert.equal(view.valueOf({ type: 'Tabs' }), MANAGE)
+    assert.ok(view.find({ type: 'Callout', label: 'Drop shop.orders?' }))
+    assert.equal(calls.dropCollection, undefined, 'nothing is dropped before confirming')
+    const drops = view.findAll({ type: 'Button', text: 'Drop collection' })
+    await view.press(drops[drops.length - 1]!)
+    assert.deepEqual(calls.dropCollection, [{ ns }])
+  })
+
+  test('Copy name copies; an index drops after its confirmation; a database opens at New collection or Drop', async () => {
+    const { host, calls } = setup({ 'clipboard.copyText': (input) => ((calls.copyText ??= []).push(input), null) })
+    const view = await atCollection(host)
+    await choose(view, nodeMenu(ORDERS), 'Copy name')
+    assert.deepEqual(calls.copyText, [{ text: 'orders' }])
+    assert.ok(view.find({ text: 'Copied the collection name orders.' }))
+
+    await view.expand(tree, ORDERS)
+    await view.expand(tree, `${ORDERS}/indexes`)
+    await choose(view, nodeMenu(`${ORDERS}/indexes/index:ttl_at`), 'Drop index…')
+    assert.ok(view.find({ type: 'Callout', label: 'Drop ttl_at from shop.orders?' }))
+    await view.press({ text: 'Drop index' })
+    assert.deepEqual(calls.dropIndex, [{ ns, name: 'ttl_at' }])
+
+    await choose(view, nodeMenu('conn:c1/db:shop'), 'New collection…')
+    assert.equal(view.valueOf({ type: 'Tabs' }), adminTabId('database', ['c1', 'shop']))
+    assert.ok(view.find({ type: 'Input', label: 'Name' }), 'the New collection form is open')
+    await choose(view, nodeMenu('conn:c1/db:shop'), 'Drop database…')
+    assert.ok(view.find({ type: 'Callout', label: 'Drop shop?' }))
+    assert.equal(calls.dropDatabase, undefined)
+  })
+
+  test('on a read-only connection, writes are greyed out with the reason, and the rest still runs', async () => {
+    const { host } = setup({ 'connections.state': { ...state, connections: [{ ...state.connections[0]!, readOnly: true }] } })
+    const view = await atCollection(host)
+    const menu = nodeMenu(ORDERS)
+    for (const label of ['Import into this collection…', 'Drop collection…']) assert.equal(itemNamed(menu, label)!.disabled, 'This connection is read only.')
+    for (const label of ['New collection…', 'Import into this database…', 'Drop database…']) assert.equal(itemNamed(nodeMenu('conn:c1/db:shop'), label)!.disabled, 'This connection is read only.')
+    await choose(view, menu, 'Manage the collection')
+    assert.equal(view.valueOf({ type: 'Tabs' }), MANAGE)
   })
 })

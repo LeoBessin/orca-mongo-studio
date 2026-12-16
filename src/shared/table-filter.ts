@@ -21,20 +21,31 @@ export function isStubRow(doc: JsonObject): boolean {
   return isTruncated(doc['(document)']) && Object.keys(doc).every((k) => k === '_id' || k === '(document)')
 }
 
+/** Why the page can't say what a column holds in a row: the row is a stub (`stub`), the column
+ *  is a key of a sub-document that is an array there (`array`), or that sub-document was cut
+ *  short (`cut`). */
+export type Unreadable = { error: string; why: 'stub' | 'array' | 'cut' }
+
+/** What a column holds in a row as the page shows it: the value, `undefined` when the row has no
+ *  such field, or why it can't be read from the page. */
+export function readCell(doc: JsonObject, c: FilterColumn): { value: JsonValue | undefined } | Unreadable {
+  if (isStubRow(doc) && !(c.field === '_id' && c.sub === undefined)) {
+    return { why: 'stub', error: 'A selected document is too big to show here, so its fields can’t be read. Open it, or filter in the Query Builder.' }
+  }
+  const top = doc[c.field]
+  if (c.sub === undefined) return { value: top }
+  // The filter's dotted path reaches into arrays of sub-documents too, which the table shows
+  // as an empty cell; the value it would have to match isn't on screen.
+  if (Array.isArray(top)) return { why: 'array', error: `${c.field} is an array in a selected row, so ${c.name} can’t be matched from the table. Filter on it in the Query Builder.` }
+  if (top !== undefined && isTruncated(top)) return { why: 'cut', error: `A selected ${c.field} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` }
+  return { value: top !== undefined && isObject(top) && bsonType(top) === 'object' ? top[c.sub] : undefined }
+}
+
 /** What a column holds in a row, as a filter would match it: a missing field is `null`, which
  *  matches both null and missing in MongoDB. */
 function cellFor(doc: JsonObject, c: FilterColumn): { value: JsonValue } | { error: string } {
-  if (isStubRow(doc) && !(c.field === '_id' && c.sub === undefined)) {
-    return { error: 'A selected document is too big to show here, so its fields can’t be read. Open it, or filter in the Query Builder.' }
-  }
-  const top = doc[c.field]
-  if (c.sub === undefined) return { value: top === undefined ? null : top }
-  // The filter's dotted path reaches into arrays of sub-documents too, which the table shows
-  // as an empty cell; the value it would have to match isn't on screen.
-  if (Array.isArray(top)) return { error: `${c.field} is an array in a selected row, so ${c.name} can’t be matched from the table. Filter on it in the Query Builder.` }
-  if (top !== undefined && isTruncated(top)) return { error: `A selected ${c.field} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` }
-  const v = top !== undefined && isObject(top) && bsonType(top) === 'object' ? top[c.sub] : undefined
-  return { value: v === undefined ? null : v }
+  const cell = readCell(doc, c)
+  return 'error' in cell ? { error: cell.error } : { value: cell.value === undefined ? null : cell.value }
 }
 
 /** Values that an equality would read as something else: a regular expression matches by
@@ -60,14 +71,39 @@ export function filterFromRows(rows: readonly JsonObject[], columns: readonly Fi
       const k = key(cell.value)
       if (!seen.has(k)) seen.add(k), values.push(cell.value)
     }
-    if (values.some(hasTruncated)) return { error: `A selected ${c.name} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` }
-    // $in has no form that matches a regular expression as stored.
-    if (values.length > 1 && values.some((v) => bsonType(v) === 'regex')) {
-      return { error: `${c.name} holds a regular expression in one of the selected rows; select only that row to match it.` }
-    }
-    const v = values[0]!
-    setOwn(filter, c.name, values.length > 1 ? { $in: values } : needsEq(v) ? { $eq: v } : v)
+    const condition = conditionOn(c.name, values)
+    if ('error' in condition) return condition
+    setOwn(filter, c.name, condition.value)
   }
+  return { filter }
+}
+
+/** What a path must match to be one of `values` (distinct): the value, or an `$in` of them. */
+function conditionOn(name: string, values: readonly JsonValue[]): { value: JsonValue } | { error: string } {
+  if (values.some(hasTruncated)) return { error: `A selected ${name} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` }
+  // $in has no form that matches a regular expression as stored.
+  if (values.length > 1 && values.some((v) => bsonType(v) === 'regex')) {
+    return { error: `${name} holds a regular expression in one of the selected rows; select only that row to match it.` }
+  }
+  const v = values[0]!
+  return { value: values.length > 1 ? { $in: [...values] } : needsEq(v) ? { $eq: v } : v }
+}
+
+/** A filter on one dotted path matching any of `values`, as Filter by makes it for a column: an
+ *  equality for one value, an `$in` for several. A missing value (`undefined`) matches as null. */
+export function filterForValues(path: string, values: readonly (JsonValue | undefined)[]): { filter?: JsonObject; error?: string } {
+  if (values.length === 0) return { error: 'Select the rows to filter by first.' }
+  const seen = new Set<string>()
+  const distinct: JsonValue[] = []
+  for (const raw of values) {
+    const v = raw === undefined ? null : raw
+    const k = key(v)
+    if (!seen.has(k)) seen.add(k), distinct.push(v)
+  }
+  const condition = conditionOn(path, distinct)
+  if ('error' in condition) return condition
+  const filter: JsonObject = {}
+  setOwn(filter, path, condition.value)
   return { filter }
 }
 

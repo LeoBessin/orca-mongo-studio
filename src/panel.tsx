@@ -1,7 +1,7 @@
 // Mongo Studio's right-sidebar panel. Connections, the connection editor, import/export and each
 // open collection are tabs, and so is each administration view (collection, database, users,
-// server, schema). Written for Orca's components panel; the HTML runtime in src/html/ draws it
-// until Orca's components offer what it needs, from Orca's theme, so every Orca theme applies.
+// server, schema). Written against the `orca` module of a components panel; the HTML runtime in
+// src/html/ draws it, from Orca's theme, so every Orca theme applies.
 import { Box, plugin, read, set, Tab, Tabs, type IconName, type OrcaNode, type PanelContext } from 'orca'
 import { collTabs, resetQueryModeRun, tabOrder } from './panel/collection-state'
 import { adminTabs } from './panel/admin-state'
@@ -37,6 +37,8 @@ import { openTasks, setTasks, TASKS_TAB, tasksOpen } from './panel/tasks-state'
 import { TasksView } from './panel/tasks-view'
 import { loadSettings, openSettings, SETTINGS_TAB, settingsOpen } from './panel/settings-state'
 import { SettingsView } from './panel/settings-view'
+import { menuProp } from './panel/menu'
+import { tabMenu } from './panel/tabs-menu'
 
 export function setup(ctx: PanelContext): void {
   set(inTab, ctx.panel.id === STUDIO_TAB)
@@ -95,7 +97,7 @@ export default function Panel(): OrcaNode {
   read(connections)
   scheduleLayoutSave()
   return (
-    <Tabs label="Mongo Studio" value={current} onChange={changeView} {...tabActions()}>
+    <Tabs label="Mongo Studio" value={current} onChange={changeView} {...tabActions()} {...menuProp<{ value: string }>('Tabs', ({ value }) => tabMenu(value))}>
       <Tab value="tree" label="Connections" icon="database">
         <TreeView />
       </Tab>

@@ -4,6 +4,8 @@
 import { assert, describe, mockHost, mount, test, type MockRequests } from 'orca/testing'
 import type { ConnectionsState, ExportResult, GridFile, ImportPreview, JobResult, JobState } from './protocol'
 import * as panel from './panel'
+import { tabIdFor } from './panel/collection-state'
+import { onRow, onSelected } from './test-menus'
 
 const state: ConnectionsState = {
   connections: [
@@ -153,7 +155,7 @@ describe('import', () => {
   test('pasted CSV: preview, change a column, import, and the counts', async () => {
     const { host, calls } = setup()
     const view = await at(host, 'conn:c1/db:shop')
-    await view.press({ label: 'Import into this database: a file, pasted documents or a mongodump folder' })
+    await onSelected(view, 'Import into this database…')
     await view.type({ type: 'Input', label: 'Collection' }, 'people')
     await view.type({ type: 'Textarea', label: 'Documents' }, 'name,age,zip\nAda,36,01234\n')
     await view.press({ text: 'Preview' })
@@ -182,7 +184,7 @@ describe('import', () => {
   test('dropping first asks, naming the collection and its count', async () => {
     const { host, calls } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Import into this collection' })
+    await onSelected(view, 'Import into this collection…')
     await view.select({ type: 'RadioGroup', label: 'Source' }, 'path')
     await view.type({ type: 'Input', label: 'Path' }, '~/orders.json')
     await view.toggle({ type: 'Collapsible', label: 'How to write' })
@@ -202,7 +204,7 @@ describe('export', () => {
   test('a collection tab\'s query to the save dialog', async () => {
     const { host, calls, content } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ text: 'Open' })
+    await onSelected(view, 'Open')
     await view.type({ type: 'Textarea', label: 'Filter' }, "{ status: 'shipped' }")
     await view.press({ label: 'Export this query: JSON, CSV, BSON or another collection' })
     assert.equal(view.valueOf({ type: 'Input', label: 'Filter' }), "{ status: 'shipped' }")
@@ -221,7 +223,7 @@ describe('export', () => {
   test('CSV columns from sampled fields; a bad filter stops it', async () => {
     const { host, calls } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Export: JSON, CSV, BSON or another collection' })
+    await onSelected(view, 'Export…')
     await view.select({ type: 'RadioGroup', label: 'Format' }, 'csv')
     await view.press({ text: 'Load the fields' })
     assert.deepEqual(view.rowsOf({ type: 'Table', label: 'Columns' }), ['_id', 'status', 'total', 'shipping.city'])
@@ -243,7 +245,7 @@ describe('export', () => {
   test('a database goes to a folder only', async () => {
     const { host, calls } = setup()
     const view = await at(host, 'conn:c1/db:shop')
-    await view.press({ label: 'Export or copy the whole database' })
+    await onSelected(view, 'Export or copy the database…')
     assert.equal(view.valueOf({ type: 'RadioGroup', label: 'Save to' }), 'path')
     await view.select({ type: 'RadioGroup', label: 'Format' }, 'bson')
     await view.type({ type: 'Input', label: 'Folder' }, '~/dumps/shop')
@@ -258,12 +260,12 @@ describe('copy and paste', () => {
   test('a collection pasted on another connection\'s database copies it, with its indexes', async () => {
     const { host, calls } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Copy, to paste into another database or connection' })
+    await onSelected(view, 'Copy, to paste into another database or connection')
     assert.ok(view.find({ text: /Copied shop\.orders\./ }))
     assert.ok(view.find({ text: 'Clipboard: shop.orders' }))
     await view.expand(tree, 'conn:c2')
     await view.selectItem(tree, 'conn:c2/db:shop')
-    await view.press({ type: 'Button', text: 'Paste' })
+    await onSelected(view, /^Paste /)
     assert.equal(view.valueOf({ type: 'RadioGroup', label: 'Format' }), 'collection')
     assert.equal(view.valueOf({ type: 'Select', label: 'Connection' }), 'c2')
     assert.equal(view.valueOf({ type: 'Input', label: 'Collection' }), 'orders')
@@ -282,13 +284,13 @@ describe('copy and paste', () => {
   test('selected documents pasted on a collection merge by _id', async () => {
     const { host, calls } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ text: 'Open' })
+    await onSelected(view, 'Open')
     await view.press({ text: 'Run' })
     await view.selectRows({ type: 'Table', label: 'Documents' }, ['{"$numberInt":"1"}', '{"$numberInt":"2"}'])
-    await view.press({ label: 'Copy these 2 documents, to paste into another collection' })
+    await onRow(view, tabIdFor(ns), { row: '{"$numberInt":"1"}' }, 'Copy, to paste into another collection')
     await view.select({ type: 'Tabs' }, 'tree')
     await view.selectItem(tree, 'conn:c1/db:shop/coll:archive')
-    await view.press({ type: 'Button', text: 'Paste' })
+    await onSelected(view, /^Paste /)
     assert.equal(view.valueOf({ type: 'Input', label: 'Filter' }), '{ _id: { $in: [1, 2] } }')
     assert.equal(view.valueOf({ type: 'Input', label: 'Collection' }), 'archive')
     assert.equal(view.valueOf({ type: 'RadioGroup', label: 'When the documents are there already' }), 'upsert')
@@ -302,7 +304,7 @@ describe('compare and sync', () => {
   test('counts, a pair\'s differences, and a sync asked first', async () => {
     const { host, calls } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Compare with another collection' })
+    await onSelected(view, 'Compare with another collection…')
     await view.select({ type: 'Select', label: 'Compare with, on' }, 'c2')
     await view.type({ type: 'Input', label: 'Collection' }, 'orders')
     await view.type({ type: 'Input', label: 'Leave out fields' }, 'updatedAt, meta.v')
@@ -334,12 +336,12 @@ describe('compare and sync', () => {
   test('deleting side B\'s connection closes the comparison', async () => {
     const { host } = setup({ 'connections.delete': null })
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Compare with another collection' })
+    await onSelected(view, 'Compare with another collection…')
     await view.select({ type: 'Select', label: 'Compare with, on' }, 'c2')
     assert.ok(view.find({ type: 'Tab', label: 'Compare: orders' }))
     await view.select({ type: 'Tabs' }, 'tree')
     await view.selectItem(tree, 'conn:c2')
-    await view.press({ label: 'Delete connection' })
+    await onSelected(view, 'Delete connection…')
     await view.press({ text: 'Delete connection' })
     assert.equal(view.find({ type: 'Tab', label: 'Compare: orders' }), null)
   })
@@ -347,7 +349,7 @@ describe('compare and sync', () => {
   test('the same collection is refused', async () => {
     const { host } = setup()
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Compare with another collection' })
+    await onSelected(view, 'Compare with another collection…')
     await view.type({ type: 'Input', label: 'Collection' }, 'orders')
     assert.ok(view.find({ text: 'Choose another collection: this is the same one.' }))
     assert.equal(view.find({ type: 'Button', text: 'Compare' })!.disabled, true)
@@ -358,7 +360,7 @@ describe('GridFS', () => {
   test('lists, previews, downloads, renames, deletes and uploads', async () => {
     const { host, calls, content } = setup()
     const view = await at(host, 'conn:c1/db:shop/bucket:attachments')
-    await view.press({ text: 'Browse files' })
+    await onSelected(view, 'Browse files')
     assert.deepEqual(view.rowsOf({ type: 'Table', label: 'Files' }), files.map((f) => JSON.stringify(f.id)))
     assert.deepEqual(view.columnsOf({ type: 'Table', label: 'Files' }, { width: 420 }), ['name', 'size', 'at'])
     await view.selectRows({ type: 'Table', label: 'Files' }, [JSON.stringify(files[0]!.id)])
@@ -396,7 +398,7 @@ describe('jobs', () => {
     const failed = (jobId: string): JobState => ({ ...done(jobId, 'import', { kind: 'import', read: 3, inserted: 1, updated: 0, failed: 2, collections: ['x'] }), status: 'failed', message: 'The file ends in the middle of document 3.', errorCount: 2, errors: [{ record: 1, ns: 'shop.x', message: 'E11000 duplicate key' }, { record: 2, ns: 'shop.x', message: 'Line 2: not a document' }] })
     const { host } = setup({ 'import.start': () => ({ jobId: 'bad' }), 'job.poll': ({ jobId }) => failed(jobId) })
     const view = await at(host, 'conn:c1/db:shop/coll:orders')
-    await view.press({ label: 'Import into this collection' })
+    await onSelected(view, 'Import into this collection…')
     await view.type({ type: 'Textarea', label: 'Documents' }, '{"a":1}')
     await view.press({ type: 'Button', text: 'Import' })
     assert.ok(view.find({ type: 'Callout', label: 'The import failed' }))

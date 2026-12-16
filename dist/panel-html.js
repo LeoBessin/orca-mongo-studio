@@ -1414,6 +1414,173 @@ function Icon({ name: name2, class: className }) {
   );
 }
 
+// src/html/menu.tsx
+var show = null;
+var count = 0;
+var keyboardAt = 0;
+var pointerAt = 0;
+var POINTER_MS = 1e3;
+function isMenuKey(e3) {
+  return e3.key === "ContextMenu" || e3.key === "F10" && e3.shiftKey && !e3.ctrlKey && !e3.altKey && !e3.metaKey;
+}
+function openMenu(items2, at, label, restore, onClose) {
+  if (!items2.length || !show) return onClose?.();
+  show({ id: ++count, x: at.x, y: at.y, items: items2, label, restore, onClose });
+}
+function openFromMouse(e3, items2, label, restore, onClose) {
+  e3.preventDefault();
+  const keyboard = e3.button !== 2 && Date.now() - pointerAt > POINTER_MS;
+  if (keyboard && Date.now() - keyboardAt < 400) return onClose?.();
+  openMenu(items2(), keyboard && restore ? anchorOf(restore) : { x: e3.clientX, y: e3.clientY }, label, restore, onClose);
+}
+function openFromKey(e3, items2, label, el, under = el, onClose) {
+  if (!isMenuKey(e3)) return false;
+  e3.preventDefault();
+  e3.stopPropagation();
+  keyboardAt = Date.now();
+  openMenu(items2(), anchorOf(under), label, el, onClose);
+  return true;
+}
+function anchorOf(el) {
+  const r3 = el.getBoundingClientRect();
+  return { x: r3.left + Math.min(24, r3.width / 2), y: r3.bottom };
+}
+function MenuHost() {
+  const [opened, setOpened] = d2(null);
+  h2(() => {
+    show = setOpened;
+    const pressed = () => {
+      pointerAt = Date.now();
+    };
+    document.addEventListener("pointerdown", pressed, true);
+    return () => {
+      show = null;
+      document.removeEventListener("pointerdown", pressed, true);
+    };
+  }, []);
+  return opened ? /* @__PURE__ */ u3(Popup, { opened, close: () => setOpened(null) }, opened.id) : null;
+}
+var EDGE = 4;
+function Popup({ opened, close }) {
+  const ref2 = A2(null);
+  const [place, setPlace] = d2(null);
+  const [active, setActive2] = d2(-1);
+  const items2 = opened.items;
+  const rows = A2([]);
+  const focusable = items2.map((e3, i4) => e3 === "separator" ? -1 : i4).filter((i4) => i4 >= 0);
+  const finish = (restore) => {
+    close();
+    if (restore && opened.restore?.isConnected) opened.restore.focus();
+  };
+  const run2 = (item) => {
+    if (item.disabled) return;
+    finish(true);
+    void Promise.resolve().then(() => item.run()).catch((error) => console.error("Mongo Studio menu:", error));
+  };
+  const focusAt = (index) => {
+    setActive2(index);
+    rows.current[index]?.focus();
+  };
+  _2(() => {
+    const el = ref2.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    const left = opened.x + width + EDGE > innerWidth ? Math.max(EDGE, Math.min(opened.x, innerWidth) - width) : opened.x;
+    const top3 = opened.y + height + EDGE > innerHeight ? Math.max(EDGE, Math.min(opened.y, innerHeight) - height) : opened.y;
+    Object.assign(el.style, { left: `${left}px`, top: `${top3}px`, visibility: "visible" });
+    setPlace({ left, top: top3 });
+    focusAt(focusable[0] ?? -1);
+    if (focusable.length === 0) el.focus();
+  }, []);
+  h2(() => () => opened.onClose?.(), []);
+  h2(() => {
+    const outside = (e3) => {
+      if (!ref2.current?.contains(e3.target)) finish(false);
+    };
+    const away = () => finish(false);
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("scroll", outside, true);
+    addEventListener("resize", away);
+    addEventListener("blur", away);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("scroll", outside, true);
+      removeEventListener("resize", away);
+      removeEventListener("blur", away);
+    };
+  }, []);
+  const onKeyDown = (e3) => {
+    const at = focusable.indexOf(active);
+    const move = (to) => {
+      e3.preventDefault();
+      if (focusable.length) focusAt(focusable[(to + focusable.length) % focusable.length]);
+    };
+    if (e3.key === "ArrowDown") return move(at + 1);
+    if (e3.key === "ArrowUp") return move(at < 0 ? -1 : at - 1);
+    if (e3.key === "Home" || e3.key === "PageUp") return move(0);
+    if (e3.key === "End" || e3.key === "PageDown") return move(-1);
+    if (e3.key === "Escape" || e3.key === "Tab" || isMenuKey(e3)) {
+      e3.preventDefault();
+      e3.stopPropagation();
+      return finish(true);
+    }
+    if (e3.key === "Enter" || e3.key === " ") {
+      e3.preventDefault();
+      const item = items2[active];
+      if (item && item !== "separator") run2(item);
+      return;
+    }
+    if (e3.key.length === 1 && /\S/.test(e3.key) && !e3.ctrlKey && !e3.metaKey && !e3.altKey) {
+      const letter = e3.key.toLowerCase();
+      const order = [...focusable.slice(at + 1), ...focusable.slice(0, at + 1)];
+      const next = order.find((i4) => items2[i4].label.toLowerCase().startsWith(letter));
+      if (next !== void 0) {
+        e3.preventDefault();
+        focusAt(next);
+      }
+    }
+  };
+  return /* @__PURE__ */ u3(
+    "div",
+    {
+      ref: ref2,
+      class: "ms-menu ms-scroll",
+      role: "menu",
+      "aria-label": opened.label,
+      tabIndex: -1,
+      style: place ? { left: `${place.left}px`, top: `${place.top}px`, visibility: "visible" } : { left: `${opened.x}px`, top: `${opened.y}px`, visibility: "hidden" },
+      onKeyDown,
+      onContextMenu: (e3) => e3.preventDefault(),
+      children: items2.map(
+        (entry, i4) => entry === "separator" ? /* @__PURE__ */ u3("div", { class: "ms-menu-sep", role: "separator" }, `sep${i4}`) : /* @__PURE__ */ u3(
+          "div",
+          {
+            ref: (el) => {
+              rows.current[i4] = el;
+            },
+            class: "ms-menu-item",
+            role: "menuitem",
+            tabIndex: -1,
+            "aria-disabled": entry.disabled ? true : void 0,
+            "data-danger": entry.danger || void 0,
+            "data-active": i4 === active || void 0,
+            title: typeof entry.disabled === "string" ? entry.disabled : void 0,
+            onPointerMove: () => {
+              if (active !== i4) focusAt(i4);
+            },
+            onClick: () => run2(entry),
+            children: [
+              entry.icon ? /* @__PURE__ */ u3(Icon, { name: entry.icon }) : /* @__PURE__ */ u3("span", { class: "ms-icon" }),
+              /* @__PURE__ */ u3("span", { class: "ms-truncate", children: entry.label })
+            ]
+          },
+          `${i4}:${entry.label}`
+        )
+      )
+    }
+  );
+}
+
 // src/html/components.tsx
 var IS_MAC = typeof navigator !== "undefined" && navigator.userAgent.includes("Mac");
 var same = (a3, b2) => Object.is(a3, b2) || Array.isArray(a3) && Array.isArray(b2) && a3.length === b2.length && a3.every((x2, i4) => Object.is(x2, b2[i4]));
@@ -1872,6 +2039,14 @@ function Tabs(props) {
           disabled: t4.props.disabled,
           title: t4.props.label,
           onClick: () => change4(t4.props.value),
+          onContextMenu: (e3) => {
+            const menu = props.menu;
+            if (menu) openFromMouse(e3, () => menu({ value: t4.props.value }), `${t4.props.label} tab`, e3.currentTarget);
+          },
+          onKeyDown: (e3) => {
+            const menu = props.menu;
+            if (menu) openFromKey(e3, () => menu({ value: t4.props.value }), `${t4.props.label} tab`, e3.currentTarget);
+          },
           children: [
             t4.props.icon ? /* @__PURE__ */ u3(Icon, { name: t4.props.icon }) : null,
             /* @__PURE__ */ u3("span", { children: t4.props.label })
@@ -1936,6 +2111,14 @@ function Table(props) {
   const { rows } = props;
   const selection = useHostValue(props.selected, props.defaultSelected, [], props.onSelectionChange ? (keys2) => props.onSelectionChange?.({ keys: [...keys2] }) : void 0);
   const [active, setActive2] = d2(0);
+  const [activeCol, setActiveCol] = d2(-1);
+  const [menuCell, setMenuCell] = d2(null);
+  const markCell = (row, col) => {
+    if (col === void 0) return void 0;
+    const mine = { row, col };
+    setMenuCell(mine);
+    return () => setMenuCell((now) => now === mine ? null : now);
+  };
   const [anchor, setAnchor] = d2(null);
   const requestedFor = A2(null);
   _2(() => {
@@ -1953,10 +2136,11 @@ function Table(props) {
   const template = columns.map((c4) => (c4.width ?? "auto") === "auto" ? `minmax(${MIN_PX[c4.minWidth ?? "auto"]}px,1fr)` : `${WIDTH_PX[c4.width]}px`).join(" ");
   const minWidth = columns.reduce((sum, c4) => sum + ((c4.width ?? "auto") === "auto" ? MIN_PX[c4.minWidth ?? "auto"] : WIDTH_PX[c4.width]), 0);
   const showLoading = props.loading === true || props.hasMore === true && props.onLoadMore !== void 0;
-  const count2 = rows.length + (showLoading ? 1 : 0);
+  const count3 = rows.length + (showLoading ? 1 : 0);
   const first = Math.max(0, Math.floor(view2.top / ROW_HEIGHT) - 8);
-  const last2 = Math.min(count2 - 1, Math.ceil((view2.top + view2.height) / ROW_HEIGHT) + 8);
+  const last2 = Math.min(count3 - 1, Math.ceil((view2.top + view2.height) / ROW_HEIGHT) + 8);
   const activeIndex = Math.min(active, Math.max(0, rows.length - 1));
+  const activeColumn = props.menu && activeCol >= 0 ? columns[Math.min(activeCol, columns.length - 1)]?.key : void 0;
   const keys = rows.map((r3) => r3.key);
   const signature = `${rows.length}:${rows[0]?.key ?? ""}`;
   h2(() => {
@@ -1973,6 +2157,19 @@ function Table(props) {
   };
   const act2 = (key2) => {
     if (props.onRowAction && !rows.find((r3) => r3.key === key2)?.disabled) props.onRowAction({ key: key2 });
+  };
+  const rowMenu = (key2, index, column) => {
+    const menu = props.menu;
+    const row = rows.find((r3) => r3.key === key2);
+    if (!menu || !row || row.disabled) return null;
+    return () => {
+      setActive2(index);
+      if (mode !== "none" && !selection.value.includes(key2)) {
+        selection.change([key2]);
+        setAnchor(key2);
+      }
+      return menu(column === void 0 ? { row: key2 } : { row: key2, column });
+    };
   };
   const scrollTo = (index) => {
     const s3 = scrollRef.current;
@@ -2012,7 +2209,15 @@ function Table(props) {
             select(row.key, IS_MAC ? e3.metaKey : e3.ctrlKey, e3.shiftKey);
           },
           onDblClick: () => act2(row.key),
-          children: columns.map((c4) => /* @__PURE__ */ u3("div", { role: "gridcell", class: "ms-grid-td", "data-cell-align": c4.align ?? "start", children: /* @__PURE__ */ u3(CellValue, { value: row.cells[c4.key] }) }, c4.key))
+          onContextMenu: (e3) => {
+            const cell = e3.target.closest("[data-col]")?.getAttribute("data-col") ?? void 0;
+            const build = rowMenu(row.key, index, cell);
+            if (!build) return;
+            if (cell !== void 0) setActiveCol(columns.findIndex((c4) => c4.key === cell));
+            rootRef.current?.focus();
+            openFromMouse(e3, build, "Row actions", rootRef.current, markCell(row.key, cell));
+          },
+          children: columns.map((c4) => /* @__PURE__ */ u3("div", { role: "gridcell", class: "ms-grid-td", "data-col": c4.key, "data-active-cell": index === activeIndex && c4.key === activeColumn, "data-menu-cell": menuCell?.row === row.key && menuCell.col === c4.key, "data-cell-align": c4.align ?? "start", children: /* @__PURE__ */ u3(CellValue, { value: row.cells[c4.key] }) }, c4.key))
         },
         row.key
       )
@@ -2030,6 +2235,23 @@ function Table(props) {
       tabIndex: 0,
       onKeyDown: (e3) => {
         const row = rows[activeIndex];
+        if (row && props.menu) {
+          const build = rowMenu(row.key, activeIndex, activeColumn);
+          const root = e3.currentTarget;
+          const at = root.querySelector(".ms-grid-row[data-active=true] [data-active-cell=true]") ?? root.querySelector(".ms-grid-row[data-active=true]") ?? root;
+          if (build && isMenuKey(e3)) {
+            openFromKey(e3, build, "Row actions", root, at, markCell(row.key, activeColumn));
+            return;
+          }
+          if ((e3.key === "ArrowLeft" || e3.key === "ArrowRight") && columns.length) {
+            e3.preventDefault();
+            const from = activeColumn === void 0 ? -1 : columns.findIndex((c4) => c4.key === activeColumn);
+            const next2 = Math.min(columns.length - 1, Math.max(0, from + (e3.key === "ArrowRight" ? 1 : -1)));
+            setActiveCol(next2);
+            requestAnimationFrame(() => root.querySelector(".ms-grid-row[data-active=true] [data-active-cell=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+            return;
+          }
+        }
         if (e3.key === "Enter" && row) {
           e3.preventDefault();
           act2(row.key);
@@ -2063,20 +2285,36 @@ function Table(props) {
           children: /* @__PURE__ */ u3("div", { class: "ms-grid-inner", style: { minWidth: `${minWidth}px` }, children: [
             /* @__PURE__ */ u3("div", { class: "ms-grid-head", role: "row", style: { gridTemplateColumns: template }, children: columns.map((c4) => {
               const direction = props.sort?.column === c4.key ? props.sort.direction : null;
-              return /* @__PURE__ */ u3("div", { role: "columnheader", class: "ms-grid-th", "data-cell-align": c4.align ?? "start", "aria-sort": direction === "asc" ? "ascending" : direction === "desc" ? "descending" : void 0, children: c4.sortable && props.onSortChange ? /* @__PURE__ */ u3(
-                "button",
+              return /* @__PURE__ */ u3(
+                "div",
                 {
-                  type: "button",
-                  tabIndex: -1,
-                  onClick: () => props.onSortChange?.({ column: c4.key, direction: props.sort?.column === c4.key && props.sort.direction === "asc" ? "desc" : "asc" }),
-                  children: [
-                    /* @__PURE__ */ u3("span", { class: "ms-truncate", title: c4.label, children: c4.label }),
-                    /* @__PURE__ */ u3(Icon, { name: direction === "asc" ? "ms-sort-asc" : direction === "desc" ? "ms-sort-desc" : "ms-sort" })
-                  ]
-                }
-              ) : /* @__PURE__ */ u3("span", { class: "ms-truncate", title: c4.label, children: c4.label }) }, c4.key);
+                  role: "columnheader",
+                  class: "ms-grid-th",
+                  "data-cell-align": c4.align ?? "start",
+                  "aria-sort": direction === "asc" ? "ascending" : direction === "desc" ? "descending" : void 0,
+                  onContextMenu: (e3) => {
+                    const menu = props.menu;
+                    if (!menu) return;
+                    rootRef.current?.focus();
+                    openFromMouse(e3, () => menu({ column: c4.key }), `${c4.label} column`, rootRef.current);
+                  },
+                  children: c4.sortable && props.onSortChange ? /* @__PURE__ */ u3(
+                    "button",
+                    {
+                      type: "button",
+                      tabIndex: -1,
+                      onClick: () => props.onSortChange?.({ column: c4.key, direction: props.sort?.column === c4.key && props.sort.direction === "asc" ? "desc" : "asc" }),
+                      children: [
+                        /* @__PURE__ */ u3("span", { class: "ms-truncate", title: c4.label, children: c4.label }),
+                        /* @__PURE__ */ u3(Icon, { name: direction === "asc" ? "ms-sort-asc" : direction === "desc" ? "ms-sort-desc" : "ms-sort" })
+                      ]
+                    }
+                  ) : /* @__PURE__ */ u3("span", { class: "ms-truncate", title: c4.label, children: c4.label })
+                },
+                c4.key
+              );
             }) }),
-            rows.length === 0 && !showLoading ? /* @__PURE__ */ u3("div", { class: "ms-grid-empty", children: props.emptyText ?? "No rows" }) : /* @__PURE__ */ u3("div", { style: { position: "relative", height: `${count2 * ROW_HEIGHT}px` }, children: shown })
+            rows.length === 0 && !showLoading ? /* @__PURE__ */ u3("div", { class: "ms-grid-empty", children: props.emptyText ?? "No rows" }) : /* @__PURE__ */ u3("div", { style: { position: "relative", height: `${count3 * ROW_HEIGHT}px` }, children: shown })
           ] })
         }
       )
@@ -2129,6 +2367,14 @@ function Tree(props) {
   const act2 = (row) => {
     if (!row.item.disabled) props.onAction?.({ key: row.item.key });
   };
+  const menuFor = (row) => {
+    const menu = props.menu;
+    if (!menu || row.item.disabled) return null;
+    return () => {
+      select(row);
+      return menu({ key: row.item.key });
+    };
+  };
   return /* @__PURE__ */ u3("div", { class: "ms-tree ms-scroll", role: "tree", "aria-label": props.label, "data-max-height": props.maxHeight ?? "none", children: rows.map(
     (row) => row.kind === "loading" ? /* @__PURE__ */ u3("div", { class: "ms-tree-loading", style: { paddingLeft: `${(row.level - 1) * 12 + 28}px` }, children: [
       /* @__PURE__ */ u3(Icon, { name: "ms-spinner", class: "ms-spin" }),
@@ -2150,7 +2396,16 @@ function Tree(props) {
         "data-current": selection.value === row.item.key,
         style: { paddingLeft: `${(row.level - 1) * 12 + 4}px` },
         onFocus: () => setFocused(row.item.key),
+        onContextMenu: (e3) => {
+          const build = menuFor(row);
+          if (!build) return;
+          setFocused(row.item.key);
+          e3.currentTarget.focus();
+          openFromMouse(e3, build, row.item.label, e3.currentTarget);
+        },
         onKeyDown: (e3) => {
+          const menu = menuFor(row);
+          if (menu && openFromKey(e3, menu, row.item.label, e3.currentTarget)) return;
           const index = items2.indexOf(row);
           const handlers2 = {
             ArrowDown: () => focus(items2[index + 1]),
@@ -24141,14 +24396,14 @@ var Stack2 = class _Stack {
         this.p.lastBigReductionSize = size;
       }
     }
-    let bufferBase = base2 ? this.stack[base2 - 1] : 0, count2 = this.bufferBase + this.buffer.length - bufferBase;
+    let bufferBase = base2 ? this.stack[base2 - 1] : 0, count3 = this.bufferBase + this.buffer.length - bufferBase;
     if (type < parser3.minRepeatTerm || action & 131072) {
       let pos = parser3.stateFlag(
         this.state,
         1
         /* StateFlag.Skipped */
       ) ? this.pos : this.reducePos;
-      this.storeNode(type, start2, pos, count2 + 4, true);
+      this.storeNode(type, start2, pos, count3 + 4, true);
     }
     if (action & 262144) {
       this.state = this.stack[base2];
@@ -28600,12 +28855,13 @@ var host = {
 function scheme() {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
-var EXTRA_PROPS = { actions: "Tabs", highlightAll: "CodeView" };
+var EXTRA_PROPS = { actions: ["Tabs"], highlightAll: ["CodeView"], menu: ["Tree", "Table", "Tabs"] };
 var ui = {
   catalog: 5,
-  // This runtime's additions, asked for by name: Tabs `actions` (components.tsx), and CodeView
-  // `highlightAll` (code.tsx: CodeMirror has no size or line-length limit). Any other prop is Orca's.
-  has: (component, prop) => component in REGISTRY && (prop === void 0 || !(prop in EXTRA_PROPS) || EXTRA_PROPS[prop] === component)
+  // This runtime's additions, asked for by name: Tabs `actions` (components.tsx), CodeView
+  // `highlightAll` (code.tsx: CodeMirror has no size or line-length limit), and the right-click
+  // `menu` of Tree, Table and Tabs (menu.tsx). Any other prop is Orca's.
+  has: (component, prop) => component in REGISTRY && (prop === void 0 || !(prop in EXTRA_PROPS) || EXTRA_PROPS[prop].includes(component))
 };
 var plugin = {
   request: (...args) => frame().plugin.request(...args),
@@ -30008,7 +30264,7 @@ function doc2(text, what, now) {
   if (!isObject(v3)) throw new ShellCallError(`The ${what} must be a document in { }.`);
   return v3;
 }
-function count(value, what) {
+function count2(value, what) {
   const number2 = isObject(value) ? value.$numberInt ?? value.$numberLong ?? value.$numberDouble : value;
   const v3 = typeof number2 === "string" ? number2.trim() : typeof number2 === "number" ? String(number2) : "";
   if (!/^\d+$/.test(v3)) throw new ShellCallError(`${what} must be a whole number written as a literal.`);
@@ -30062,7 +30318,7 @@ function readStatement(statement, db, now, lenient = false) {
       const out = { kind: "count", method: first.name, db, collection, filter: filter2, ignored };
       const options4 = doc2(first.name === "estimatedDocumentCount" ? args[0] : args[1], "options", now) ?? {};
       for (const [k3, v3] of Object.entries(options4)) {
-        if (first.name !== "estimatedDocumentCount" && (k3 === "skip" || k3 === "limit")) out[k3] = count(v3, k3 === "skip" ? "Skip" : "Limit");
+        if (first.name !== "estimatedDocumentCount" && (k3 === "skip" || k3 === "limit")) out[k3] = count2(v3, k3 === "skip" ? "Skip" : "Limit");
         else if (first.name !== "estimatedDocumentCount" && k3 === "collation" && isObject(v3)) out.collation = v3;
         else ignored.push(k3);
       }
@@ -30145,7 +30401,7 @@ function readFind(text, tokens, method, args, rest, db, collection, now, lenient
   if (projection && Object.keys(projection).length) op.projection = projection;
   for (const [k3, v3] of Object.entries(optionsArg(args[2], now, lenient) ?? {})) {
     if ((k3 === "projection" || k3 === "sort" || k3 === "collation") && isObject(v3)) op[k3] = v3;
-    else if (k3 === "skip" || k3 === "limit") op[k3] = count(v3, k3 === "skip" ? "Skip" : "Limit");
+    else if (k3 === "skip" || k3 === "limit") op[k3] = count2(v3, k3 === "skip" ? "Skip" : "Limit");
     else ignored.push(k3);
   }
   if (method === "findOne") op.limit = 1;
@@ -30164,10 +30420,10 @@ function readFind(text, tokens, method, args, rest, db, collection, now, lenient
         op.collation = doc2(a3[0], "collation", now);
         break;
       case "skip":
-        op.skip = count(a3[0], "Skip");
+        op.skip = count2(a3[0], "Skip");
         break;
       case "limit":
-        op.limit = count(a3[0], "Limit");
+        op.limit = count2(a3[0], "Limit");
         break;
       case "count":
       case "itcount":
@@ -31127,16 +31383,19 @@ function same2(a3, b2) {
 function isStubRow(doc3) {
   return isTruncated(doc3["(document)"]) && Object.keys(doc3).every((k3) => k3 === "_id" || k3 === "(document)");
 }
-function cellFor(doc3, c4) {
+function readCell(doc3, c4) {
   if (isStubRow(doc3) && !(c4.field === "_id" && c4.sub === void 0)) {
-    return { error: "A selected document is too big to show here, so its fields can’t be read. Open it, or filter in the Query Builder." };
+    return { why: "stub", error: "A selected document is too big to show here, so its fields can’t be read. Open it, or filter in the Query Builder." };
   }
   const top3 = doc3[c4.field];
-  if (c4.sub === void 0) return { value: top3 === void 0 ? null : top3 };
-  if (Array.isArray(top3)) return { error: `${c4.field} is an array in a selected row, so ${c4.name} can’t be matched from the table. Filter on it in the Query Builder.` };
-  if (top3 !== void 0 && isTruncated(top3)) return { error: `A selected ${c4.field} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` };
-  const v3 = top3 !== void 0 && isObject(top3) && bsonType(top3) === "object" ? top3[c4.sub] : void 0;
-  return { value: v3 === void 0 ? null : v3 };
+  if (c4.sub === void 0) return { value: top3 };
+  if (Array.isArray(top3)) return { why: "array", error: `${c4.field} is an array in a selected row, so ${c4.name} can’t be matched from the table. Filter on it in the Query Builder.` };
+  if (top3 !== void 0 && isTruncated(top3)) return { why: "cut", error: `A selected ${c4.field} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` };
+  return { value: top3 !== void 0 && isObject(top3) && bsonType(top3) === "object" ? top3[c4.sub] : void 0 };
+}
+function cellFor(doc3, c4) {
+  const cell = readCell(doc3, c4);
+  return "error" in cell ? { error: cell.error } : { value: cell.value === void 0 ? null : cell.value };
 }
 function needsEq(v3) {
   const t4 = bsonType(v3);
@@ -31155,13 +31414,33 @@ function filterFromRows(rows, columns) {
       const k3 = key(cell.value);
       if (!seen.has(k3)) seen.add(k3), values.push(cell.value);
     }
-    if (values.some(hasTruncated)) return { error: `A selected ${c4.name} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` };
-    if (values.length > 1 && values.some((v4) => bsonType(v4) === "regex")) {
-      return { error: `${c4.name} holds a regular expression in one of the selected rows; select only that row to match it.` };
-    }
-    const v3 = values[0];
-    setOwn(filter2, c4.name, values.length > 1 ? { $in: values } : needsEq(v3) ? { $eq: v3 } : v3);
+    const condition = conditionOn(c4.name, values);
+    if ("error" in condition) return condition;
+    setOwn(filter2, c4.name, condition.value);
   }
+  return { filter: filter2 };
+}
+function conditionOn(name2, values) {
+  if (values.some(hasTruncated)) return { error: `A selected ${name2} is too long to show here, so it can’t be matched. Filter on it in the Query Builder.` };
+  if (values.length > 1 && values.some((v4) => bsonType(v4) === "regex")) {
+    return { error: `${name2} holds a regular expression in one of the selected rows; select only that row to match it.` };
+  }
+  const v3 = values[0];
+  return { value: values.length > 1 ? { $in: [...values] } : needsEq(v3) ? { $eq: v3 } : v3 };
+}
+function filterForValues(path, values) {
+  if (values.length === 0) return { error: "Select the rows to filter by first." };
+  const seen = /* @__PURE__ */ new Set();
+  const distinct = [];
+  for (const raw of values) {
+    const v3 = raw === void 0 ? null : raw;
+    const k3 = key(v3);
+    if (!seen.has(k3)) seen.add(k3), distinct.push(v3);
+  }
+  const condition = conditionOn(path, distinct);
+  if ("error" in condition) return condition;
+  const filter2 = {};
+  setOwn(filter2, path, condition.value);
   return { filter: filter2 };
 }
 function projectionFlag(v3) {
@@ -32821,8 +33100,8 @@ async function countQuery(id2, token, spec) {
   if (!t4) return;
   const ran = t4.agg?.ran;
   try {
-    const count2 = ran ? await plugin.request("agg.count", { ns: t4.ns, pipeline: ran.pipeline, options: ran.options }, { timeoutMs: 6e4 }) : await plugin.request("query.count", { ns: t4.ns, spec }, { timeoutMs: 6e4 });
-    if (tab(id2)?.runToken === token) patch(id2, { count: count2 });
+    const count3 = ran ? await plugin.request("agg.count", { ns: t4.ns, pipeline: ran.pipeline, options: ran.options }, { timeoutMs: 6e4 }) : await plugin.request("query.count", { ns: t4.ns, spec }, { timeoutMs: 6e4 });
+    if (tab(id2)?.runToken === token) patch(id2, { count: count3 });
   } catch (error) {
     if (tab(id2)?.runToken === token) patch(id2, { count: { count: null, approximate: false, ms: 0, error: errorText(error) } });
   }
@@ -33263,10 +33542,15 @@ function parseTreeKey(key2) {
 function setBuilder(id2, builder) {
   patch(id2, { builder, builderProblems: [] });
 }
-function addToQuery(id2, path, value) {
-  const field = path.filter((p3) => typeof p3 === "string").join(".");
-  const usable = value !== void 0 && bsonType(value) !== "truncated" && bsonType(value) !== "object" && bsonType(value) !== "array";
-  const cond = newCondition(field, usable ? "eq" : "exists", usable ? toShellInline(value) : "");
+function builderField(path) {
+  return path.filter((p3) => typeof p3 === "string").join(".");
+}
+function addValuesToQuery(id2, field, values) {
+  const seen = /* @__PURE__ */ new Set();
+  const distinct = [];
+  for (const v3 of values) if (!seen.has(idKey(v3))) seen.add(idKey(v3)), distinct.push(v3);
+  const usable = distinct.length > 0 && distinct.every((v3) => !hasTruncated(v3) && bsonType(v3) !== "object" && bsonType(v3) !== "array");
+  const cond = !usable ? newCondition(field, "exists", "") : distinct.length === 1 ? newCondition(field, "eq", toShellInline(distinct[0])) : newCondition(field, "in", `[${distinct.map((v3) => toShellInline(v3)).join(", ")}]`);
   change(id2, (t4) => ({ builder: { ...t4.builder, items: [...t4.builder.items, cond] }, builderOpen: true, builderProblems: [] }));
   say2(id2, "neutral", `Added ${field} to the Query Builder. Apply it to the filter to run it.`, "builder");
 }
@@ -33529,8 +33813,11 @@ function newTab2(connectionId, db, isNew) {
     dropName: ""
   };
 }
-async function openDatabase(connectionId, db) {
-  if (showOrAdd(newTab2(connectionId, db, false))) await loadDatabase(databaseTabId(connectionId, db));
+async function openDatabase(connectionId, db, section) {
+  const id2 = databaseTabId(connectionId, db);
+  const fresh = showOrAdd(newTab2(connectionId, db, false));
+  if (section) changeAdmin(id2, "database", (t4) => ({ open: { ...t4.open, [section]: true } }));
+  if (fresh) await loadDatabase(id2);
 }
 function openNewDatabase(connectionId) {
   showOrAdd(newTab2(connectionId, "", true));
@@ -34130,13 +34417,13 @@ function buildIndex(draft, now = Date.now()) {
     else if (f4 in key2) errors.keys = `${f4} is in the key twice.`;
     else key2[f4] = keyValue(r3.kind);
   }
-  const count2 = (k3) => kinds.filter((x2) => x2 === k3).length;
+  const count3 = (k3) => kinds.filter((x2) => x2 === k3).length;
   if (!errors.keys) {
-    if (count2("wildcard") > 1) errors.keys = "An index has one wildcard field at most.";
-    else if (count2("hashed") > 1) errors.keys = "An index has one hashed field at most.";
-    else if (count2("2d") > 1) errors.keys = "An index has one 2d field at most.";
-    else if (count2("2d") && kinds[0] !== "2d") errors.keys = "The 2d field comes first in a compound index.";
-    else if (count2("wildcard") && kinds.some((k3) => k3 === "text" || k3 === "hashed" || k3 === "2d" || k3 === "2dsphere")) errors.keys = "A wildcard index can be compound only with ascending and descending fields.";
+    if (count3("wildcard") > 1) errors.keys = "An index has one wildcard field at most.";
+    else if (count3("hashed") > 1) errors.keys = "An index has one hashed field at most.";
+    else if (count3("2d") > 1) errors.keys = "An index has one 2d field at most.";
+    else if (count3("2d") && kinds[0] !== "2d") errors.keys = "The 2d field comes first in a compound index.";
+    else if (count3("wildcard") && kinds.some((k3) => k3 === "text" || k3 === "hashed" || k3 === "2d" || k3 === "2dsphere")) errors.keys = "A wildcard index can be compound only with ascending and descending fields.";
   }
   const options4 = {};
   const name2 = draft.name.trim();
@@ -34145,7 +34432,7 @@ function buildIndex(draft, now = Date.now()) {
     else options4.name = name2;
   }
   if (draft.unique) {
-    if (count2("hashed") || count2("wildcard") || count2("text")) errors.unique = "Hashed, wildcard and text indexes can't be unique.";
+    if (count3("hashed") || count3("wildcard") || count3("text")) errors.unique = "Hashed, wildcard and text indexes can't be unique.";
     else options4.unique = true;
   }
   if (draft.sparse) options4.sparse = true;
@@ -34184,15 +34471,15 @@ function buildIndex(draft, now = Date.now()) {
   }
   const weights = doc3("weights", "weights");
   if (weights) {
-    if (!count2("text")) errors.weights = "Weights are for text indexes.";
+    if (!count3("text")) errors.weights = "Weights are for text indexes.";
     else options4.weights = weights;
   }
   if (draft.defaultLanguage.trim()) {
-    if (!count2("text")) errors.defaultLanguage = "The default language is for text indexes.";
+    if (!count3("text")) errors.defaultLanguage = "The default language is for text indexes.";
     else options4.default_language = draft.defaultLanguage.trim();
   }
   if (draft.languageOverride.trim()) {
-    if (!count2("text")) errors.languageOverride = "The language field is for text indexes.";
+    if (!count3("text")) errors.languageOverride = "The language field is for text indexes.";
     else options4.language_override = draft.languageOverride.trim();
   }
   const extra = doc3("extra", "other options");
@@ -35363,12 +35650,12 @@ function treeItems(report2, parent, expanded2) {
   return report2.fields.filter((f4) => f4.parent === parent).map((f4) => {
     const key2 = fieldKey(f4.path);
     const isArray = f4.types.some((t4) => t4.type === "array");
-    const isObject3 = f4.types.some((t4) => t4.type === "object");
+    const isObject2 = f4.types.some((t4) => t4.type === "object");
     const item = {
       key: key2,
       label: f4.name === ELEMENT ? "elements" : f4.name,
       description: `${typeSummary(f4)} · ${f4.name === ELEMENT ? `${numberText2(f4.count)} in ${numberText2(f4.parentCount)} arrays` : `${percent(Math.min(f4.count, f4.parentCount), f4.parentCount)}%`}`,
-      icon: isArray ? "layers" : isObject3 ? "folder" : f4.types[0]?.type === "date" ? "calendar" : "file-text"
+      icon: isArray ? "layers" : isObject2 ? "folder" : f4.types[0]?.type === "date" ? "calendar" : "file-text"
     };
     const kids = report2.fields.some((x2) => x2.parent === f4.path);
     if (kids) {
@@ -36613,15 +36900,15 @@ async function runTask(id2, confirmed2 = false) {
   if (!task) return;
   const danger = taskDanger(task.request, connectionName);
   if (danger && !confirmed2) {
-    let count2 = null;
+    let count3 = null;
     let exists = true;
     if (danger.ns) {
       const c4 = await plugin.request("data.count", { ns: danger.ns });
-      count2 = c4.count;
+      count3 = c4.count;
       exists = c4.exists;
     }
     if (danger.ns && !exists && task.request.kind !== "sync") return runTask(id2, true);
-    ui2({ confirmRun: { id: id2, title: danger.title, text: danger.text, count: count2, exists } });
+    ui2({ confirmRun: { id: id2, title: danger.title, text: danger.text, count: count3, exists } });
     return;
   }
   ui2((u4) => {
@@ -37717,8 +38004,8 @@ function arrayText(texts) {
 ${texts.map((t4) => `  ${indent2(t4, "  ")}`).join(",\n")}
 ]`;
 }
-function chunkLabel(what, chunk, offset, count2) {
-  if (count2 === 1) return what;
+function chunkLabel(what, chunk, offset, count3) {
+  if (count3 === 1) return what;
   const first = offset + chunk.from + 1;
   const last2 = first + chunk.texts.length - 1;
   return first === last2 ? `${what}: document ${first.toLocaleString("en-US")}` : `${what}: documents ${first.toLocaleString("en-US")}–${last2.toLocaleString("en-US")}`;
@@ -37726,13 +38013,13 @@ function chunkLabel(what, chunk, offset, count2) {
 var LONG_STRING = 300;
 var KEEP = 120;
 function shortenLongStrings(v3) {
-  let count2 = 0;
+  let count3 = 0;
   const walk = (x2) => {
     if (typeof x2 === "string") {
       if (x2.length <= LONG_STRING) return x2;
       const left = [...x2];
       if (left.length <= LONG_STRING) return x2;
-      count2++;
+      count3++;
       return `${left.slice(0, KEEP).join("")}… [${(left.length - KEEP).toLocaleString("en-US")} more characters]`;
     }
     if (Array.isArray(x2)) return x2.map(walk);
@@ -37744,7 +38031,7 @@ function shortenLongStrings(v3) {
     return x2;
   };
   const value = walk(v3);
-  return { value, count: count2 };
+  return { value, count: count3 };
 }
 
 // src/panel/highlight.ts
@@ -38288,8 +38575,8 @@ var shellRun = atom(null);
 var codeLanguage = atom("mongo-studio.codeLanguage", "node", { persist: "plugin" });
 function resultTitle(r3) {
   const what = r3.op ? `${r3.op.kind} on ${r3.op.collection}` : r3.kind === "cursor" ? "cursor" : r3.count === 1 ? "document" : "documents";
-  const count2 = r3.count !== void 0 ? ` · ${r3.count.toLocaleString("en-US")} ${r3.count === 1 ? "document" : "documents"}` : "";
-  return `${r3.index + 1}. ${r3.title || `Line ${r3.line}: ${what}`}${count2}`;
+  const count3 = r3.count !== void 0 ? ` · ${r3.count.toLocaleString("en-US")} ${r3.count === 1 ? "document" : "documents"}` : "";
+  return `${r3.index + 1}. ${r3.title || `Line ${r3.line}: ${what}`}${count3}`;
 }
 function resultOptions(run2) {
   return run2.results.map((r3) => ({ value: String(r3.index), label: resultTitle(r3) }));
@@ -38452,9 +38739,9 @@ async function report(id2, r3) {
   }
   if (r3.kind === "count") {
     if (r3.method === "estimatedDocumentCount") {
-      const { count: count2 } = await plugin.request("data.count", { ns: t4.ns });
-      if (count2 === null) say2(id2, "danger", `${nsLabel(t4.ns)} has no estimated count: a view has none, and the server may have refused or taken too long.`);
-      else say2(id2, "success", `estimatedDocumentCount: about ${n3(count2)} documents, from the collection's metadata.`);
+      const { count: count3 } = await plugin.request("data.count", { ns: t4.ns });
+      if (count3 === null) say2(id2, "danger", `${nsLabel(t4.ns)} has no estimated count: a view has none, and the server may have refused or taken too long.`);
+      else say2(id2, "success", `estimatedDocumentCount: about ${n3(count3)} documents, from the collection's metadata.`);
       return;
     }
     const c4 = t4.count;
@@ -38591,18 +38878,277 @@ function StatementOfferView({ t: t4 }) {
   ] }) });
 }
 
+// src/panel/menu.ts
+function menuProp(component, build) {
+  return ui.has(component, "menu") ? { menu: build } : {};
+}
+function tidy(entries2) {
+  const out = [];
+  for (const e3 of entries2) {
+    if (!e3) continue;
+    if (e3 === "separator" && (out.length === 0 || out.at(-1) === "separator")) continue;
+    out.push(e3);
+  }
+  while (out.at(-1) === "separator") out.pop();
+  return out;
+}
+function copyText(text) {
+  return plugin.request("clipboard.copyText", { text });
+}
+
+// src/panel/results-menu.ts
+var guard2 = guardAt("results");
+function writeBlock(t4) {
+  if (isReadOnly(t4.ns.connectionId)) return "This connection is read only.";
+  if (t4.shell) return "Shell results are read only: open the collection to edit its documents.";
+  if (t4.agg) return "Pipeline results are read only: open the collection to edit its documents.";
+  if (t4.kind === "view") return "A view's documents can't be edited.";
+  return t4.readOnly ? "These documents are read only here." : void 0;
+}
+function valueText3(v3) {
+  return typeof v3 === "string" ? v3 : toShellInline(v3);
+}
+function pathText2(path) {
+  return path.map(String).join(".");
+}
+function copyItem(t4, label, text, why, done) {
+  const disabled = why ?? (text ? void 0 : "There is nothing to copy.");
+  return {
+    label,
+    icon: "copy",
+    ...disabled ? { disabled } : {},
+    run: guard2(t4.id, async () => {
+      await copyText(text);
+      say2(t4.id, "success", done, "results");
+    })
+  };
+}
+function plural(n3, one, many = `${one}s`) {
+  return `${n3.toLocaleString("en-US")} ${n3 === 1 ? one : many}`;
+}
+function filterItems(t4, built, field, values, distinct, { builder, before } = {}) {
+  const why = canFilterBySelection(t4) ? void 0 : "Only a collection’s own query has a filter: these results come from a script or a pipeline.";
+  const disabled = why ?? built.error;
+  const builderBlock = why ?? builder ?? (field ? void 0 : "This field has no name the Query Builder can use.");
+  const filter2 = built.filter;
+  const several = distinct > 1;
+  return [
+    {
+      label: several ? `Filter by these ${distinct} values` : "Filter by this value",
+      icon: "filter",
+      ...disabled ? { disabled } : {},
+      run: guard2(t4.id, () => {
+        before?.();
+        return filterBySelection(t4.id, filter2, "replace");
+      })
+    },
+    {
+      label: several ? `Add these ${distinct} values to the filter` : "Add to the filter",
+      icon: "add",
+      ...disabled ? { disabled } : {},
+      run: guard2(t4.id, () => {
+        before?.();
+        return filterBySelection(t4.id, filter2, "merge");
+      })
+    },
+    {
+      label: several ? `Add these ${distinct} values to the Query Builder` : "Add to the Query Builder",
+      icon: "filter",
+      ...builderBlock ? { disabled: builderBlock } : {},
+      run: () => {
+        before?.();
+        addValuesToQuery(t4.id, field, values);
+      }
+    }
+  ];
+}
+function distinctCount(values) {
+  return new Set(values.map((v3) => JSON.stringify(v3))).size;
+}
+function tableMenu(id2, target, cols) {
+  const t4 = tab(id2);
+  const docs2 = t4?.page?.docs;
+  if (!t4 || !docs2) return [];
+  const at = target.column === void 0 ? -1 : cols.keys.indexOf(target.column);
+  const column = at >= 0 ? cols.columns[at] : void 0;
+  if (target.row === void 0) return column ? headerMenu(t4, column) : [];
+  const keys = rowKeys(docs2);
+  const index = keys.indexOf(target.row);
+  if (index < 0) return [];
+  const rows = t4.selectedRows.includes(target.row) ? selectedDocs(t4) : [docs2[index]];
+  return tidy([...column ? cellItems(t4, rows, column) : [], "separator", ...rowItems(t4, rows)]);
+}
+function cellItems(t4, rows, column) {
+  const reads = rows.map((d3) => readCell(d3, column));
+  const unreadable = reads.find((r3) => "error" in r3);
+  const values = reads.map((r3) => "error" in r3 ? null : r3.value ?? null);
+  const n3 = distinctCount(values);
+  const name2 = column.name || "(empty name)";
+  const one = rows.length === 1 ? reads[0] : void 0;
+  const copy = one ? copyItem(t4, "Copy value", "error" in one || one.value === void 0 ? void 0 : valueText3(one.value), copyBlock(one, name2), `Copied the value of ${name2}.`) : null;
+  const projected = projectionKeeps(t4.spec?.projection, column.name) ? void 0 : `The projection changes ${name2}, so the value shown is not the one stored.`;
+  const named = filterablePath(column);
+  const built = projected ? { error: projected } : named ? filterFromRows(rows, [column]) : { error: `${name2} can't be named in a filter.` };
+  return [
+    editCellItem(t4, rows, column),
+    "separator",
+    copy,
+    ...filterItems(t4, built, named ? column.name : "", values, n3, { builder: projected ?? unreadable?.error }),
+    "separator",
+    ...columnItems(t4, column)
+  ].filter((e3) => e3 !== null);
+}
+function copyBlock(read2, name2) {
+  if ("error" in read2) return read2.error;
+  if (read2.value === void 0) return `This document has no ${name2}.`;
+  return hasTruncated(read2.value) ? "This value is cut short here: open the document to copy it whole." : void 0;
+}
+function editCellItem(t4, rows, column) {
+  const doc3 = rows.length === 1 ? rows[0] : void 0;
+  if (!doc3) return null;
+  const path = column.sub === void 0 ? [column.field] : [column.field, column.sub];
+  const name2 = column.name || "(empty name)";
+  const read2 = readCell(doc3, column);
+  const why = writeBlock(t4) ?? (!("_id" in doc3) ? "Documents without an _id (from a projection or a view) can't be edited here." : column.field === "_id" ? "A document's _id can't be changed." : path.some((p3) => p3 === "" || p3.length > 1e3) ? `${name2} can't be edited here: edit the whole document.` : "error" in read2 ? read2.why === "array" ? `${column.field} is an array in this document: edit it in the Tree view.` : void 0 : read2.value === void 0 ? `This document has no ${name2}: Add field adds one.` : void 0);
+  return { label: "Edit field", icon: "edit", ...why ? { disabled: why } : {}, run: guard2(t4.id, () => editField(t4.id, doc3._id, path)) };
+}
+function rowItems(t4, docs2) {
+  const one = docs2.length === 1 ? docs2[0] : void 0;
+  const hasId = docs2.every((d3) => "_id" in d3);
+  const block2 = writeBlock(t4) ?? (hasId ? void 0 : "Documents without an _id (from a projection or a view) can't be edited here.");
+  const open = one && "_id" in one && canOpenDocuments(t4) ? one._id : void 0;
+  const entries2 = [
+    open !== void 0 ? { label: "Open", icon: "expand", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
+    open !== void 0 ? { label: "Open in a tab", icon: "file-text", run: guard2(t4.id, () => openDocumentTab(t4.id, open)) } : null,
+    one ? {
+      label: "Show in Tree",
+      icon: "search",
+      run: () => {
+        const key2 = treeKey(t4.page.docs.indexOf(one), []);
+        setResultView(t4.id, "tree", { treeExpanded: [key2], treeSelected: key2 });
+      }
+    } : null,
+    "separator",
+    one ? { label: "Edit document", icon: "edit", ...block2 ? { disabled: block2 } : {}, run: guard2(t4.id, () => editDocument(t4.id, one._id)) } : null,
+    one ? { label: "Add field", icon: "add", ...block2 ? { disabled: block2 } : {}, run: () => addField(t4.id, one._id) } : null,
+    one ? { label: "Clone", icon: "copy", ...block2 ? { disabled: block2 } : {}, run: guard2(t4.id, () => cloneDocument(t4.id, one._id)) } : null,
+    // The tab itself doesn't know its connection is read only (the view marks it when drawing).
+    !one && canUpdateMany(t4) && hasId ? { label: `Update ${docs2.length}`, icon: "edit", ...block2 ? { disabled: block2 } : {}, run: () => openUpdateMany(t4.id, "selection") } : null,
+    {
+      label: one ? "Delete document" : `Delete ${plural(docs2.length, "document")}`,
+      icon: "delete",
+      danger: true,
+      ...block2 ? { disabled: block2 } : {},
+      run: guard2(t4.id, () => askDelete(t4.id))
+    },
+    "separator",
+    { label: one ? "Copy as JSON" : `Copy ${plural(docs2.length, "document")} as JSON`, icon: "copy", run: guard2(t4.id, () => copyAsJson(t4.id, docs2)) },
+    // A paste reads the documents again from the collection by _id: a script's or a pipeline's
+    // results aren't its documents.
+    hasId && canOpenDocuments(t4) ? {
+      label: "Copy, to paste into another collection",
+      icon: "copy",
+      run: () => {
+        copyToClipboard({ kind: "documents", ns: t4.ns, ids: docs2.map((d3) => d3._id) });
+        say2(t4.id, "neutral", `Copied ${plural(docs2.length, "document")}. Select a collection or database in the tree and press Paste.`, "results");
+      }
+    } : null
+  ];
+  return entries2.filter((e3) => e3 !== null);
+}
+function headerMenu(t4, column) {
+  const sort = activeHeaderSort(t4);
+  const sorted = sort && sort.field === column.field && sort.sub === column.sub ? sort.direction : void 0;
+  const name2 = column.name || "(empty name)";
+  return tidy([
+    { label: "Sort ascending", icon: "collapse", ...sorted === "asc" ? { disabled: `Already sorted by ${name2}, ascending.` } : {}, run: () => sortBy(t4.id, column, "asc") },
+    { label: "Sort descending", icon: "expand", ...sorted === "desc" ? { disabled: `Already sorted by ${name2}, descending.` } : {}, run: () => sortBy(t4.id, column, "desc") },
+    sort ? { label: "Result order", icon: "refresh", run: () => clearHeaderSort(t4.id) } : null,
+    "separator",
+    ...columnItems(t4, column),
+    copyItem(t4, "Copy the field name", column.name, void 0, `Copied ${name2}.`)
+  ]);
+}
+function columnItems(t4, column) {
+  const docs2 = t4.page?.docs ?? [];
+  const field = column.field;
+  if (t4.flattened.includes(field)) {
+    return [{ label: `Show ${field || "(empty name)"} as one column`, icon: "layers", run: () => change(t4.id, (x2) => ({ flattened: x2.flattened.filter((f4) => f4 !== field) })) }];
+  }
+  const isObject2 = column.sub === void 0 && docs2.some((d3) => d3[field] !== void 0 && bsonType(d3[field]) === "object");
+  if (!isObject2 || field === "" || field.length > 1e3) return [];
+  return [{ label: `Show ${column.name} as columns`, icon: "layers", run: () => change(t4.id, (x2) => ({ flattened: [...x2.flattened, field] })) }];
+}
+function filterable(path) {
+  return path.every((p3) => typeof p3 === "number" || p3 !== "" && !p3.includes(".") && !p3.startsWith("$"));
+}
+function fieldItems(t4, path, value, opened = false) {
+  const copies = [
+    copyItem(t4, "Copy value", valueText3(value), hasTruncated(value) ? "This value is cut short here: open the document to copy it whole." : void 0, `Copied the value of ${pathText2(path)}.`),
+    copyItem(t4, "Copy path", pathText2(path), void 0, `Copied ${pathText2(path)}.`)
+  ];
+  if (t4.docTab) return copies;
+  const field = builderField(path);
+  const projected = projectionKeeps(t4.spec?.projection, field) ? void 0 : `The projection changes ${field}, so the value shown is not the one stored.`;
+  const built = projected ? { error: projected } : filterable(path) && field ? filterForValues(field, [value]) : { error: `${pathText2(path)} can't be named in a filter.` };
+  return [...copies, "separator", ...filterItems(t4, built, filterable(path) ? field : "", [value], 1, { builder: projected, before: opened ? () => closeDocument(t4.id) : void 0 })];
+}
+function resultTreeMenu(id2, key2) {
+  const t4 = tab(id2);
+  if (!t4?.page) return [];
+  const { row, path } = parseTreeKey(key2);
+  const doc3 = t4.page.docs[row];
+  if (!doc3) return [];
+  const block2 = writeBlock(t4) ?? ("_id" in doc3 ? void 0 : "Documents without an _id (from a projection or a view) can't be edited here.");
+  if (path.length) {
+    const value = valueAt(doc3, path);
+    if (value === void 0) return [];
+    return tidy([
+      { label: "Edit field", icon: "edit", ...block2 ? { disabled: block2 } : path[0] === "_id" ? { disabled: "A document's _id can't be changed." } : {}, run: guard2(t4.id, () => editField(t4.id, doc3._id, path)) },
+      "separator",
+      ...fieldItems(t4, path, value)
+    ]);
+  }
+  const open = "_id" in doc3 && canOpenDocuments(t4) ? doc3._id : void 0;
+  return tidy([
+    open !== void 0 ? { label: "Open", icon: "expand", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
+    open !== void 0 ? { label: "Open in a tab", icon: "file-text", run: guard2(t4.id, () => openDocumentTab(t4.id, open)) } : null,
+    "separator",
+    { label: "Edit document", icon: "edit", ...block2 ? { disabled: block2 } : {}, run: guard2(t4.id, () => editDocument(t4.id, doc3._id)) },
+    { label: "Add field", icon: "add", ...block2 ? { disabled: block2 } : {}, run: () => addField(t4.id, doc3._id) },
+    { label: "Clone", icon: "copy", ...block2 ? { disabled: block2 } : {}, run: guard2(t4.id, () => cloneDocument(t4.id, doc3._id)) },
+    { label: "Delete document", icon: "delete", danger: true, ...block2 ? { disabled: block2 } : {}, run: guard2(t4.id, () => askDeleteIds(t4.id, [doc3._id])) },
+    "separator",
+    { label: "Copy as JSON", icon: "copy", run: guard2(t4.id, () => copyAsJson(t4.id, [doc3])) }
+  ]);
+}
+function documentTreeMenu(id2, key2) {
+  const t4 = tab(id2);
+  const f4 = t4?.focus;
+  if (!t4 || !f4?.doc) return [];
+  const { path } = parseTreeKey(key2);
+  const value = path.length ? valueAt(f4.doc, path) : void 0;
+  if (value === void 0) return [];
+  const block2 = writeBlock(t4);
+  return tidy([
+    { label: "Edit field", icon: "edit", ...block2 ? { disabled: block2 } : path[0] === "_id" ? { disabled: "A document's _id can't be changed." } : {}, run: guard2(t4.id, () => editField(t4.id, f4.id, path)) },
+    "separator",
+    ...fieldItems(t4, path, value, true)
+  ]);
+}
+
 // src/panel/long-values-view.tsx
-function LongValues({ count: count2, full, onChange }) {
-  if (count2 === 0) return null;
-  const n3 = count2.toLocaleString("en-US");
+function LongValues({ count: count3, full, onChange }) {
+  if (count3 === 0) return null;
+  const n3 = count3.toLocaleString("en-US");
   return /* @__PURE__ */ jsxs(Box2, { gap: "xs", children: [
     /* @__PURE__ */ jsx2(Switch2, { label: "Show long values in full", checked: full, onChange }),
-    /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: full ? `${n3} long value${count2 === 1 ? " is" : "s are"} shown in full. The highlighting stops after the first of them, as Orca does not colour a line past 1,000 characters.` : `${n3} long value${count2 === 1 ? " is" : "s are"} shortened here so the rest stays highlighted. Copy as JSON copies ${count2 === 1 ? "it" : "them"} whole.` })
+    /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: full ? `${n3} long value${count3 === 1 ? " is" : "s are"} shown in full. The highlighting stops after the first of them, as Orca does not colour a line past 1,000 characters.` : `${n3} long value${count3 === 1 ? " is" : "s are"} shortened here so the rest stays highlighted. Copy as JSON copies ${count3 === 1 ? "it" : "them"} whole.` })
   ] });
 }
 
 // src/panel/results-view.tsx
-var guard2 = guardAt("results");
+var guard3 = guardAt("results");
 var MAX_COLUMNS = 32;
 function countText2(t4) {
   const p3 = t4.page;
@@ -38622,13 +39168,13 @@ function Pager({ t: t4 }) {
   const total = c4 && c4 !== "counting" && c4.count !== null ? c4.count : void 0;
   return /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
     /* @__PURE__ */ jsxs(Toolbar2, { label: "Pages", gap: "xs", children: [
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "collapse", label: "First page", size: "sm", variant: "ghost", disabled: !p3 || p3.offset === 0 || t4.loading, onPress: guard2(t4.id, () => goToPage(t4.id, 0)) }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "remove", label: "Previous page", size: "sm", variant: "ghost", disabled: !p3 || p3.offset === 0 || t4.loading, onPress: guard2(t4.id, () => previousPage(t4.id)) }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "next", label: "Next page", size: "sm", variant: "ghost", disabled: !p3?.hasMore || t4.loading, onPress: guard2(t4.id, () => nextPage(t4.id)) }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "refresh", label: "Count again", size: "sm", variant: "ghost", disabled: !(t4.spec || t4.agg?.ran) || c4 === "counting", onPress: guard2(t4.id, () => recount(t4.id)) })
+      /* @__PURE__ */ jsx2(IconButton2, { icon: "collapse", label: "First page", size: "sm", variant: "ghost", disabled: !p3 || p3.offset === 0 || t4.loading, onPress: guard3(t4.id, () => goToPage(t4.id, 0)) }),
+      /* @__PURE__ */ jsx2(IconButton2, { icon: "remove", label: "Previous page", size: "sm", variant: "ghost", disabled: !p3 || p3.offset === 0 || t4.loading, onPress: guard3(t4.id, () => previousPage(t4.id)) }),
+      /* @__PURE__ */ jsx2(IconButton2, { icon: "next", label: "Next page", size: "sm", variant: "ghost", disabled: !p3?.hasMore || t4.loading, onPress: guard3(t4.id, () => nextPage(t4.id)) }),
+      /* @__PURE__ */ jsx2(IconButton2, { icon: "refresh", label: "Count again", size: "sm", variant: "ghost", disabled: !(t4.spec || t4.agg?.ran) || c4 === "counting", onPress: guard3(t4.id, () => recount(t4.id)) })
     ] }),
     /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: total === void 0, children: countText2(t4) }),
-    /* @__PURE__ */ jsx2(Select2, { label: "Page size", labelHidden: true, value: String(t4.pageSize), options: PAGE_SIZES.map((n3) => ({ value: String(n3), label: `${n3} per page` })), onChange: (v3) => void guard2(t4.id, () => setPageSize(t4.id, Number(v3)))() })
+    /* @__PURE__ */ jsx2(Select2, { label: "Page size", labelHidden: true, value: String(t4.pageSize), options: PAGE_SIZES.map((n3) => ({ value: String(n3), label: `${n3} per page` })), onChange: (v3) => void guard3(t4.id, () => setPageSize(t4.id, Number(v3)))() })
   ] });
 }
 function topKeys(docs2) {
@@ -38687,51 +39233,56 @@ function ResultTable({ t: t4, cols }) {
     });
     return { key: keys[i4], cells };
   });
-  const objectColumns = topKeys(docs2).filter((k3) => k3 !== "" && k3.length <= 1e3 && docs2.some((d3) => d3[k3] !== void 0 && bsonType(d3[k3]) === "object"));
-  const hint = selectedDocs(t4).length ? void 0 : selectionHint(t4);
-  return /* @__PURE__ */ jsxs(Box2, { gap: GAP.group, children: [
-    /* @__PURE__ */ jsxs(Box2, { gap: GAP.tight, children: [
-      /* @__PURE__ */ jsx2(
-        Table2,
-        {
-          label: "Documents",
-          columns,
-          rows,
-          ...sort ? { sort } : {},
-          selectionMode: canFilterBySelection(t4) ? "multiple" : "single",
-          selected: t4.selectedRows,
-          loading: t4.loading,
-          emptyText: "No documents match.",
-          maxHeight: "lg",
-          onSortChange: ({ column, direction }) => {
-            const c4 = shown[colKeys.indexOf(column)];
-            if (c4) sortBy(t4.id, c4, direction);
-          },
-          onSelectionChange: ({ keys: sel }) => change(t4.id, (x2) => ({ ...dropBulkPreview(x2), selectedRows: sel, confirmDelete: void 0 })),
-          onRowAction: ({ key: key2 }) => {
-            const i4 = keys.indexOf(key2);
-            const d3 = docs2[i4];
-            if (!d3 || !("_id" in d3)) return;
-            if (!t4.readOnly) void guard2(t4.id, () => editDocument(t4.id, d3._id))();
-            else if (canOpenDocuments(t4)) void guard2(t4.id, () => openDocument(t4.id, d3._id))();
-            else setResultView(t4.id, "tree", { treeExpanded: [`r${i4}`], treeSelected: `r${i4}` });
-          }
-        }
-      ),
-      total > shown.length ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: `Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.` }) : null,
-      hint ? /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: hint }) : null
-    ] }),
-    objectColumns.length ? /* @__PURE__ */ jsx2(
-      Select2,
+  return /* @__PURE__ */ jsxs(Box2, { gap: GAP.tight, children: [
+    /* @__PURE__ */ jsx2(
+      Table2,
       {
-        label: "Show a sub-document as columns",
-        value: "",
-        placeholder: t4.flattened.length ? `Showing ${t4.flattened.join(", ")} as columns` : "Show a sub-document as columns…",
-        options: objectColumns.map((k3) => ({ value: k3, label: t4.flattened.includes(k3) ? `${k3} (back to one column)` : k3 })),
-        onChange: (k3) => change(t4.id, (x2) => ({ flattened: x2.flattened.includes(k3) ? x2.flattened.filter((f4) => f4 !== k3) : [...x2.flattened, k3] }))
+        label: "Documents",
+        columns,
+        rows,
+        ...sort ? { sort } : {},
+        selectionMode: canFilterBySelection(t4) ? "multiple" : "single",
+        selected: t4.selectedRows,
+        loading: t4.loading,
+        emptyText: "No documents match.",
+        maxHeight: "lg",
+        ...menuProp("Table", (target) => tableMenu(t4.id, target, { columns: shown, keys: colKeys })),
+        onSortChange: ({ column, direction }) => {
+          const c4 = shown[colKeys.indexOf(column)];
+          if (c4) sortBy(t4.id, c4, direction);
+        },
+        onSelectionChange: ({ keys: sel }) => change(t4.id, (x2) => ({ ...dropBulkPreview(x2), selectedRows: sel, confirmDelete: void 0 })),
+        onRowAction: ({ key: key2 }) => {
+          const i4 = keys.indexOf(key2);
+          const d3 = docs2[i4];
+          if (!d3 || !("_id" in d3)) return;
+          if (!t4.readOnly) void guard3(t4.id, () => editDocument(t4.id, d3._id))();
+          else if (canOpenDocuments(t4)) void guard3(t4.id, () => openDocument(t4.id, d3._id))();
+          else setResultView(t4.id, "tree", { treeExpanded: [`r${i4}`], treeSelected: `r${i4}` });
+        }
       }
-    ) : null
+    ),
+    total > shown.length ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: `Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.` }) : null,
+    /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: selectionHint(t4) }),
+    /* @__PURE__ */ jsx2(HiddenSubDocuments, { t: t4, shown })
   ] });
+}
+function HiddenSubDocuments({ t: t4, shown }) {
+  const docs2 = t4.page?.docs ?? [];
+  const hidden = topKeys(docs2).filter(
+    (k3) => k3 !== "" && k3.length <= 1e3 && !t4.flattened.includes(k3) && !shown.some((c4) => c4.field === k3) && docs2.some((d3) => d3[k3] !== void 0 && bsonType(d3[k3]) === "object")
+  );
+  if (!hidden.length) return null;
+  return /* @__PURE__ */ jsx2(
+    Select2,
+    {
+      label: "Show a sub-document as columns",
+      value: "",
+      placeholder: "Show a sub-document not drawn here as columns…",
+      options: hidden.map((k3) => ({ value: k3, label: k3 })),
+      onChange: (k3) => change(t4.id, (x2) => ({ flattened: [...x2.flattened, k3] }))
+    }
+  );
 }
 function childEntries(v3) {
   if (Array.isArray(v3)) return v3.map((x2, i4) => [i4, x2]);
@@ -38772,13 +39323,14 @@ function ResultTree({ t: t4 }) {
       expanded: t4.treeExpanded,
       ...t4.treeSelected ? { selected: t4.treeSelected } : {},
       maxHeight: "lg",
+      ...menuProp("Tree", ({ key: key2 }) => resultTreeMenu(t4.id, key2)),
       onToggle: ({ key: key2, expanded: open }) => change(t4.id, (x2) => ({ treeExpanded: open ? [.../* @__PURE__ */ new Set([...x2.treeExpanded, key2])] : x2.treeExpanded.filter((k3) => k3 !== key2 && !k3.startsWith(`${key2}/`)) })),
       onSelect: ({ key: key2 }) => change(t4.id, () => ({ treeSelected: key2, confirmDelete: void 0 })),
       onAction: ({ key: key2 }) => {
         const { row, path } = parseTreeKey(key2);
         const d3 = docs2[row];
         if (!d3 || !("_id" in d3) || t4.readOnly) return;
-        void guard2(t4.id, () => path.length ? editField(t4.id, d3._id, path) : editDocument(t4.id, d3._id))();
+        void guard3(t4.id, () => path.length ? editField(t4.id, d3._id, path) : editDocument(t4.id, d3._id))();
       }
     }
   );
@@ -38792,67 +39344,15 @@ function ResultJson({ t: t4 }) {
   return /* @__PURE__ */ jsxs(Box2, { gap: "sm", children: [
     /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
       /* @__PURE__ */ jsx2(Switch2, { label: "Relaxed Extended JSON", checked: t4.relaxed, onChange: (relaxed) => change(t4.id, () => ({ relaxed })) }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", disabled: !docs2.length, onPress: guard2(t4.id, () => copyAsJson(t4.id, docs2)), children: docs2.length === 1 ? "Copy as JSON" : "Copy page as JSON" })
+      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", disabled: !docs2.length, onPress: guard3(t4.id, () => copyAsJson(t4.id, docs2)), children: docs2.length === 1 ? "Copy as JSON" : "Copy page as JSON" })
     ] }),
     chunks.map((c4) => /* @__PURE__ */ jsx2(CodeView, { label: chunkLabel("Documents as Extended JSON", c4, t4.page?.offset ?? 0, chunks.length), code: arrayText(c4.texts), language: "json", lineNumbers: true, maxHeight: "lg" }, c4.from)),
     /* @__PURE__ */ jsx2(LongValues, { count: short.count, full: Boolean(t4.fullValues), onChange: (fullValues) => change(t4.id, () => ({ fullValues })) })
   ] });
 }
-function OpenButtons({ t: t4, doc: doc3 }) {
-  if (!doc3 || !("_id" in doc3) || !canOpenDocuments(t4)) return null;
-  return /* @__PURE__ */ jsxs(S, { children: [
-    /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "expand", variant: "ghost", onPress: guard2(t4.id, () => openDocument(t4.id, doc3._id)), children: "Open" }),
-    /* @__PURE__ */ jsx2(IconButton2, { icon: "file-text", label: "Open in a tab", size: "sm", variant: "ghost", onPress: guard2(t4.id, () => openDocumentTab(t4.id, doc3._id)) })
-  ] });
-}
 function selectionHint(t4) {
-  if (!t4.readOnly) return "Select rows to open, edit, clone, delete or filter by. Enter on a row edits it.";
-  return canFilterBySelection(t4) ? "Select a row to open it, or rows to filter by. Enter on a row opens it." : "Select a row to look at it in the Tree view.";
-}
-function TableActions({ t: t4, cols }) {
-  const docs2 = selectedDocs(t4);
-  if (docs2.length === 0) return null;
-  const one = docs2.length === 1 ? docs2[0] : void 0;
-  const hasId = docs2.every((d3) => "_id" in d3);
-  const copyJson = /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", onPress: guard2(t4.id, () => copyAsJson(t4.id, docs2)), children: "Copy as JSON" });
-  const copy = hasId && !t4.shell ? /* @__PURE__ */ jsx2(IconButton2, { icon: "copy", label: `Copy ${docs2.length === 1 ? "this document" : `these ${docs2.length} documents`}, to paste into another collection`, size: "sm", variant: "ghost", onPress: () => {
-    copyToClipboard({ kind: "documents", ns: t4.ns, ids: docs2.map((d3) => d3._id) });
-    say2(t4.id, "neutral", `Copied ${docs2.length} document${docs2.length === 1 ? "" : "s"}. Select a collection or database in the tree and press Paste.`, "results");
-  } }) : null;
-  if (t4.readOnly) {
-    return /* @__PURE__ */ jsxs(Box2, { gap: GAP.section, children: [
-      /* @__PURE__ */ jsxs(Toolbar2, { label: "Row actions", gap: "xs", children: [
-        /* @__PURE__ */ jsx2(OpenButtons, { t: t4, doc: one }),
-        one ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "search", variant: "ghost", onPress: () => {
-          const key2 = treeKey(t4.page.docs.indexOf(one), []);
-          setResultView(t4.id, "tree", { treeExpanded: [key2], treeSelected: key2 });
-        }, children: "Show in Tree" }) : null,
-        copyJson,
-        copy
-      ] }),
-      /* @__PURE__ */ jsx2(FilterBySelection, { t: t4, docs: docs2, cols })
-    ] });
-  }
-  const fields = one ? Object.keys(one).filter((k3) => k3 !== "_id" && k3 !== "" && k3.length <= 1e3) : [];
-  return /* @__PURE__ */ jsxs(Box2, { gap: GAP.section, children: [
-    /* @__PURE__ */ jsxs(Box2, { gap: GAP.tight, children: [
-      /* @__PURE__ */ jsxs(Toolbar2, { label: "Row actions", gap: "xs", children: [
-        one && hasId ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", onPress: guard2(t4.id, () => editDocument(t4.id, one._id)), children: "Edit document" }) : null,
-        /* @__PURE__ */ jsx2(OpenButtons, { t: t4, doc: one }),
-        one && hasId ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", onPress: guard2(t4.id, () => cloneDocument(t4.id, one._id)), children: "Clone" }) : null,
-        hasId && docs2.length > 1 && canUpdateMany(t4) ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", variant: "ghost", onPress: () => openUpdateMany(t4.id, "selection"), children: `Update ${docs2.length}` }) : null,
-        hasId ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard2(t4.id, () => askDelete(t4.id)), children: docs2.length === 1 ? "Delete" : `Delete ${docs2.length}` }) : null,
-        copyJson,
-        copy
-      ] }),
-      !hasId ? /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: "Documents without an _id (from a projection or a view) can't be edited here." }) : null
-    ] }),
-    one && hasId ? /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "end", wrap: true, children: [
-      /* @__PURE__ */ jsx2(Select2, { label: "Edit a field", value: "", placeholder: "Choose a field to edit…", options: fields.map((f4) => ({ value: f4, label: f4 })), onChange: (f4) => void guard2(t4.id, () => editField(t4.id, one._id, [f4]))() }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t4.id, one._id), children: "Add field" })
-    ] }) : null,
-    /* @__PURE__ */ jsx2(FilterBySelection, { t: t4, docs: docs2, cols })
-  ] });
+  if (!t4.readOnly) return "Right-click a row or a cell to open, edit, clone, delete or filter by it; with rows selected, it acts on all of them. Enter on a row edits it.";
+  return canFilterBySelection(t4) ? "Right-click a row to open it, or a cell to filter by its value. Enter on a row opens it." : "Right-click a row to copy it or look at it in the Tree view.";
 }
 var FILTER_PREVIEW_MAX = 300;
 function FilterBySelection({ t: t4, docs: docs2, cols }) {
@@ -38881,28 +39381,15 @@ function FilterBySelection({ t: t4, docs: docs2, cols }) {
           onChange: (name2) => toggleFilterColumn(t4.id, name2)
         }
       ),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "filter", variant: "ghost", disabled: !filter2, onPress: guard2(t4.id, () => filterBySelection(t4.id, filter2, "replace")), children: "Replace filter" }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "add", variant: "ghost", disabled: !filter2, onPress: guard2(t4.id, () => filterBySelection(t4.id, filter2, "merge")), children: "Add to filter" })
+      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "filter", variant: "ghost", disabled: !filter2, onPress: guard3(t4.id, () => filterBySelection(t4.id, filter2, "replace")), children: "Replace filter" }),
+      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "add", variant: "ghost", disabled: !filter2, onPress: guard3(t4.id, () => filterBySelection(t4.id, filter2, "merge")), children: "Add to filter" })
     ] }),
     error ? /* @__PURE__ */ jsx2(Text3, { size: "xs", tone: "danger", children: error }) : filter2 ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: text.length > FILTER_PREVIEW_MAX ? `${text.slice(0, FILTER_PREVIEW_MAX - 1)}…` : text }) : /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: "Choose columns: their values in the selected rows become the filter." })
   ] });
 }
-function TreeActions({ t: t4 }) {
-  if (!t4.treeSelected) return /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: t4.readOnly ? "Select a field to add it to the Query Builder." : "Select a field to edit it or add it to the query. Enter edits." });
-  const { row, path } = parseTreeKey(t4.treeSelected);
-  const doc3 = t4.page?.docs[row];
-  if (!doc3) return null;
-  const value = path.length ? valueAt(doc3, path) : void 0;
-  const canEdit = !t4.readOnly && "_id" in doc3;
-  return /* @__PURE__ */ jsxs(Toolbar2, { label: "Field actions", gap: "xs", children: [
-    canEdit && path.length && path[0] !== "_id" ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", onPress: guard2(t4.id, () => editField(t4.id, doc3._id, path)), children: "Edit field" }) : null,
-    canEdit && !path.length ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", onPress: guard2(t4.id, () => editDocument(t4.id, doc3._id)), children: "Edit document" }) : null,
-    canEdit && !path.length ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t4.id, doc3._id), children: "Add field" }) : null,
-    !path.length ? /* @__PURE__ */ jsx2(OpenButtons, { t: t4, doc: doc3 }) : null,
-    !path.length ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", onPress: guard2(t4.id, () => copyAsJson(t4.id, [doc3])), children: "Copy as JSON" }) : null,
-    path.length && !path.some((p3) => typeof p3 === "number") ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "filter", variant: "ghost", onPress: () => addToQuery(t4.id, path, value), children: "Add to query" }) : null,
-    value !== void 0 ? /* @__PURE__ */ jsx2(Badge2, { children: BSON_TYPE_LABELS[bsonType(value)] }) : null
-  ] });
+function TreeHint({ t: t4 }) {
+  const text = t4.readOnly ? canFilterBySelection(t4) ? "Right-click a field to copy it, filter by it or add it to the Query Builder, or a document to open it." : "Right-click a field or a document to copy it." : "Right-click a field to edit, copy or filter by it, or add it to the Query Builder; a document to open, edit, clone or delete it. Enter edits.";
+  return /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: text });
 }
 function HeaderSortNote({ t: t4 }) {
   const sort = activeHeaderSort(t4);
@@ -38931,8 +39418,8 @@ function Results2({ t: t4 }) {
     p3.stoppedForSize ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: "This page holds fewer documents than the page size, to stay under the size Orca lets a panel receive. Next page goes on from here." }) : null,
     p3.truncated.length ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: `${p3.truncated.length} document${p3.truncated.length === 1 ? " has" : "s have"} long values cut short here. Editing loads the whole document.` }) : null,
     p3.docs.length === 0 && !t4.loading ? /* @__PURE__ */ jsx2(EmptyState2, { icon: "search", title: "No documents", description: p3.offset > 0 ? "There are no more results." : "Nothing matches this query." }) : cols ? /* @__PURE__ */ jsx2(ResultTable, { t: t4, cols }) : t4.resultView === "tree" ? /* @__PURE__ */ jsx2(ResultTree, { t: t4 }) : /* @__PURE__ */ jsx2(ResultJson, { t: t4 }),
-    p3.docs.length && cols ? /* @__PURE__ */ jsx2(TableActions, { t: t4, cols }) : null,
-    p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ jsx2(TreeActions, { t: t4 }) : null
+    p3.docs.length && cols && selectedDocs(t4).length ? /* @__PURE__ */ jsx2(FilterBySelection, { t: t4, docs: selectedDocs(t4), cols }) : null,
+    p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ jsx2(TreeHint, { t: t4 }) : null
   ] });
 }
 
@@ -40406,12 +40893,13 @@ function fieldItem2(path, v3, expanded2) {
   }
   return item;
 }
+function fieldHint(t4) {
+  const filter2 = t4.docTab ? "" : ", filter by it or add it to the Query Builder";
+  return t4.readOnly ? `Right-click a field to copy its value or path${filter2}.` : `Right-click a field to edit or copy it${filter2}. Enter edits.`;
+}
 function DocTree({ t: t4, f: f4, doc: doc3 }) {
   const expanded2 = new Set(f4.expanded);
   const items2 = Object.entries(doc3).map(([k3, v3]) => fieldItem2([k3], v3, expanded2));
-  const selected2 = f4.selected ? parseTreeKey(f4.selected).path : void 0;
-  const value = selected2?.length ? valueAt(doc3, selected2) : void 0;
-  const canEdit = !t4.readOnly && selected2?.length && selected2[0] !== "_id";
   return /* @__PURE__ */ jsxs(Box2, { gap: GAP.group, children: [
     /* @__PURE__ */ jsx2(
       Tree3,
@@ -40421,6 +40909,7 @@ function DocTree({ t: t4, f: f4, doc: doc3 }) {
         expanded: f4.expanded,
         ...f4.selected ? { selected: f4.selected } : {},
         maxHeight: "lg",
+        ...menuProp("Tree", ({ key: key2 }) => documentTreeMenu(t4.id, key2)),
         onToggle: ({ key: key2, expanded: open }) => setFocus(t4.id, { expanded: open ? [.../* @__PURE__ */ new Set([...f4.expanded, key2])] : f4.expanded.filter((k3) => k3 !== key2 && !k3.startsWith(`${key2}/`)) }),
         onSelect: ({ key: key2 }) => setFocus(t4.id, { selected: key2 }),
         onAction: ({ key: key2 }) => {
@@ -40429,10 +40918,7 @@ function DocTree({ t: t4, f: f4, doc: doc3 }) {
         }
       }
     ),
-    selected2?.length ? /* @__PURE__ */ jsxs(Toolbar2, { label: "Field actions", gap: "xs", children: [
-      canEdit ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", onPress: guard(t4.id, () => editField(t4.id, f4.id, selected2)), children: "Edit field" }) : null,
-      value !== void 0 ? /* @__PURE__ */ jsx2(Badge2, { children: BSON_TYPE_LABELS[bsonType(value)] }) : null
-    ] }) : /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: t4.readOnly ? "Select a field to see its type." : "Select a field to edit it. Enter edits." })
+    /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: fieldHint(t4) })
   ] });
 }
 function DocBody({ t: t4, f: f4, doc: doc3 }) {
@@ -40495,7 +40981,7 @@ function Segmented({ label, value, options: options4, onChange }) {
 }
 
 // src/panel/editors-view.tsx
-var guard3 = guardAt("results");
+var guard4 = guardAt("results");
 function ValueInputs({ t: t4, draft }) {
   const set2 = (values) => setDraft(t4.id, { ...draft, ...values });
   const result = valueFromDraft(draft);
@@ -40510,7 +40996,7 @@ function ValueInputs({ t: t4, draft }) {
     case "object":
     case "array":
     case "javascript":
-      return /* @__PURE__ */ jsx2(Textarea2, { label: draft.type === "javascript" ? "Code" : "Value", rows: 8, value: draft.text, invalid, onChange: (text) => set2({ text }), onSubmit: () => void guard3(t4.id, () => saveField(t4.id))() });
+      return /* @__PURE__ */ jsx2(Textarea2, { label: draft.type === "javascript" ? "Code" : "Value", rows: 8, value: draft.text, invalid, onChange: (text) => set2({ text }), onSubmit: () => void guard4(t4.id, () => saveField(t4.id))() });
     case "binData":
       return /* @__PURE__ */ jsxs(Box2, { gap: GAP.group, children: [
         /* @__PURE__ */ jsx2(Input2, { label: "Subtype (0 to 255)", value: draft.subtype, onChange: (subtype) => set2({ subtype }) }),
@@ -40518,7 +41004,7 @@ function ValueInputs({ t: t4, draft }) {
       ] });
     case "regex":
       return /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "end", children: [
-        /* @__PURE__ */ jsx2(Input2, { label: "Pattern", value: draft.text, invalid, onChange: (text) => set2({ text }), onSubmit: () => void guard3(t4.id, () => saveField(t4.id))() }),
+        /* @__PURE__ */ jsx2(Input2, { label: "Pattern", value: draft.text, invalid, onChange: (text) => set2({ text }), onSubmit: () => void guard4(t4.id, () => saveField(t4.id))() }),
         /* @__PURE__ */ jsx2(Input2, { label: "Flags", value: draft.flags, placeholder: "i, m, s, x, u", onChange: (flags) => set2({ flags }) })
       ] });
     case "timestamp":
@@ -40528,7 +41014,7 @@ function ValueInputs({ t: t4, draft }) {
       ] });
     default: {
       const labels = { date: "Date (UTC)", objectId: "ObjectId (24 hex digits)", uuid: "UUID" };
-      return /* @__PURE__ */ jsx2(Input2, { label: labels[draft.type] ?? "Value", value: draft.text, invalid, onChange: (text) => set2({ text }), onSubmit: () => void guard3(t4.id, () => saveField(t4.id))() });
+      return /* @__PURE__ */ jsx2(Input2, { label: labels[draft.type] ?? "Value", value: draft.text, invalid, onChange: (text) => set2({ text }), onSubmit: () => void guard4(t4.id, () => saveField(t4.id))() });
     }
   }
 }
@@ -40554,9 +41040,9 @@ function FieldEditorCard({ t: t4, e: e3 }) {
     !result.ok && (e3.draft.text !== "" || e3.error) ? /* @__PURE__ */ jsx2(Text3, { size: "xs", tone: "danger", children: result.error }) : null,
     e3.error ? /* @__PURE__ */ jsx2(Callout2, { tone: "danger", icon: "error", children: e3.error }) : null,
     /* @__PURE__ */ jsxs(Row2, { gap: "xs", wrap: true, children: [
-      /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || unchanged, onPress: guard3(t4.id, () => saveField(t4.id)), children: e3.saving ? "Saving…" : "Save field" }),
+      /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || unchanged, onPress: guard4(t4.id, () => saveField(t4.id)), children: e3.saving ? "Saving…" : "Save field" }),
       /* @__PURE__ */ jsx2(Button2, { variant: "ghost", onPress: () => closeEditor(t4.id), children: "Cancel" }),
-      !e3.adding ? /* @__PURE__ */ jsx2(Button2, { variant: "ghost", tone: "danger", icon: "delete", disabled: e3.saving, onPress: guard3(t4.id, () => removeField(t4.id)), children: "Remove field" }) : null
+      !e3.adding ? /* @__PURE__ */ jsx2(Button2, { variant: "ghost", tone: "danger", icon: "delete", disabled: e3.saving, onPress: guard4(t4.id, () => removeField(t4.id)), children: "Remove field" }) : null
     ] })
   ] }) });
 }
@@ -40578,11 +41064,11 @@ function DocEditorCard({ t: t4, e: e3 }) {
         onChange: (v3) => setDocSyntax(t4.id, v3)
       }
     ),
-    /* @__PURE__ */ jsx2(Textarea2, { label: "Document", rows: 18, value: e3.text, invalid: Boolean(problemText), onChange: (v3) => setDocText(t4.id, v3), onSubmit: () => void guard3(t4.id, () => saveDocument(t4.id))() }),
+    /* @__PURE__ */ jsx2(Textarea2, { label: "Document", rows: 18, value: e3.text, invalid: Boolean(problemText), onChange: (v3) => setDocText(t4.id, v3), onSubmit: () => void guard4(t4.id, () => saveDocument(t4.id))() }),
     problemText ? /* @__PURE__ */ jsx2(Text3, { size: "xs", tone: "danger", children: problemText }) : /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: "Ctrl+Enter saves." }),
     e3.error ? /* @__PURE__ */ jsx2(Callout2, { tone: "danger", icon: "error", children: e3.error }) : null,
     /* @__PURE__ */ jsxs(Row2, { gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || Boolean(problemText), onPress: guard3(t4.id, () => saveDocument(t4.id)), children: e3.saving ? "Saving…" : e3.mode === "edit" ? "Save document" : "Insert" }),
+      /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || Boolean(problemText), onPress: guard4(t4.id, () => saveDocument(t4.id)), children: e3.saving ? "Saving…" : e3.mode === "edit" ? "Save document" : "Insert" }),
       /* @__PURE__ */ jsx2(Button2, { variant: "ghost", onPress: () => closeEditor(t4.id), children: "Cancel" })
     ] })
   ] }) });
@@ -40593,7 +41079,7 @@ function Editors({ t: t4 }) {
     pending ? /* @__PURE__ */ jsx2(Callout2, { tone: "danger", icon: "warning", title: `Delete ${pending.ids.length.toLocaleString("en-US")} document${pending.ids.length === 1 ? "" : "s"} from ${nsLabel(t4.ns)}?`, children: /* @__PURE__ */ jsxs(Box2, { gap: "sm", children: [
       /* @__PURE__ */ jsx2(Text3, { children: `This removes ${pending.ids.length === 1 ? `the document ${toShellInline(pending.ids[0])}` : `the ${pending.ids.length} selected documents`}. It can't be undone.` }),
       /* @__PURE__ */ jsxs(Row2, { gap: "xs", children: [
-        /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "danger", onPress: guard3(t4.id, () => confirmDeletion(t4.id)), children: pending.ids.length === 1 ? "Delete document" : `Delete ${pending.ids.length} documents` }),
+        /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "danger", onPress: guard4(t4.id, () => confirmDeletion(t4.id)), children: pending.ids.length === 1 ? "Delete document" : `Delete ${pending.ids.length} documents` }),
         /* @__PURE__ */ jsx2(Button2, { variant: "ghost", onPress: () => change(t4.id, () => ({ confirmDelete: void 0 })), children: "Cancel" })
       ] })
     ] }) }) : null,
@@ -40603,8 +41089,8 @@ function Editors({ t: t4 }) {
 }
 
 // src/panel/update-view.tsx
-var guard4 = guardAt("results");
-var plural = (n3, one, many = `${one}s`) => `${numberText2(n3)} ${n3 === 1 ? one : many}`;
+var guard5 = guardAt("results");
+var plural2 = (n3, one, many = `${one}s`) => `${numberText2(n3)} ${n3 === 1 ? one : many}`;
 function scopeOptions(t4, plan) {
   const selection = t4.bulk?.scope === "selection" ? { scope: plan.scope, error: plan.scopeError } : bulkScope(t4, "selection");
   const n3 = selection.scope?.kind === "ids" ? selection.scope.ids.length : 0;
@@ -40625,7 +41111,7 @@ function reachText(p3) {
   const r3 = p3.result;
   if (r3.count === null) return `The number of documents isn't known: ${(r3.countError ?? "counting failed").replace(/\.$/, "")}.`;
   if (r3.count === 0) return "No document matches, so nothing would change.";
-  return `${r3.approximate ? "About " : ""}${plural(r3.count, "document")} would be updated.`;
+  return `${r3.approximate ? "About " : ""}${plural2(r3.count, "document")} would be updated.`;
 }
 function Preview3({ t: t4, p: p3, plan }) {
   if (p3.loading) return /* @__PURE__ */ jsx2(Skeleton2, { lines: 3, label: "Counting and trying the update on one document" });
@@ -40667,12 +41153,12 @@ function Confirm({ t: t4, p: p3, plan }) {
   const b2 = t4.bulk;
   const everything = scopeIsEverything(p3.scope);
   const n3 = p3.result.count;
-  const what = n3 === null ? "the documents" : `${p3.result.approximate ? "about " : ""}${plural(n3, "document")}`;
+  const what = n3 === null ? "the documents" : `${p3.result.approximate ? "about " : ""}${plural2(n3, "document")}`;
   const title = everything ? `Update every document in ${nsLabel(t4.ns)}?` : `Update ${what} in ${nsLabel(t4.ns)}?`;
   return /* @__PURE__ */ jsx2(Callout2, { tone: everything ? "danger" : "warning", icon: "warning", title, children: /* @__PURE__ */ jsxs(Box2, { gap: "sm", children: [
     /* @__PURE__ */ jsx2(Text3, { children: `This changes ${everything ? "the whole collection" : what}. It can't be undone.` }),
-    everything && settings2().confirmByName ? /* @__PURE__ */ jsx2(Input2, { label: `Type ${t4.ns.collection} to confirm`, value: b2.confirmName, onChange: (confirmName) => setBulk(t4.id, { confirmName }), onSubmit: () => void guard4(t4.id, () => runUpdateMany(t4.id))() }) : null,
-    /* @__PURE__ */ jsx2(Row2, { gap: "xs", children: /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "danger", icon: "check", disabled: b2.running || !bulkConfirmed(t4, plan), onPress: guard4(t4.id, () => runUpdateMany(t4.id)), children: b2.running ? "Updating…" : everything ? "Update every document" : n3 === null ? "Update documents" : `Update ${plural(n3, "document")}` }) })
+    everything && settings2().confirmByName ? /* @__PURE__ */ jsx2(Input2, { label: `Type ${t4.ns.collection} to confirm`, value: b2.confirmName, onChange: (confirmName) => setBulk(t4.id, { confirmName }), onSubmit: () => void guard5(t4.id, () => runUpdateMany(t4.id))() }) : null,
+    /* @__PURE__ */ jsx2(Row2, { gap: "xs", children: /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "danger", icon: "check", disabled: b2.running || !bulkConfirmed(t4, plan), onPress: guard5(t4.id, () => runUpdateMany(t4.id)), children: b2.running ? "Updating…" : everything ? "Update every document" : n3 === null ? "Update documents" : `Update ${plural2(n3, "document")}` }) })
   ] }) });
 }
 function UpdateMany({ t: t4 }) {
@@ -40683,7 +41169,7 @@ function UpdateMany({ t: t4 }) {
   const typed = b2.text.trim() !== "";
   return /* @__PURE__ */ jsx2(Card2, { title: "Update documents", description: `updateMany on ${nsLabel(t4.ns)}`, children: /* @__PURE__ */ jsxs(Box2, { gap: "sm", children: [
     /* @__PURE__ */ jsx2(RadioGroup2, { label: "Documents", value: b2.scope, options: scopeOptions(t4, plan), disabled: b2.running, onChange: (v3) => setBulk(t4.id, { scope: v3 }) }),
-    plan.skipped ? /* @__PURE__ */ jsx2(Text3, { size: "xs", tone: "warning", children: `${plural(plan.skipped, "selected row")} without an _id ${plan.skipped === 1 ? "is" : "are"} left out.` }) : null,
+    plan.skipped ? /* @__PURE__ */ jsx2(Text3, { size: "xs", tone: "warning", children: `${plural2(plan.skipped, "selected row")} without an _id ${plan.skipped === 1 ? "is" : "are"} left out.` }) : null,
     /* @__PURE__ */ jsx2(
       Textarea2,
       {
@@ -40694,12 +41180,12 @@ function UpdateMany({ t: t4 }) {
         invalid: typed && Boolean(plan.updateError),
         disabled: b2.running,
         onChange: (text) => setBulk(t4.id, { text }),
-        onSubmit: () => void guard4(t4.id, () => previewUpdateMany(t4.id))()
+        onSubmit: () => void guard5(t4.id, () => previewUpdateMany(t4.id))()
       }
     ),
     typed && plan.updateError ? /* @__PURE__ */ jsx2(Text3, { size: "xs", tone: "danger", children: plan.updateError }) : /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: "Update operators, or an update pipeline in [ ]. Ctrl+Enter previews." }),
     /* @__PURE__ */ jsxs(Row2, { gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { variant: p3 ? "ghost" : "solid", tone: "accent", icon: "search", disabled: !plan.basis || p3?.loading || b2.running, onPress: guard4(t4.id, () => previewUpdateMany(t4.id)), children: p3 ? "Preview again" : "Preview" }),
+      /* @__PURE__ */ jsx2(Button2, { variant: p3 ? "ghost" : "solid", tone: "accent", icon: "search", disabled: !plan.basis || p3?.loading || b2.running, onPress: guard5(t4.id, () => previewUpdateMany(t4.id)), children: p3 ? "Preview again" : "Preview" }),
       /* @__PURE__ */ jsx2(Button2, { variant: "ghost", disabled: b2.running, onPress: () => closeUpdateMany(t4.id), children: "Cancel" })
     ] }),
     p3 ? /* @__PURE__ */ jsx2(Preview3, { t: t4, p: p3, plan }) : null,
@@ -41643,6 +42129,167 @@ function StudioTabButton({ icon }) {
   );
 }
 
+// src/panel/tree-menu.ts
+function connectionIdOf(key2) {
+  const m4 = /^conn:([^/]+)/.exec(key2);
+  return m4 ? decodeURIComponent(m4[1]) : null;
+}
+function act(run2) {
+  return async () => {
+    try {
+      await run2();
+    } catch (error) {
+      set(notice, { tone: "danger", text: error instanceof Error ? error.message : String(error) });
+    }
+  };
+}
+function pasteFits(clip3, at) {
+  return at.collection !== void 0 ? clip3.kind !== "database" : at.db !== void 0 ? true : clip3.kind === "database";
+}
+function copied(clip3) {
+  copyToClipboard(clip3);
+  set(notice, { tone: "neutral", text: `Copied ${clipText(clip3)}. Select a connection, database or collection, on any connection, and press Paste.` });
+}
+var READ_ONLY = "This connection is read only.";
+function pasteItem(at, readOnly2) {
+  const clip3 = read(clipboard);
+  if (!clip3 || !pasteFits(clip3, at)) return null;
+  return { label: `Paste ${clipText(clip3)}`, icon: "copy", ...readOnly2 ? { disabled: READ_ONLY } : {}, run: act(() => paste(clip3, at)) };
+}
+function copyName(name2, what) {
+  return {
+    label: "Copy name",
+    icon: "copy",
+    ...name2 ? {} : { disabled: "There is nothing to copy." },
+    run: act(async () => {
+      await copyText(name2);
+      set(notice, { tone: "neutral", text: `Copied the ${what} name ${name2}.` });
+    })
+  };
+}
+function nodeMenu(key2) {
+  if (key2.startsWith(GROUP_PREFIX)) return groupMenu(decodeURIComponent(key2.slice(GROUP_PREFIX.length)));
+  const real = realKey(key2);
+  const meta2 = read(nodeIndex)[real];
+  const id2 = connectionIdOf(real);
+  if (!meta2 || !id2 || meta2.kind === "message") return [];
+  const readOnly2 = isReadOnly(id2);
+  const isFavourite = read(connections)?.favourites.some((f4) => f4.key === real) ?? false;
+  const tail = [
+    "separator",
+    { label: "Refresh", icon: "refresh", run: act(() => refreshNode(real)) },
+    { label: isFavourite ? "Remove from favourites" : "Add to favourites", icon: "star", run: act(() => toggleFavourite(real)) }
+  ];
+  if (meta2.kind === "conn") return connectionMenu(id2, real);
+  const target = nodeNamespace(real);
+  const ns = target.ns;
+  if (meta2.kind === "db" && target.db) {
+    const db = target.db;
+    return tidy([
+      { label: "Manage database", icon: "settings", run: act(() => openDatabase(id2, db)) },
+      { label: "New collection…", icon: "add", ...readOnly2 ? { disabled: READ_ONLY } : {}, run: act(() => openDatabase(id2, db, "create")) },
+      { label: "Users and roles", icon: "agent", run: act(() => openUsers(id2, db)) },
+      "separator",
+      { label: "Import into this database…", icon: "download", ...readOnly2 ? { disabled: READ_ONLY } : {}, run: () => openImport({ connectionId: id2, db }) },
+      { label: "Export or copy the database…", icon: "upload", run: () => openExport({ kind: "database", connectionId: id2, db }) },
+      { label: "Copy, to paste on a connection", icon: "copy", run: () => copied({ kind: "database", connectionId: id2, db }) },
+      pasteItem({ connectionId: id2, db }, readOnly2),
+      copyName(db, "database"),
+      ...tail,
+      "separator",
+      { label: "Drop database…", icon: "delete", danger: true, ...readOnly2 ? { disabled: READ_ONLY } : {}, run: act(() => openDatabase(id2, db, "drop")) }
+    ]);
+  }
+  const collKind = () => parseNodeKey(real).find((s3) => s3.kind === "coll" || s3.kind === "timeseries")?.kind ?? "coll";
+  if ((meta2.kind === "indexes" || meta2.kind === "index") && ns) {
+    const index = meta2.kind === "index" ? meta2.label : void 0;
+    return tidy([
+      { label: "Manage indexes", icon: "settings", run: act(() => openManage(ns, collKind(), { section: "indexes", ...index ? { index } : {} })) },
+      index ? copyName(index, "index") : null,
+      ...tail,
+      index ? "separator" : null,
+      index ? {
+        label: "Drop index…",
+        icon: "delete",
+        danger: true,
+        ...readOnly2 ? { disabled: READ_ONLY } : index === "_id_" ? { disabled: "The _id index is never dropped." } : {},
+        run: act(async () => {
+          await openManage(ns, collKind(), { section: "indexes", index });
+          await aguard(manageTabId(ns), () => askDropIndex(manageTabId(ns), index))();
+        })
+      } : null
+    ]);
+  }
+  if (meta2.kind === "bucket" && ns) {
+    return tidy([{ label: "Browse files", icon: "package", run: act(() => openGridfs(id2, ns.db, ns.collection)) }, copyName(ns.collection, "bucket"), ...tail]);
+  }
+  if ((meta2.kind === "users" || meta2.kind === "user" || meta2.kind === "roles" || meta2.kind === "role") && target.db) {
+    const db = target.db;
+    const focus = meta2.kind === "user" ? { user: meta2.label } : meta2.kind === "role" ? { role: meta2.label } : void 0;
+    return tidy([
+      { label: "Manage users and roles", icon: "agent", run: act(() => openUsers(id2, db, focus)) },
+      meta2.kind === "user" || meta2.kind === "role" ? copyName(meta2.label, meta2.kind) : null,
+      ...tail
+    ]);
+  }
+  const openable = meta2.kind === "coll" || meta2.kind === "view" || meta2.kind === "timeseries";
+  if (!openable || !ns) return tidy(tail);
+  const kind = meta2.kind;
+  const view2 = kind === "view";
+  return tidy([
+    { label: view2 ? "Open view" : "Open", icon: "open-external", run: act(() => openCollection(real)) },
+    { label: "Aggregate", icon: "layers", run: act(() => openAggregationForNode(real)) },
+    "separator",
+    { label: view2 ? "Manage the view" : "Manage the collection", icon: "settings", run: act(() => openManage(ns, kind)) },
+    view2 ? null : { label: "Indexes", icon: "zap", run: act(() => openManage(ns, kind, { section: "indexes" })) },
+    { label: "Schema", icon: "bar-chart-3", run: act(() => openSchema(ns, kind)) },
+    { label: "Compare with another collection…", icon: "branch", run: () => openCompare(ns, kind) },
+    "separator",
+    view2 ? null : { label: "Import into this collection…", icon: "download", ...readOnly2 ? { disabled: READ_ONLY } : {}, run: () => openImport(ns) },
+    { label: "Export…", icon: "upload", run: () => openExport({ kind: "query", ns, collKind: kind }) },
+    { label: "Copy, to paste into another database or connection", icon: "copy", run: () => copied({ kind: "collection", ns, collKind: kind }) },
+    view2 ? null : pasteItem({ connectionId: ns.connectionId, db: ns.db, collection: ns.collection }, readOnly2),
+    copyName(ns.collection, view2 ? "view" : "collection"),
+    ...tail,
+    "separator",
+    {
+      label: view2 ? "Drop view…" : "Drop collection…",
+      icon: "delete",
+      danger: true,
+      ...readOnly2 ? { disabled: READ_ONLY } : {},
+      run: act(async () => {
+        await openManage(ns, kind, { section: "operations" });
+        await aguard(manageTabId(ns), () => askConfirm(manageTabId(ns), "drop"))();
+      })
+    }
+  ]);
+}
+function connectionMenu(id2, key2) {
+  const summary2 = read(connections)?.connections.find((c4) => c4.id === id2);
+  const connected = summary2?.connected ?? false;
+  const notConnected = connected ? {} : { disabled: "Connect first." };
+  return tidy([
+    connected ? { label: "Disconnect", icon: "stop", run: act(() => disconnect(id2)) } : { label: "Connect", icon: "play", ...read(busy) === key2 ? { disabled: "Connecting…" } : {}, run: act(() => connect(id2)) },
+    { label: "Edit connection", icon: "edit", run: act(() => openEditConnection(id2)) },
+    { label: "Clone connection", icon: "copy", run: act(() => cloneConnection(id2)) },
+    "separator",
+    { label: "Refresh", icon: "refresh", ...notConnected, run: act(() => refreshNode(key2)) },
+    { label: "Server status and operations", icon: "gauge", ...notConnected, run: act(() => openServer(id2)) },
+    { label: "New database…", icon: "add", ...connected ? summary2?.readOnly ? { disabled: READ_ONLY } : {} : notConnected, run: () => openNewDatabase(id2) },
+    connected ? pasteItem({ connectionId: id2 }, summary2?.readOnly ?? false) : null,
+    copyName(summary2?.name ?? "", "connection"),
+    "separator",
+    { label: "Delete connection…", icon: "delete", danger: true, run: () => set(confirmDelete, { id: id2, name: summary2?.name ?? "" }) }
+  ]);
+}
+function groupMenu(group) {
+  return [
+    { label: "New connection here", icon: "add", run: () => openNewConnection(group) },
+    { label: "Rename group…", icon: "edit", run: () => set(renamingGroup, { from: group, to: group }) },
+    { label: "Ungroup", icon: "remove", run: act(() => renameGroup(group, "")) }
+  ];
+}
+
 // src/panel/tree-view.tsx
 var ICONS2 = {
   group: "folder",
@@ -41684,12 +42331,12 @@ function connectionItem(c4) {
     hasChildren: true
   });
 }
-function filterItems(items2, text) {
+function filterItems2(items2, text) {
   if (!text) return [...items2];
   const needle = text.toLowerCase();
   const out = [];
   for (const item of items2) {
-    const kids = item.children ? filterItems(item.children, text) : [];
+    const kids = item.children ? filterItems2(item.children, text) : [];
     if (item.label.toLowerCase().includes(needle) || kids.length) {
       out.push(item.children ? { ...item, children: kids.length ? kids : item.children } : item);
     }
@@ -41717,126 +42364,15 @@ function treeItems2() {
     items2.push({ key: `${GROUP_PREFIX}${encodeURIComponent(g3.name)}`, label: g3.name, icon: "folder", description: String(members.length), children: members.map(connectionItem) });
   }
   items2.push(...state.connections.filter((c4) => !grouped.has(c4.id)).map(connectionItem));
-  return filterItems(items2, read(filter).trim());
+  return filterItems2(items2, read(filter).trim());
 }
-function connectionIdOf(key2) {
-  const m4 = /^conn:([^/]+)/.exec(key2);
-  return m4 ? decodeURIComponent(m4[1]) : null;
-}
-function act(run2) {
-  return async () => {
-    try {
-      await run2();
-    } catch (error) {
-      set(notice, { tone: "danger", text: error instanceof Error ? error.message : String(error) });
-    }
-  };
-}
-function pasteButton(at) {
-  const clip3 = read(clipboard);
-  if (!clip3) return null;
-  const fits2 = at.collection !== void 0 ? clip3.kind !== "database" : at.db !== void 0 ? true : clip3.kind === "database";
-  if (!fits2) return null;
-  return /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", tone: "accent", onPress: act(async () => paste(clip3, at)), children: "Paste" });
-}
-function copied(clip3) {
-  copyToClipboard(clip3);
-  set(notice, { tone: "neutral", text: `Copied ${clipText(clip3)}. Select a connection, database or collection, on any connection, and press Paste.` });
-}
-function actionBar(key2) {
-  const state = read(connections);
-  if (key2.startsWith(GROUP_PREFIX)) {
-    const group = decodeURIComponent(key2.slice(GROUP_PREFIX.length));
-    const renaming = read(renamingGroup);
-    if (renaming) {
-      return /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "end", children: [
-        /* @__PURE__ */ jsx2(Input2, { label: "Group name", value: renaming.to, onChange: (to) => set(renamingGroup, { from: group, to }), onSubmit: (to) => act(() => renameGroup(group, to))() }),
-        /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "accent", onPress: act(() => renameGroup(group, renaming.to)), children: "Rename" }),
-        /* @__PURE__ */ jsx2(Button2, { variant: "ghost", onPress: () => set(renamingGroup, null), children: "Cancel" })
-      ] });
-    }
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: "Group actions", gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "add", onPress: () => openNewConnection(group), children: "New connection here" }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", variant: "ghost", onPress: () => set(renamingGroup, { from: group, to: group }), children: "Rename group" }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "remove", variant: "ghost", onPress: act(() => renameGroup(group, "")), children: "Ungroup" })
-    ] });
-  }
-  const real = realKey(key2);
-  const meta2 = read(nodeIndex)[real];
-  const id2 = connectionIdOf(real);
-  if (!meta2 || !id2) return null;
-  const isFavourite = state?.favourites.some((f4) => f4.key === real) ?? false;
-  const favourite = meta2.kind === "conn" || meta2.kind === "message" ? null : /* @__PURE__ */ jsx2(IconButton2, { icon: "star", label: isFavourite ? "Remove from favourites" : "Add to favourites", variant: isFavourite ? "solid" : "ghost", tone: isFavourite ? "accent" : "neutral", size: "sm", onPress: act(() => toggleFavourite(real)) });
-  const refresh = /* @__PURE__ */ jsx2(IconButton2, { icon: "refresh", label: "Refresh", variant: "ghost", size: "sm", onPress: act(() => refreshNode(real)) });
-  if (meta2.kind === "conn") {
-    const summary2 = state?.connections.find((c4) => c4.id === id2);
-    const connected = summary2?.connected ?? false;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: "Connection actions", gap: "xs", children: [
-      connected ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "stop", onPress: act(() => disconnect(id2)), children: "Disconnect" }) : /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "play", variant: "solid", tone: "accent", disabled: read(busy) === real, onPress: act(() => connect(id2)), children: read(busy) === real ? "Connecting…" : "Connect" }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "edit", label: "Edit connection", variant: "ghost", size: "sm", onPress: act(() => openEditConnection(id2)) }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "copy", label: "Clone connection", variant: "ghost", size: "sm", onPress: act(() => cloneConnection(id2)) }),
-      connected ? refresh : null,
-      connected ? /* @__PURE__ */ jsx2(IconButton2, { icon: "gauge", label: "Server status and operations", variant: "ghost", size: "sm", onPress: act(() => openServer(id2)) }) : null,
-      connected ? /* @__PURE__ */ jsx2(IconButton2, { icon: "add", label: "New database", variant: "ghost", size: "sm", onPress: act(async () => openNewDatabase(id2)) }) : null,
-      connected ? pasteButton({ connectionId: id2 }) : null,
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "delete", label: "Delete connection", variant: "ghost", tone: "danger", size: "sm", onPress: () => set(confirmDelete, { id: id2, name: summary2?.name ?? "" }) })
-    ] });
-  }
-  const openable = meta2.kind === "coll" || meta2.kind === "view" || meta2.kind === "timeseries";
-  const target = nodeNamespace(real);
-  const ns = target.ns;
-  const collKind = () => parseNodeKey(real).find((s3) => s3.kind === "coll" || s3.kind === "timeseries")?.kind ?? "coll";
-  if (meta2.kind === "db" && target.db) {
-    const db = target.db;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "settings", variant: "solid", tone: "accent", onPress: act(() => openDatabase(id2, db)), children: "Manage" }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "agent", variant: "ghost", onPress: act(() => openUsers(id2, db)), children: "Users" }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "download", label: "Import into this database: a file, pasted documents or a mongodump folder", variant: "ghost", size: "sm", onPress: () => openImport({ connectionId: id2, db }) }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "upload", label: "Export or copy the whole database", variant: "ghost", size: "sm", onPress: () => openExport({ kind: "database", connectionId: id2, db }) }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "copy", label: "Copy the database, to paste on a connection", variant: "ghost", size: "sm", onPress: () => copied({ kind: "database", connectionId: id2, db }) }),
-      pasteButton({ connectionId: id2, db }),
-      refresh,
-      favourite
-    ] });
-  }
-  if ((meta2.kind === "indexes" || meta2.kind === "index") && ns) {
-    const index = meta2.kind === "index" ? meta2.label : void 0;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "settings", variant: "solid", tone: "accent", onPress: act(() => openManage(ns, collKind(), { section: "indexes", ...index ? { index } : {} })), children: "Manage indexes" }),
-      refresh,
-      favourite
-    ] });
-  }
-  if (meta2.kind === "bucket" && ns) {
-    const db = ns.db;
-    const bucket = ns.collection;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "package", variant: "solid", tone: "accent", onPress: act(() => openGridfs(id2, db, bucket)), children: "Browse files" }),
-      refresh,
-      favourite
-    ] });
-  }
-  if ((meta2.kind === "users" || meta2.kind === "user" || meta2.kind === "roles" || meta2.kind === "role") && target.db) {
-    const db = target.db;
-    const focus = meta2.kind === "user" ? { user: meta2.label } : meta2.kind === "role" ? { role: meta2.label } : void 0;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "agent", variant: "solid", tone: "accent", onPress: act(() => openUsers(id2, db, focus)), children: "Manage users and roles" }),
-      refresh,
-      favourite
-    ] });
-  }
-  return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-    openable ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "open-external", variant: "solid", tone: "accent", onPress: act(() => openCollection(real)), children: meta2.kind === "view" ? "Open view" : "Open" }) : null,
-    openable ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "layers", variant: "ghost", onPress: act(() => openAggregationForNode(real)), children: "Aggregate" }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "settings", label: meta2.kind === "view" ? "Manage the view" : "Manage the collection: indexes, validation, rename, drop", variant: "ghost", size: "sm", onPress: act(() => openManage(ns, meta2.kind)) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "bar-chart-3", label: "Schema: sample the fields and their types", variant: "ghost", size: "sm", onPress: act(() => openSchema(ns, meta2.kind)) }) : null,
-    openable && ns && meta2.kind !== "view" ? /* @__PURE__ */ jsx2(IconButton2, { icon: "download", label: "Import into this collection", variant: "ghost", size: "sm", onPress: () => openImport(ns) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "upload", label: "Export: JSON, CSV, BSON or another collection", variant: "ghost", size: "sm", onPress: () => openExport({ kind: "query", ns, collKind: meta2.kind }) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "branch", label: "Compare with another collection", variant: "ghost", size: "sm", onPress: () => openCompare(ns, meta2.kind) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "copy", label: "Copy, to paste into another database or connection", variant: "ghost", size: "sm", onPress: () => copied({ kind: "collection", ns, collKind: meta2.kind }) }) : null,
-    openable && ns && meta2.kind !== "view" ? pasteButton({ connectionId: ns.connectionId, db: ns.db, collection: ns.collection }) : null,
-    refresh,
-    favourite
+function renameRow() {
+  const renaming = read(renamingGroup);
+  if (!renaming) return null;
+  return /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "end", children: [
+    /* @__PURE__ */ jsx2(Input2, { label: "Group name", value: renaming.to, onChange: (to) => set(renamingGroup, { from: renaming.from, to }), onSubmit: (to) => act(() => renameGroup(renaming.from, to))() }),
+    /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "accent", onPress: act(() => renameGroup(renaming.from, renaming.to)), children: "Rename" }),
+    /* @__PURE__ */ jsx2(Button2, { variant: "ghost", onPress: () => set(renamingGroup, null), children: "Cancel" })
   ] });
 }
 function isOpenable(key2) {
@@ -41905,6 +42441,7 @@ function TreeView() {
             expanded: [...read(expanded), ...rootKeys().filter((k3) => !read(collapsedRoots).includes(k3))],
             ...sel ? { selected: sel } : {},
             maxHeight: "lg",
+            ...menuProp("Tree", ({ key: key2 }) => nodeMenu(key2)),
             onToggle: ({ key: key2, expanded: open }) => {
               if (rootKeys().includes(key2)) update(collapsedRoots, (prev) => open ? prev.filter((k3) => k3 !== key2) : [...prev, key2]);
               else void act(() => toggleNode(key2, open))();
@@ -41921,7 +42458,7 @@ function TreeView() {
         )
       ] }),
       /* @__PURE__ */ jsx2(Separator2, {}),
-      sel ? actionBar(sel) : /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: "Select a connection or collection to see its actions and details. Enter connects, or opens a collection." }),
+      renameRow() ?? /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: "Right-click a connection, database or collection for its actions, or select it and press Shift+F10. Enter connects, or opens a collection." }),
       noticeView,
       pending ? /* @__PURE__ */ jsx2(Callout2, { tone: "danger", icon: "warning", title: `Delete "${pending.name}"?`, children: /* @__PURE__ */ jsxs(Box2, { gap: "sm", children: [
         /* @__PURE__ */ jsx2(Text3, { children: "The connection, its saved passwords and keys, and the saved tasks that use it are removed. Your databases are not touched." }),
@@ -42004,6 +42541,40 @@ function SettingsView() {
   ] });
 }
 
+// src/panel/tabs-menu.ts
+function stripTabs() {
+  const tabs = [{ value: "tree", close: () => void 0, bulk: false }];
+  if (read(formDef)) tabs.push({ value: "form", close: closeForm, bulk: false });
+  if (read(view) === "transfer") tabs.push({ value: "transfer", close: () => set(view, "tree"), bulk: false });
+  if (read(tasksOpen)) tabs.push({ value: TASKS_TAB, close: closeTasks, bulk: true });
+  if (read(settingsOpen)) tabs.push({ value: SETTINGS_TAB, close: closeSettings, bulk: true });
+  if (read(shellRun)) tabs.push({ value: SHELL_TAB, close: closeShell, bulk: true });
+  for (const id2 of read(tabOrder)) {
+    if (read(collTabs)[id2]) tabs.push({ value: id2, close: () => closeTab(id2), bulk: true });
+    else if (read(adminTabs)[id2]) tabs.push({ value: id2, close: () => closeAdmin(id2), bulk: true });
+  }
+  return tabs;
+}
+function closeAll(tabs, keep) {
+  const current = read(view);
+  const closing2 = tabs.filter((t4) => t4.bulk && t4.value !== keep);
+  for (const t4 of closing2) t4.close();
+  if (closing2.some((t4) => t4.value === current)) set(view, keep);
+}
+function tabMenu(value) {
+  const tabs = stripTabs();
+  const at = tabs.findIndex((t4) => t4.value === value);
+  const tab2 = tabs[at];
+  if (!tab2) return [];
+  const others = tabs.filter((t4) => t4.bulk && t4.value !== value);
+  const right = tabs.slice(at + 1).filter((t4) => t4.bulk);
+  return tidy([
+    { label: "Close", icon: "close", ...value === "tree" ? { disabled: "Connections always stays open." } : {}, run: tab2.close },
+    { label: "Close others", icon: "close", ...others.length ? {} : { disabled: "No other tab to close." }, run: () => closeAll(others, value) },
+    { label: "Close tabs to the right", icon: "close", ...right.length ? {} : { disabled: "No tab to the right to close." }, run: () => closeAll(right, value) }
+  ]);
+}
+
 // src/panel.tsx
 function setup(ctx) {
   set(inTab, ctx.panel.id === STUDIO_TAB);
@@ -42048,7 +42619,7 @@ function Panel() {
   read(selected);
   read(connections);
   scheduleLayoutSave();
-  return /* @__PURE__ */ jsxs(Tabs2, { label: "Mongo Studio", value: current, onChange: changeView, ...tabActions(), children: [
+  return /* @__PURE__ */ jsxs(Tabs2, { label: "Mongo Studio", value: current, onChange: changeView, ...tabActions(), ...menuProp("Tabs", ({ value }) => tabMenu(value)), children: [
     /* @__PURE__ */ jsx2(Tab2, { value: "tree", label: "Connections", icon: "database", children: /* @__PURE__ */ jsx2(TreeView, {}) }),
     def ? /* @__PURE__ */ jsx2(Tab2, { value: "form", label: read(formIsNew) ? "New connection" : def.name || "Connection", icon: "edit", children: /* @__PURE__ */ jsx2(ConnectionForm, {}) }) : null,
     current === "transfer" ? /* @__PURE__ */ jsx2(Tab2, { value: "transfer", label: "Import / export", icon: "upload", children: /* @__PURE__ */ jsx2(TransferView, {}) }) : null,
@@ -42350,6 +42921,23 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--ms-mono); font-size: 12px; max-height: 16em; }
 .cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: 2px 8px; }
 .cm-tooltip-lint { font-size: 12px; padding: 0; }
+
+/* Right-click menu (menu.tsx), drawn like Orca's own context menus */
+.ms-menu {
+  position: fixed; z-index: 50; min-width: 180px; max-width: min(320px, calc(100vw - 8px)); max-height: calc(100vh - 8px); overflow-y: auto;
+  padding: 4px; border: 1px solid var(--orca-border); border-radius: var(--ms-radius); outline: none;
+  background: var(--orca-popover, var(--orca-card)); color: var(--orca-popover-foreground, var(--orca-foreground));
+  box-shadow: 0 4px 16px color-mix(in srgb, #000 18%, transparent); font-size: 13px;
+}
+.ms-menu-item { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: calc(var(--ms-radius) - 2px); cursor: default; outline: none; user-select: none; }
+.ms-menu-item .ms-icon { width: 14px; height: 14px; color: var(--orca-muted-foreground); }
+.ms-menu-item[data-active] { background: var(--orca-accent); color: var(--orca-accent-foreground); }
+.ms-menu-item[data-danger] { color: var(--ms-danger); }
+.ms-menu-item[data-danger] .ms-icon { color: currentColor; }
+.ms-menu-item[aria-disabled=true] { opacity: .5; }
+.ms-menu-sep { height: 1px; margin: 4px -4px; background: var(--orca-border); }
+.ms-grid-td[data-menu-cell=true] { background: color-mix(in srgb, var(--orca-primary) 16%, transparent); box-shadow: inset 0 0 0 1px var(--orca-primary); }
+.ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orca-ring) 70%, transparent); }
 `;
 
 // src/html/main.tsx
@@ -42426,7 +43014,10 @@ async function loadPersisted() {
 }
 function Root() {
   const component = mountedComponent() ?? Panel;
-  return /* @__PURE__ */ u3("div", { class: "ms-panel ms-scroll", children: component() });
+  return /* @__PURE__ */ u3(S, { children: [
+    /* @__PURE__ */ u3("div", { class: "ms-panel ms-scroll", children: component() }),
+    /* @__PURE__ */ u3(MenuHost, {})
+  ] });
 }
 async function start() {
   const style = document.createElement("style");

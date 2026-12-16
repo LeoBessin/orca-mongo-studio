@@ -1,15 +1,16 @@
 /** @jsxImportSource preact */
-// Mongo Studio's panel, an HTML panel (`"ui": "html"`) until Orca's components catch up: the views
-// in src/panel/ are written for a components panel, and this runtime draws them in the page instead
-// of Orca, so the panel can have what Orca's components don't offer yet: code fields with
-// highlighting and suggestions (stablyai/orca#47702), folding JSON and a table header that scrolls
-// with its cells (stablyai/orca#45304). The sidebar loads dist/panel.html, the full-size "studio"
-// editor tab dist/studio.html; both run dist/panel-html.js, bundled by dev/build.mjs.
+// Mongo Studio's panel, an HTML panel (`"ui": "html"`): the views in src/panel/ are written against
+// the `orca` module of a components panel, and this runtime draws them in the page instead of Orca,
+// so the panel has what Orca's components don't: code fields with highlighting and suggestions,
+// folding JSON, a table header that scrolls with its cells and right-click menus (menu.tsx). The
+// sidebar loads dist/panel.html, the full-size "studio" editor tab dist/studio.html; both run
+// dist/panel-html.js, bundled by dev/build.mjs.
 import { render, type ComponentChildren } from 'preact'
 import type { PanelContext } from 'orca'
 import * as panel from '../panel'
 import { STUDIO_TAB } from '../panel/state'
 import { ErrorBoundary } from './components'
+import { MenuHost } from './menu'
 import { host, mountedComponent, plugin, scheme, storage } from './orca'
 import { atom, changed, keyedAtoms, load, onPersist, set, setRenderer, toJson, type Box } from './store'
 import { PANEL_CSS } from './style'
@@ -120,7 +121,12 @@ async function loadPersisted(): Promise<string> {
 
 function Root() {
   const component = mountedComponent() ?? panel.default
-  return <div class="ms-panel ms-scroll">{(component as () => ComponentChildren)()}</div>
+  return (
+    <>
+      <div class="ms-panel ms-scroll">{(component as () => ComponentChildren)()}</div>
+      <MenuHost />
+    </>
+  )
 }
 
 async function start(): Promise<void> {
