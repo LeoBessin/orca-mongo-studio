@@ -282,7 +282,8 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-codeinput .cm-gutters { border-right: 1px solid var(--orca-border) !important; }
 .ms-cm .cm-foldGutter .cm-gutterElement, .ms-codeinput .cm-foldGutter .cm-gutterElement { cursor: pointer; padding: 0 4px; color: var(--orca-muted-foreground); }
 .ms-cm .cm-foldGutter .cm-gutterElement:hover, .ms-codeinput .cm-foldGutter .cm-gutterElement:hover { color: var(--orca-foreground); }
-.ms-cm .cm-foldPlaceholder, .ms-codeinput .cm-foldPlaceholder { cursor: pointer; padding: 0 4px; border-radius: 4px; background: var(--orca-accent); color: var(--orca-muted-foreground); font-family: var(--ms-sans); font-size: 11px; }
+.ms-cm .cm-foldPlaceholder, .ms-codeinput .cm-foldPlaceholder { cursor: pointer; padding: 0 4px; border-radius: 4px; border: 1px solid var(--orca-border); background: var(--orca-background); color: var(--orca-foreground); font-family: var(--ms-sans); font-size: 12px; }
+.ms-cm .cm-foldPlaceholder:hover, .ms-codeinput .cm-foldPlaceholder:hover { border-color: var(--orca-ring); }
 .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--ms-mono); font-size: 12px; max-height: 16em; }
 .cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: 2px 8px; }
 .cm-tooltip-lint { font-size: 12px; padding: 0; }

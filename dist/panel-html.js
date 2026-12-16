@@ -28188,16 +28188,16 @@ var dart = clike({
 });
 
 // src/editor/style.ts
+var SYNTAX = {
+  light: { keyword: "#a626a4", string: "#347233", number: "#845b01", function: "#0d58ee", property: "#016d9e", type: "#a24a00" },
+  dark: { keyword: "#ca80df", string: "#98c379", number: "#d19a66", function: "#61afef", property: "#56b6c2", type: "#e5c07b" }
+};
+var vars = (palette) => Object.entries(palette).map(([k3, v3]) => `--ms-syn-${k3}: ${v3};`).join(" ");
 var SYNTAX_CSS = `
-:root {
-  --ms-syn-keyword: #a626a4; --ms-syn-string: #50a14f; --ms-syn-number: #986801;
-  --ms-syn-function: #4078f2; --ms-syn-property: #0184bc; --ms-syn-type: #c18401;
-}
-html.dark {
-  --ms-syn-keyword: #c678dd; --ms-syn-string: #98c379; --ms-syn-number: #d19a66;
-  --ms-syn-function: #61afef; --ms-syn-property: #56b6c2; --ms-syn-type: #e5c07b;
-}
+:root { ${vars(SYNTAX.light)} }
+html.dark { ${vars(SYNTAX.dark)} }
 `;
+var ACTIVE_LINE_PCT = 6;
 var PAGE_CSS = SYNTAX_CSS + `
 :root { color-scheme: light dark; }
 * { box-sizing: border-box; }
@@ -28280,13 +28280,26 @@ function editorTheme() {
     ".cm-content": { fontFamily: "var(--ms-font, var(--font-mono, ui-monospace, monospace))", caretColor: "var(--orca-foreground)", lineHeight: "var(--ms-line-height, 1.5)" },
     ".cm-scroller": { fontFamily: "var(--ms-font, var(--font-mono, ui-monospace, monospace))" },
     ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--orca-foreground)" },
-    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection": {
-      backgroundColor: mix("var(--orca-primary)", 28, "transparent")
+    // The theme's own colours, strong enough to see on its background and on its muted grey: the
+    // selection from its primary colour (fainter when the field isn't focused), the cursor's line
+    // from its text colour, since the accent colour is the background itself in some themes.
+    ".cm-selectionBackground, ::selection": { backgroundColor: mix("var(--orca-primary)", 18, "transparent") },
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused ::selection": {
+      backgroundColor: mix("var(--orca-primary)", 30, "transparent")
     },
-    ".cm-activeLine": { backgroundColor: mix("var(--orca-accent)", 45, "transparent") },
+    ".cm-activeLine": { backgroundColor: mix("var(--orca-foreground)", ACTIVE_LINE_PCT, "transparent") },
     ".cm-gutters": { backgroundColor: "var(--orca-background)", color: "var(--orca-muted-foreground)", border: "none" },
-    ".cm-activeLineGutter": { backgroundColor: mix("var(--orca-accent)", 45, "transparent"), color: "var(--orca-foreground)" },
-    ".cm-matchingBracket": { backgroundColor: mix("var(--orca-primary)", 25, "transparent"), outline: "1px solid var(--orca-ring)" },
+    ".cm-activeLineGutter": { backgroundColor: mix("var(--orca-foreground)", ACTIVE_LINE_PCT, "transparent"), color: "var(--orca-foreground)" },
+    ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {
+      backgroundColor: mix("var(--orca-primary)", 18, "transparent"),
+      outline: `1px solid ${mix("var(--orca-primary)", 70, "transparent")}`,
+      borderRadius: "2px"
+    },
+    ".cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket": {
+      backgroundColor: mix("var(--orca-destructive)", 16, "transparent"),
+      outline: "1px solid var(--orca-destructive)",
+      color: "var(--orca-destructive)"
+    },
     ".cm-selectionMatch": { backgroundColor: mix("var(--orca-primary)", 15, "transparent") },
     ".cm-tooltip": { backgroundColor: "var(--orca-popover)", color: "var(--orca-popover-foreground)", border: "1px solid var(--orca-border)", borderRadius: "var(--orca-radius)" },
     ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--orca-accent)", color: "var(--orca-accent-foreground)" },
@@ -28298,9 +28311,17 @@ function editorTheme() {
     ".cm-button": { backgroundImage: "none", backgroundColor: "var(--orca-secondary)", color: "var(--orca-secondary-foreground)", border: "1px solid var(--orca-border)", borderRadius: "var(--orca-radius)" },
     ".cm-searchMatch": { backgroundColor: mix("var(--orca-primary)", 20, "transparent") },
     ".cm-searchMatch-selected": { backgroundColor: mix("var(--orca-primary)", 40, "transparent") },
-    ".cm-lintRange-error": { backgroundImage: "none", textDecoration: "underline wavy var(--orca-destructive)" },
+    // A problem often marks one character: tinted as well as underlined, so it can't be missed.
+    ".cm-lintRange-error": {
+      backgroundImage: "none",
+      backgroundColor: mix("var(--orca-destructive)", 16, "transparent"),
+      textDecoration: "underline wavy var(--orca-destructive) 1.5px",
+      textDecorationSkipInk: "none",
+      textUnderlineOffset: "3px"
+    },
+    ".cm-lintRange-warning": { backgroundImage: "none", textDecoration: "underline wavy var(--ms-warning, #b45309) 1.5px", textUnderlineOffset: "3px" },
     ".cm-diagnostic-error": { borderLeftColor: "var(--orca-destructive)" },
-    ".cm-foldPlaceholder": { backgroundColor: "var(--orca-muted)", border: "none", color: "var(--orca-muted-foreground)" }
+    ".cm-foldPlaceholder": { backgroundColor: "var(--orca-background)", border: "1px solid var(--orca-border)", color: "var(--orca-foreground)" }
   });
   const highlight = HighlightStyle.define([
     { tag: [tags.keyword, tags.operatorKeyword, tags.controlKeyword, tags.definitionKeyword, tags.moduleKeyword, tags.self], color: "var(--ms-syn-keyword)" },
@@ -42802,7 +42823,8 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-codeinput .cm-gutters { border-right: 1px solid var(--orca-border) !important; }
 .ms-cm .cm-foldGutter .cm-gutterElement, .ms-codeinput .cm-foldGutter .cm-gutterElement { cursor: pointer; padding: 0 4px; color: var(--orca-muted-foreground); }
 .ms-cm .cm-foldGutter .cm-gutterElement:hover, .ms-codeinput .cm-foldGutter .cm-gutterElement:hover { color: var(--orca-foreground); }
-.ms-cm .cm-foldPlaceholder, .ms-codeinput .cm-foldPlaceholder { cursor: pointer; padding: 0 4px; border-radius: 4px; background: var(--orca-accent); color: var(--orca-muted-foreground); font-family: var(--ms-sans); font-size: 11px; }
+.ms-cm .cm-foldPlaceholder, .ms-codeinput .cm-foldPlaceholder { cursor: pointer; padding: 0 4px; border-radius: 4px; border: 1px solid var(--orca-border); background: var(--orca-background); color: var(--orca-foreground); font-family: var(--ms-sans); font-size: 12px; }
+.ms-cm .cm-foldPlaceholder:hover, .ms-codeinput .cm-foldPlaceholder:hover { border-color: var(--orca-ring); }
 .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--ms-mono); font-size: 12px; max-height: 16em; }
 .cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: 2px 8px; }
 .cm-tooltip-lint { font-size: 12px; padding: 0; }

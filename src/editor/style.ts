@@ -3,20 +3,28 @@
 import { EditorView, HighlightStyle, syntaxHighlighting, tags as t, type Extension } from './vendor/codemirror.js'
 
 /**
- * Syntax colours: One Dark's on a dark theme, One Light's on a light one (Orca puts `dark` or
- * `light` on <html>). Fixed rather than taken from the theme, since many themes set
- * --orca-primary close to the text colour, and full strength so they stand out from it.
+ * Syntax colours. Orca gives a plugin's frame its base colours only (background, foreground,
+ * muted, accent, primary…), none for syntax, so these are fixed: One Light's hues on a light
+ * theme and One Dark's on a dark one (Orca puts `light` or `dark` on <html>), each darkened or
+ * lightened until it reaches 5:1 on Orca's background, card and muted grey, where code is drawn,
+ * and 4.5:1 under the active line (WCAG AA is 4.5:1). Comments, punctuation and line numbers
+ * take the theme's own muted foreground, which Orca keeps at 4.5:1 on its background and muted
+ * colour, so a custom theme carries over there. `src/ui/contrast.spec.ts` checks the numbers.
  */
+export const SYNTAX = {
+  light: { keyword: '#a626a4', string: '#347233', number: '#845b01', function: '#0d58ee', property: '#016d9e', type: '#a24a00' },
+  dark: { keyword: '#ca80df', string: '#98c379', number: '#d19a66', function: '#61afef', property: '#56b6c2', type: '#e5c07b' }
+} as const
+
+const vars = (palette: Record<string, string>): string => Object.entries(palette).map(([k, v]) => `--ms-syn-${k}: ${v};`).join(' ')
+
 export const SYNTAX_CSS = `
-:root {
-  --ms-syn-keyword: #a626a4; --ms-syn-string: #50a14f; --ms-syn-number: #986801;
-  --ms-syn-function: #4078f2; --ms-syn-property: #0184bc; --ms-syn-type: #c18401;
-}
-html.dark {
-  --ms-syn-keyword: #c678dd; --ms-syn-string: #98c379; --ms-syn-number: #d19a66;
-  --ms-syn-function: #61afef; --ms-syn-property: #56b6c2; --ms-syn-type: #e5c07b;
-}
+:root { ${vars(SYNTAX.light)} }
+html.dark { ${vars(SYNTAX.dark)} }
 `
+
+/** How much of the text colour tints the line holding the cursor. */
+export const ACTIVE_LINE_PCT = 6
 
 export const PAGE_CSS = SYNTAX_CSS + `
 :root { color-scheme: light dark; }
@@ -102,13 +110,26 @@ export function editorTheme(): Extension[] {
     '.cm-content': { fontFamily: 'var(--ms-font, var(--font-mono, ui-monospace, monospace))', caretColor: 'var(--orca-foreground)', lineHeight: 'var(--ms-line-height, 1.5)' },
     '.cm-scroller': { fontFamily: 'var(--ms-font, var(--font-mono, ui-monospace, monospace))' },
     '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--orca-foreground)' },
-    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection': {
-      backgroundColor: mix('var(--orca-primary)', 28, 'transparent')
+    // The theme's own colours, strong enough to see on its background and on its muted grey: the
+    // selection from its primary colour (fainter when the field isn't focused), the cursor's line
+    // from its text colour, since the accent colour is the background itself in some themes.
+    '.cm-selectionBackground, ::selection': { backgroundColor: mix('var(--orca-primary)', 18, 'transparent') },
+    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused ::selection': {
+      backgroundColor: mix('var(--orca-primary)', 30, 'transparent')
     },
-    '.cm-activeLine': { backgroundColor: mix('var(--orca-accent)', 45, 'transparent') },
+    '.cm-activeLine': { backgroundColor: mix('var(--orca-foreground)', ACTIVE_LINE_PCT, 'transparent') },
     '.cm-gutters': { backgroundColor: 'var(--orca-background)', color: 'var(--orca-muted-foreground)', border: 'none' },
-    '.cm-activeLineGutter': { backgroundColor: mix('var(--orca-accent)', 45, 'transparent'), color: 'var(--orca-foreground)' },
-    '.cm-matchingBracket': { backgroundColor: mix('var(--orca-primary)', 25, 'transparent'), outline: '1px solid var(--orca-ring)' },
+    '.cm-activeLineGutter': { backgroundColor: mix('var(--orca-foreground)', ACTIVE_LINE_PCT, 'transparent'), color: 'var(--orca-foreground)' },
+    '.cm-matchingBracket, &.cm-focused .cm-matchingBracket': {
+      backgroundColor: mix('var(--orca-primary)', 18, 'transparent'),
+      outline: `1px solid ${mix('var(--orca-primary)', 70, 'transparent')}`,
+      borderRadius: '2px'
+    },
+    '.cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket': {
+      backgroundColor: mix('var(--orca-destructive)', 16, 'transparent'),
+      outline: '1px solid var(--orca-destructive)',
+      color: 'var(--orca-destructive)'
+    },
     '.cm-selectionMatch': { backgroundColor: mix('var(--orca-primary)', 15, 'transparent') },
     '.cm-tooltip': { backgroundColor: 'var(--orca-popover)', color: 'var(--orca-popover-foreground)', border: '1px solid var(--orca-border)', borderRadius: 'var(--orca-radius)' },
     '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--orca-accent)', color: 'var(--orca-accent-foreground)' },
@@ -120,9 +141,17 @@ export function editorTheme(): Extension[] {
     '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--orca-secondary)', color: 'var(--orca-secondary-foreground)', border: '1px solid var(--orca-border)', borderRadius: 'var(--orca-radius)' },
     '.cm-searchMatch': { backgroundColor: mix('var(--orca-primary)', 20, 'transparent') },
     '.cm-searchMatch-selected': { backgroundColor: mix('var(--orca-primary)', 40, 'transparent') },
-    '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: 'underline wavy var(--orca-destructive)' },
+    // A problem often marks one character: tinted as well as underlined, so it can't be missed.
+    '.cm-lintRange-error': {
+      backgroundImage: 'none',
+      backgroundColor: mix('var(--orca-destructive)', 16, 'transparent'),
+      textDecoration: 'underline wavy var(--orca-destructive) 1.5px',
+      textDecorationSkipInk: 'none',
+      textUnderlineOffset: '3px'
+    },
+    '.cm-lintRange-warning': { backgroundImage: 'none', textDecoration: 'underline wavy var(--ms-warning, #b45309) 1.5px', textUnderlineOffset: '3px' },
     '.cm-diagnostic-error': { borderLeftColor: 'var(--orca-destructive)' },
-    '.cm-foldPlaceholder': { backgroundColor: 'var(--orca-muted)', border: 'none', color: 'var(--orca-muted-foreground)' }
+    '.cm-foldPlaceholder': { backgroundColor: 'var(--orca-background)', border: '1px solid var(--orca-border)', color: 'var(--orca-foreground)' }
   })
   const highlight = HighlightStyle.define([
     { tag: [t.keyword, t.operatorKeyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.self], color: 'var(--ms-syn-keyword)' },
