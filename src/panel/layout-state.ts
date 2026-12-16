@@ -79,8 +79,9 @@ let restored = false
 let timer: ReturnType<typeof setTimeout> | undefined
 
 function saveColl(t: CollTab): SavedTab | undefined {
-  // Shell results live in the worker's run, which the Shell tab reloads on its own.
-  if (t.shell) return undefined
+  // Shell results live in the worker's run, which the Shell tab reloads on its own. A new
+  // document's editor is a draft that isn't kept.
+  if (t.shell || t.draft) return undefined
   const base = { id: t.id, ns: t.ns, kind: t.kind, title: t.title }
   if (t.docTab) return { ...base, type: 'document', docId: t.docTab.id, readOnly: t.readOnly, docView: t.focus?.view ?? 'tree' }
   if (t.agg) {
@@ -143,7 +144,10 @@ export function currentLayout(): Layout {
     if (saved) tabs.push(saved)
   }
   const open = read(connections)?.connections.filter((c) => c.connected).map((c) => c.id) ?? []
-  return { view: read(view), order: tabs.map((t) => t.id), tabs, expanded: read(expanded), selected: read(selected), open }
+  // A new document's tab isn't kept: the panel comes back on the tab it was opened from.
+  const current = read(view)
+  const draftFrom = colls[current]?.draft?.from
+  return { view: draftFrom ?? current, order: tabs.map((t) => t.id), tabs, expanded: read(expanded), selected: read(selected), open }
 }
 
 /** Called after each render of the panel: saves the layout shortly after it settles. */

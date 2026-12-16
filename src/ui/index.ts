@@ -11,7 +11,7 @@
 export {
   Badge, Box, Button, Callout, Card, Checkbox, Code, Collapsible, EmptyState, Field, Grid, Heading, IconButton, Image, Input,
   KeyValue, Link, List, ListItem, Markdown, Progress, RadioGroup, RelativeTime, Row, Select, Separator, Skeleton, Slider, Spinner,
-  Stack, Switch, Tab, Table, Tabs, Text, Textarea, Toolbar, Tree
+  Stack, Switch, Tab, Table, Tabs, Text, Textarea, Tip, Toolbar, Tree
 } from './components'
 export { CodeInput, CodeView } from './code'
 export { enabled, itemNamed, tidy, type Menu, type MenuEntry, type MenuItem, type TableMenuTarget } from './menu'

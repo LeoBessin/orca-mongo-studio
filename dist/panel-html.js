@@ -1791,8 +1791,8 @@ function Card({ title, description, children: children2 }) {
     /* @__PURE__ */ u3("div", { class: "ms-stack", "data-gap": "md", children: children2 })
   ] });
 }
-var CALLOUT_TITLE = { neutral: "Note", accent: "Important", success: "Tip", warning: "Warning", danger: "Caution" };
-var CALLOUT_ICON = { neutral: "info", accent: "info", success: "lightbulb", warning: "warning", danger: "error" };
+var CALLOUT_TITLE = { neutral: "Note", accent: "Note", success: "Done", warning: "Warning", danger: "Error" };
+var CALLOUT_ICON = { neutral: "info", accent: "info", success: "check", warning: "warning", danger: "error" };
 function Callout({ tone, title, icon, children: children2 }) {
   const t4 = tone ?? "neutral";
   return /* @__PURE__ */ u3("div", { class: "ms-callout", "data-tone": t4, children: [
@@ -1816,6 +1816,29 @@ function ListItem(props) {
     ] })
   ] });
   return /* @__PURE__ */ u3("li", { style: { minWidth: 0 }, children: props.onPress ? /* @__PURE__ */ u3("button", { type: "button", class: "ms-listitem ms-focus", "data-current": props.current ?? false, disabled: props.disabled, onClick: () => props.onPress?.(), children: content2 }) : /* @__PURE__ */ u3("div", { class: "ms-listitem", "data-current": props.current ?? false, children: content2 }) });
+}
+var tipsShown = /* @__PURE__ */ new Set();
+function Tip({ id: id2, label, title, lines, onDismiss }) {
+  const fresh = A2(!tipsShown.has(id2));
+  tipsShown.add(id2);
+  let key2 = 0;
+  return /* @__PURE__ */ u3("aside", { class: "ms-tip", "aria-label": label, "data-fresh": fresh.current, children: [
+    /* @__PURE__ */ u3("div", { class: "ms-tip-head", children: [
+      /* @__PURE__ */ u3(Icon, { name: "lightbulb", class: "ms-tip-icon" }),
+      /* @__PURE__ */ u3("span", { class: "ms-tip-title", children: title }),
+      onDismiss ? /* @__PURE__ */ u3(Button, { size: "xs", variant: "outline", onPress: onDismiss, children: "Got it" }) : null
+    ] }),
+    /* @__PURE__ */ u3("dl", { class: "ms-tip-lines", children: lines.map((line, i4) => /* @__PURE__ */ u3("div", { class: "ms-tip-line", children: [
+      /* @__PURE__ */ u3("dt", { children: line.keys.map((combo, a3) => /* @__PURE__ */ u3("span", { class: "ms-tip-combo", children: [
+        a3 ? /* @__PURE__ */ u3("span", { class: "ms-tip-or", children: "or" }) : null,
+        combo.map((k3, j3) => /* @__PURE__ */ u3("span", { class: "ms-tip-combo", children: [
+          j3 ? /* @__PURE__ */ u3("span", { class: "ms-tip-plus", children: "+" }) : null,
+          /* @__PURE__ */ u3("kbd", { class: "ms-kbd", style: { "--i": key2++ }, children: k3 })
+        ] }, j3))
+      ] }, a3)) }),
+      /* @__PURE__ */ u3("dd", { children: line.does })
+    ] }, i4)) })
+  ] });
 }
 function EmptyState({ title, description, icon, children: children2 }) {
   const kids = Array.isArray(children2) ? children2.filter((c4) => c4 != null && c4 !== false) : children2;
@@ -28188,18 +28211,25 @@ var dart = clike({
 });
 
 // src/editor/style.ts
+var SYNTAX = {
+  light: { keyword: "#a626a4", string: "#347233", number: "#845b01", function: "#0d58ee", property: "#016d9e", type: "#a24a00" },
+  dark: { keyword: "#ca80df", string: "#98c379", number: "#d19a66", function: "#61afef", property: "#56b6c2", type: "#e5c07b" }
+};
+var vars = (palette) => Object.entries(palette).map(([k3, v3]) => `--ms-syn-${k3}: ${v3};`).join(" ");
 var SYNTAX_CSS = `
-:root {
-  --ms-syn-keyword: #a626a4; --ms-syn-string: #50a14f; --ms-syn-number: #986801;
-  --ms-syn-function: #4078f2; --ms-syn-property: #0184bc; --ms-syn-type: #c18401;
-}
-html.dark {
-  --ms-syn-keyword: #c678dd; --ms-syn-string: #98c379; --ms-syn-number: #d19a66;
-  --ms-syn-function: #61afef; --ms-syn-property: #56b6c2; --ms-syn-type: #e5c07b;
-}
+:root { ${vars(SYNTAX.light)} }
+html.dark { ${vars(SYNTAX.dark)} }
 `;
+var ACTIVE_LINE_PCT = 6;
 var PAGE_CSS = SYNTAX_CSS + `
-:root { color-scheme: light dark; }
+:root {
+  color-scheme: light dark;
+  /* The toolbar and the Output pane sit on the theme's muted grey, apart from the code on its
+     background: its card colour is within a shade of the background in some themes (Midnight).
+     Fields get an edge of their own for the same reason as the panel's (src/ui/style.ts). */
+  --ms-chrome: var(--orca-muted);
+  --ms-field-border: color-mix(in srgb, var(--orca-muted-foreground) 45%, var(--orca-background));
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -28210,7 +28240,7 @@ body {
 button, select, input, textarea { font: inherit; color: inherit; }
 .bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  padding: 8px 10px; border-bottom: 1px solid var(--orca-border); background: var(--orca-card);
+  padding: 8px 10px; border-bottom: 1px solid var(--orca-border); background: var(--ms-chrome);
 }
 .bar .grow { flex: 1; }
 .bar label { display: inline-flex; align-items: center; gap: 4px; color: var(--orca-muted-foreground); font-size: 12px; }
@@ -28220,7 +28250,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .bar label .btn { font-size: 14px; color: var(--orca-secondary-foreground); }
 .btn.icon { padding: 0 9px; min-width: 28px; }
 .field {
-  height: 28px; padding: 0 6px; border: 1px solid var(--orca-input); border-radius: var(--orca-radius);
+  height: 28px; padding: 0 6px; border: 1px solid var(--ms-field-border); border-radius: var(--orca-radius);
   background: var(--orca-background); min-width: 0;
 }
 select.field { max-width: 200px; }
@@ -28231,7 +28261,8 @@ input.field { width: 160px; }
   background: var(--orca-secondary); color: var(--orca-secondary-foreground); cursor: pointer; white-space: nowrap;
 }
 .btn:hover:not(:disabled) { background: var(--orca-accent); color: var(--orca-accent-foreground); }
-.btn:disabled { opacity: .5; cursor: default; }
+/* Greyed by colour, not faded, so the label stays readable. */
+.btn:disabled, .btn.danger:disabled, .btn.primary:disabled { cursor: default; color: var(--orca-muted-foreground); background: transparent; border-style: dashed; border-color: var(--orca-border); }
 .btn.primary { background: var(--orca-primary); color: var(--orca-primary-foreground); border-color: transparent; }
 .btn.primary:hover:not(:disabled) { background: var(--orca-primary); color: var(--orca-primary-foreground); filter: brightness(1.1); }
 .btn.danger { color: var(--orca-destructive); }
@@ -28241,7 +28272,7 @@ input.field { width: 160px; }
 #editor .cm-editor { height: 100%; }
 .splitter { height: 5px; cursor: row-resize; background: var(--orca-border); flex: none; }
 .splitter:hover { background: var(--orca-ring); }
-.pane { flex: 0 0 auto; height: 38%; min-height: 60px; display: flex; flex-direction: column; background: var(--orca-card); color: var(--orca-card-foreground); }
+.pane { flex: 0 0 auto; height: 38%; min-height: 60px; display: flex; flex-direction: column; background: var(--ms-chrome); color: var(--orca-foreground); }
 .tabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--orca-border); }
 .tab {
   border: 0; background: none; padding: 4px 10px; cursor: pointer; color: var(--orca-muted-foreground);
@@ -28268,7 +28299,7 @@ pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
 .callout.error { border-color: var(--orca-destructive); color: var(--orca-destructive); }
 .code { border: 1px solid var(--orca-border); border-radius: var(--orca-radius); padding: 8px; background: var(--orca-background); }
 textarea.sql {
-  width: 100%; min-height: 72px; resize: vertical; padding: 6px; border: 1px solid var(--orca-input);
+  width: 100%; min-height: 72px; resize: vertical; padding: 6px; border: 1px solid var(--ms-field-border);
   border-radius: var(--orca-radius); background: var(--orca-background);
 }
 ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--orca-muted-foreground); }
@@ -28280,13 +28311,26 @@ function editorTheme() {
     ".cm-content": { fontFamily: "var(--ms-font, var(--font-mono, ui-monospace, monospace))", caretColor: "var(--orca-foreground)", lineHeight: "var(--ms-line-height, 1.5)" },
     ".cm-scroller": { fontFamily: "var(--ms-font, var(--font-mono, ui-monospace, monospace))" },
     ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--orca-foreground)" },
-    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection": {
-      backgroundColor: mix("var(--orca-primary)", 28, "transparent")
+    // The theme's own colours, strong enough to see on its background and on its muted grey: the
+    // selection from its primary colour (fainter when the field isn't focused), the cursor's line
+    // from its text colour, since the accent colour is the background itself in some themes.
+    ".cm-selectionBackground, ::selection": { backgroundColor: mix("var(--orca-primary)", 18, "transparent") },
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused ::selection": {
+      backgroundColor: mix("var(--orca-primary)", 30, "transparent")
     },
-    ".cm-activeLine": { backgroundColor: mix("var(--orca-accent)", 45, "transparent") },
+    ".cm-activeLine": { backgroundColor: mix("var(--orca-foreground)", ACTIVE_LINE_PCT, "transparent") },
     ".cm-gutters": { backgroundColor: "var(--orca-background)", color: "var(--orca-muted-foreground)", border: "none" },
-    ".cm-activeLineGutter": { backgroundColor: mix("var(--orca-accent)", 45, "transparent"), color: "var(--orca-foreground)" },
-    ".cm-matchingBracket": { backgroundColor: mix("var(--orca-primary)", 25, "transparent"), outline: "1px solid var(--orca-ring)" },
+    ".cm-activeLineGutter": { backgroundColor: mix("var(--orca-foreground)", ACTIVE_LINE_PCT, "transparent"), color: "var(--orca-foreground)" },
+    ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {
+      backgroundColor: mix("var(--orca-primary)", 18, "transparent"),
+      outline: `1px solid ${mix("var(--orca-primary)", 70, "transparent")}`,
+      borderRadius: "2px"
+    },
+    ".cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket": {
+      backgroundColor: mix("var(--orca-destructive)", 16, "transparent"),
+      outline: "1px solid var(--orca-destructive)",
+      color: "var(--orca-destructive)"
+    },
     ".cm-selectionMatch": { backgroundColor: mix("var(--orca-primary)", 15, "transparent") },
     ".cm-tooltip": { backgroundColor: "var(--orca-popover)", color: "var(--orca-popover-foreground)", border: "1px solid var(--orca-border)", borderRadius: "var(--orca-radius)" },
     ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--orca-accent)", color: "var(--orca-accent-foreground)" },
@@ -28294,13 +28338,21 @@ function editorTheme() {
     ".cm-completionMatchedText": { textDecoration: "none", fontWeight: "600" },
     ".cm-panels": { backgroundColor: "var(--orca-card)", color: "var(--orca-card-foreground)" },
     ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--orca-border)" },
-    ".cm-textfield": { backgroundColor: "var(--orca-background)", border: "1px solid var(--orca-input)", borderRadius: "var(--orca-radius)" },
+    ".cm-textfield": { backgroundColor: "var(--orca-background)", border: "1px solid var(--ms-field-border, var(--orca-input))", borderRadius: "var(--orca-radius)" },
     ".cm-button": { backgroundImage: "none", backgroundColor: "var(--orca-secondary)", color: "var(--orca-secondary-foreground)", border: "1px solid var(--orca-border)", borderRadius: "var(--orca-radius)" },
     ".cm-searchMatch": { backgroundColor: mix("var(--orca-primary)", 20, "transparent") },
     ".cm-searchMatch-selected": { backgroundColor: mix("var(--orca-primary)", 40, "transparent") },
-    ".cm-lintRange-error": { backgroundImage: "none", textDecoration: "underline wavy var(--orca-destructive)" },
+    // A problem often marks one character: tinted as well as underlined, so it can't be missed.
+    ".cm-lintRange-error": {
+      backgroundImage: "none",
+      backgroundColor: mix("var(--orca-destructive)", 16, "transparent"),
+      textDecoration: "underline wavy var(--orca-destructive) 1.5px",
+      textDecorationSkipInk: "none",
+      textUnderlineOffset: "3px"
+    },
+    ".cm-lintRange-warning": { backgroundImage: "none", textDecoration: "underline wavy var(--ms-warning, #b45309) 1.5px", textUnderlineOffset: "3px" },
     ".cm-diagnostic-error": { borderLeftColor: "var(--orca-destructive)" },
-    ".cm-foldPlaceholder": { backgroundColor: "var(--orca-muted)", border: "none", color: "var(--orca-muted-foreground)" }
+    ".cm-foldPlaceholder": { backgroundColor: "var(--orca-background)", border: "1px solid var(--orca-border)", color: "var(--orca-foreground)" }
   });
   const highlight = HighlightStyle.define([
     { tag: [tags.keyword, tags.operatorKeyword, tags.controlKeyword, tags.definitionKeyword, tags.moduleKeyword, tags.self], color: "var(--ms-syn-keyword)" },
@@ -28550,6 +28602,8 @@ function CodeInput(props) {
       // a query still being typed, and holds its error until Run.
       ...fieldLanguage(props.language),
       ...editorTheme(),
+      ...props.lineNumbers ? [lineNumbers()] : [],
+      ...props.fold ? [foldPlaceholder(), foldGutter({ openText: "▾", closedText: "▸" }), keymap.of(foldKeymap)] : [],
       EditorView.lineWrapping,
       editable2.current.of(EditorView.editable.of(!props.disabled)),
       EditorView.contentAttributes.of({ "aria-label": props.label, id: id2 }),
@@ -28587,7 +28641,7 @@ function CodeInput(props) {
       v3.destroy();
       view2.current = null;
     };
-  }, [props.language, rows, IS_MAC2]);
+  }, [props.language, rows, props.lineNumbers, props.fold, IS_MAC2]);
   _2(() => {
     const v3 = view2.current;
     if (!v3 || props.value === void 0 || props.value === seen.current) return;
@@ -32713,7 +32767,7 @@ async function openCollection(nodeKey2) {
 function queryTabFor(ns) {
   return read(tabOrder).find((id2) => {
     const t4 = tab(id2);
-    return t4 && !t4.docTab && !t4.agg && t4.ns.connectionId === ns.connectionId && t4.ns.db === ns.db && t4.ns.collection === ns.collection;
+    return t4 && !t4.docTab && !t4.draft && !t4.agg && t4.ns.connectionId === ns.connectionId && t4.ns.db === ns.db && t4.ns.collection === ns.collection;
   });
 }
 async function openNamespace(ns, kind, text) {
@@ -32779,7 +32833,7 @@ function startQueryMode() {
   return m4 === "fields" ? "fields" : "shell";
 }
 function hasShellMode(t4) {
-  return !t4.shell && !t4.agg && !t4.docTab;
+  return !t4.shell && !t4.agg && !t4.docTab && !t4.draft;
 }
 function closeTab(id2) {
   const t4 = tab(id2);
@@ -32793,7 +32847,8 @@ function closeTab(id2) {
     delete next[id2];
     return next;
   });
-  if (read(view) === id2) set(view, rest[Math.min(at, rest.length - 1)] ?? "tree");
+  const back = t4?.draft && rest.includes(t4.draft.from) ? t4.draft.from : void 0;
+  if (read(view) === id2) set(view, back ?? rest[Math.min(at, rest.length - 1)] ?? "tree");
 }
 function closeTabsFor(connectionId) {
   for (const id2 of read(tabOrder)) if (tab(id2)?.ns.connectionId === connectionId) closeTab(id2);
@@ -32812,36 +32867,50 @@ async function loadFocus(id2) {
   let next;
   try {
     const { doc: doc3 } = await plugin.request("doc.get", { ns: t4.ns, id: f4.id }, { timeoutMs: 6e4 });
-    next = doc3 ? { doc: doc3, loading: false } : { doc: void 0, loading: false, error: "This document is no longer there: it was deleted, or its _id changed." };
+    next = doc3 ? { doc: doc3, loading: false, deleted: false } : { doc: void 0, loading: false, error: "This document is no longer there: it was deleted, or its _id changed." };
   } catch (error) {
     next = { loading: false, error: errorText(error) };
   }
   change(id2, (x2) => x2.focus && idKey(x2.focus.id) === idKey(f4.id) ? { focus: { ...x2.focus, ...next } } : {});
 }
-async function openDocument(id2, docId) {
-  patch(id2, { focus: newFocus(docId, startDocView()), editor: void 0, confirmDelete: void 0 });
-  await loadFocus(id2);
+function addTabAfter(fromId, t4) {
+  update(collTabs, (prev) => ({ ...prev, [t4.id]: t4 }));
+  update(tabOrder, (prev) => {
+    const at = prev.indexOf(fromId);
+    return at < 0 ? [...prev, t4.id] : [...prev.slice(0, at + 1), t4.id, ...prev.slice(at + 1)];
+  });
+  set(view, t4.id);
 }
-function closeDocument(id2) {
-  patch(id2, { focus: void 0, editor: void 0, confirmDelete: void 0 });
-}
-async function openDocumentTab(fromId, docId) {
+async function openDocument(fromId, docId, edit2 = false) {
   const from = tab(fromId);
   if (!from) return;
   const id2 = docTabIdFor(from.ns, docId);
-  if (tab(id2)) {
+  const open = tab(id2);
+  if (open) {
     set(view, id2);
-    await loadFocus(id2);
-    return;
+    if (edit2 && open.editor) return;
+  } else {
+    const title = `${from.ns.collection} · ${toShellInline(docId).slice(0, 24)}`;
+    addTabAfter(fromId, { ...newTab(id2, from.ns, from.kind, title), readOnly: from.readOnly, docTab: { id: docId }, focus: newFocus(docId, startDocView()) });
   }
-  const t4 = { ...newTab(id2, from.ns, from.kind, `${from.ns.collection} · ${toShellInline(docId).slice(0, 24)}`), readOnly: from.readOnly, docTab: { id: docId }, focus: newFocus(docId, from.focus?.view ?? startDocView()) };
-  update(collTabs, (prev) => ({ ...prev, [id2]: t4 }));
-  update(tabOrder, (prev) => {
-    const at = prev.indexOf(fromId);
-    return at < 0 ? [...prev, id2] : [...prev.slice(0, at + 1), id2, ...prev.slice(at + 1)];
-  });
-  set(view, id2);
   await loadFocus(id2);
+  if (edit2) {
+    change(
+      id2,
+      (t4) => t4.focus?.doc && !t4.focus.deleted && !t4.readOnly && !t4.editor ? { editor: { kind: "doc", mode: "edit", id: t4.focus.id, syntax: "shell", text: docText(t4.focus.doc, "shell") }, confirmDelete: void 0 } : {}
+    );
+  }
+}
+var drafts = 0;
+function draftTabId(ns) {
+  drafts += 1;
+  return `new-${hash([ns.connectionId, ns.db, ns.collection, String(Date.now()), String(drafts)])}`;
+}
+function openDraft(fromId, title, editor) {
+  const from = tab(fromId);
+  if (!from) return;
+  const id2 = draftTabId(from.ns);
+  addTabAfter(fromId, { ...newTab(id2, from.ns, from.kind, `${from.ns.collection} · ${title}`), readOnly: from.readOnly, draft: { from: fromId }, editor });
 }
 function setFocus(id2, values) {
   change(id2, (t4) => t4.focus ? { focus: { ...t4.focus, ...values } } : {});
@@ -33004,14 +33073,81 @@ async function setPageSize(id2, size) {
 }
 async function reloadPage(id2) {
   const t4 = tab(id2);
-  if (!t4) return;
+  if (!t4 || t4.draft) return;
   if (t4.docTab) return loadFocus(id2);
-  if (t4.focus) void loadFocus(id2);
   if (!t4.page) return runQuery(id2, false);
   const keepNotice = t4.notice;
   await goToPage(id2, t4.page.offset);
   patch(id2, { notice: keepNotice });
   void recount(id2);
+}
+async function afterWrite(id2) {
+  const t4 = tab(id2);
+  if (!t4) return;
+  await Promise.all([reloadPage(id2), refreshNamespace(t4.ns, [id2])]);
+}
+async function refreshNamespace(ns, except) {
+  const same3 = (x2) => x2.connectionId === ns.connectionId && x2.db === ns.db && x2.collection === ns.collection;
+  const work = [];
+  for (const id2 of read(tabOrder)) {
+    const t4 = tab(id2);
+    if (!t4 || except.includes(id2) || !same3(t4.ns) || t4.shell || t4.agg || t4.draft) continue;
+    if (t4.docTab) {
+      if (t4.focus && !t4.focus.deleted && !t4.focus.loading) work.push(loadFocus(id2));
+    } else if (t4.page) {
+      work.push(rereadPage(id2));
+    }
+  }
+  await Promise.all(work);
+}
+var rereading = /* @__PURE__ */ new Map();
+async function rereadPage(id2) {
+  if (rereading.has(id2)) {
+    rereading.set(id2, true);
+    return;
+  }
+  const t4 = tab(id2);
+  if (!t4?.page || !t4.spec || !t4.queryId || t4.loading) return;
+  rereading.set(id2, false);
+  const { runToken, page: before } = t4;
+  patch(id2, { loading: true });
+  const mine = () => {
+    const now = tab(id2);
+    return now && now.runToken === runToken && now.page === before ? now : void 0;
+  };
+  try {
+    const page = await plugin.request("query.page", { queryId: t4.queryId, ns: t4.ns, spec: t4.spec, offset: before.offset, pageSize: t4.pageSize }, { timeoutMs: 12e4 });
+    const now = mine();
+    if (now) {
+      const keys = new Set(rowKeys(page.docs));
+      patch(id2, {
+        ...dropBulkPreview(now),
+        page,
+        loading: false,
+        selectedRows: now.selectedRows.filter((k3) => keys.has(k3)),
+        ...followTreeKeys(now, before.docs, page.docs)
+      });
+      void recount(id2);
+    }
+  } catch {
+    if (mine()) patch(id2, { loading: false });
+  } finally {
+    const again = rereading.get(id2);
+    rereading.delete(id2);
+    if (again) await rereadPage(id2);
+  }
+}
+function followTreeKeys(t4, before, after) {
+  const oldKeys = rowKeys(before);
+  const at = new Map(rowKeys(after).map((k3, i4) => [k3, i4]));
+  const move = (key2) => {
+    const { row, path } = parseTreeKey(key2);
+    const k3 = oldKeys[row];
+    const to = k3 === void 0 || k3.startsWith("#") ? void 0 : at.get(k3);
+    return to === void 0 ? void 0 : treeKey(to, path);
+  };
+  const selected2 = t4.treeSelected === void 0 ? void 0 : move(t4.treeSelected);
+  return { treeExpanded: t4.treeExpanded.map(move).filter((k3) => k3 !== void 0), treeSelected: selected2 };
 }
 function sortBy(id2, column, direction) {
   const t4 = tab(id2);
@@ -33120,7 +33256,8 @@ function setNewFieldName(id2, name2) {
   change(id2, (t4) => t4.editor?.kind === "field" ? { editor: { ...t4.editor, newName: name2, error: void 0 } } : {});
 }
 function closeEditor(id2) {
-  patch(id2, { editor: void 0 });
+  if (tab(id2)?.draft) closeTab(id2);
+  else patch(id2, { editor: void 0 });
 }
 function editorError(id2, error) {
   change(id2, (t4) => t4.editor ? { editor: { ...t4.editor, error, saving: false } } : {});
@@ -33136,7 +33273,7 @@ function typedPath(name2) {
 async function saveField(id2) {
   const t4 = tab(id2);
   const e3 = t4?.editor;
-  if (!t4 || e3?.kind !== "field") return;
+  if (!t4 || e3?.kind !== "field" || e3.saving) return;
   const result = valueFromDraft(e3.draft);
   if (!result.ok) return editorError(id2, result.error);
   let path = e3.path;
@@ -33150,7 +33287,7 @@ async function saveField(id2) {
     const r3 = await plugin.request("doc.updateField", { ns: t4.ns, id: e3.id, path, value: result.value }, { timeoutMs: 6e4 });
     patch(id2, { editor: void 0 });
     say2(id2, "success", r3.modified ? `Saved ${path.join(".")}.` : `${path.join(".")} already had that value.`, "results");
-    await reloadPage(id2);
+    await afterWrite(id2);
   } catch (error) {
     editorError(id2, errorText(error));
   }
@@ -33158,13 +33295,13 @@ async function saveField(id2) {
 async function removeField(id2) {
   const t4 = tab(id2);
   const e3 = t4?.editor;
-  if (!t4 || e3?.kind !== "field" || e3.adding) return;
+  if (!t4 || e3?.kind !== "field" || e3.adding || e3.saving) return;
   change(id2, (x2) => x2.editor ? { editor: { ...x2.editor, saving: true, error: void 0 } } : {});
   try {
     await plugin.request("doc.updateField", { ns: t4.ns, id: e3.id, path: e3.path, remove: true }, { timeoutMs: 6e4 });
     patch(id2, { editor: void 0 });
     say2(id2, "success", `Removed ${e3.path.join(".")}.`, "results");
-    await reloadPage(id2);
+    await afterWrite(id2);
   } catch (error) {
     editorError(id2, errorText(error));
   }
@@ -33175,6 +33312,7 @@ function docText(doc3, syntax) {
 async function editDocument(id2, docId) {
   const t4 = tab(id2);
   if (!t4) return;
+  if (!t4.docTab) return openDocument(id2, docId, true);
   try {
     const doc3 = await fullDocument(t4, docId);
     patch(id2, { editor: { kind: "doc", mode: "edit", id: docId, syntax: "shell", text: docText(doc3, "shell") }, confirmDelete: void 0 });
@@ -33188,27 +33326,38 @@ async function cloneDocument(id2, docId) {
   try {
     const { _id: _drop, ...copy } = await fullDocument(t4, docId);
     void _drop;
-    patch(id2, { editor: { kind: "doc", mode: "clone", syntax: "shell", text: docText(copy, "shell") }, confirmDelete: void 0 });
+    openDraft(id2, `clone of ${toShellInline(docId).slice(0, 24)}`, { kind: "doc", mode: "clone", syntax: "shell", text: docText(copy, "shell") });
   } catch (error) {
     say2(id2, "danger", errorText(error), "results");
   }
 }
 function insertDocument(id2) {
-  patch(id2, { editor: { kind: "doc", mode: "insert", syntax: "shell", text: "{\n  \n}" }, confirmDelete: void 0 });
+  openDraft(id2, "new document", { kind: "doc", mode: "insert", syntax: "shell", text: "{\n  \n}" });
 }
 function setDocText(id2, text) {
-  change(id2, (t4) => t4.editor?.kind === "doc" ? { editor: { ...t4.editor, text, error: void 0 } } : {});
+  change(id2, (t4) => t4.editor?.kind === "doc" ? { editor: { ...t4.editor, text, error: void 0, switchError: void 0 } } : {});
 }
 function setDocSyntax(id2, syntax) {
   change(id2, (t4) => {
     const e3 = t4.editor;
     if (e3?.kind !== "doc" || e3.syntax === syntax) return {};
     try {
-      return { editor: { ...e3, syntax, text: docText(parseShell(e3.text), syntax), error: void 0 } };
+      return { editor: { ...e3, syntax, text: docText(parseShell(e3.text), syntax), error: void 0, switchError: void 0 } };
     } catch (error) {
-      return { editor: { ...e3, error: `Fix the document before switching: ${errorText(error)}` } };
+      return { editor: { ...e3, checked: e3.text, switchError: `Fix the document before switching: ${errorText(error)}` } };
     }
   });
+}
+function docProblem(e3, now = Date.now()) {
+  const problem = shellProblem(e3.text, "document", { now });
+  if (!problem) return { shown: false };
+  return { problem, shown: e3.checked === e3.text || settings2().liveCheck && !problem.unfinished };
+}
+function editorFields(t4) {
+  const query = queryTabFor(t4.ns);
+  const seen = /* @__PURE__ */ new Set([...t4.seenFields, ...query ? tab(query)?.seenFields ?? [] : []]);
+  if (t4.focus?.doc) fieldPaths(t4.focus.doc, "", seen);
+  return [...seen];
 }
 function parseDocText(text) {
   try {
@@ -33225,20 +33374,34 @@ function parseDocText(text) {
 async function saveDocument(id2) {
   const t4 = tab(id2);
   const e3 = t4?.editor;
-  if (!t4 || e3?.kind !== "doc") return;
+  if (!t4 || e3?.kind !== "doc" || e3.saving) return;
+  if (shellProblem(e3.text, "document", { now: Date.now() })) {
+    change(id2, (x2) => x2.editor?.kind === "doc" ? { editor: { ...x2.editor, checked: x2.editor.text } } : {});
+    return;
+  }
   const { doc: doc3, error } = parseDocText(e3.text);
   if (!doc3) return editorError(id2, error);
   change(id2, (x2) => x2.editor ? { editor: { ...x2.editor, saving: true, error: void 0 } } : {});
   try {
     if (e3.mode === "edit") {
-      const r3 = await plugin.request("doc.replace", { ns: t4.ns, id: e3.id, doc: doc3 }, { timeoutMs: 6e4 });
-      say2(id2, "success", r3.modified ? "Document saved." : "Nothing changed.", "results");
-    } else {
-      const r3 = await plugin.request("doc.insert", { ns: t4.ns, docs: [doc3] }, { timeoutMs: 6e4 });
-      say2(id2, "success", `Inserted a document with _id ${toShellInline(r3.insertedIds[0] ?? null)}.`, "results");
+      const r4 = await plugin.request("doc.replace", { ns: t4.ns, id: e3.id, doc: doc3 }, { timeoutMs: 6e4 });
+      say2(id2, "success", r4.modified ? "Document saved." : "Nothing changed.", "results");
+      patch(id2, { editor: void 0 });
+      await afterWrite(id2);
+      return;
     }
-    patch(id2, { editor: void 0 });
-    await reloadPage(id2);
+    const r3 = await plugin.request("doc.insert", { ns: t4.ns, docs: [doc3] }, { timeoutMs: 6e4 });
+    const done = `Inserted a document with _id ${toShellInline(r3.insertedIds[0] ?? null)} into ${nsLabel(t4.ns)}.`;
+    const to = (t4.draft && tab(t4.draft.from) ? t4.draft.from : void 0) ?? queryTabFor(t4.ns);
+    if (t4.draft && to) {
+      closeTab(id2);
+      set(view, to);
+      say2(to, "success", done, "results");
+    } else {
+      patch(id2, { editor: void 0 });
+      say2(id2, "success", done);
+    }
+    await refreshNamespace(t4.ns, []);
   } catch (error2) {
     editorError(id2, errorText(error2));
   }
@@ -33270,10 +33433,12 @@ async function deleteDocuments(id2, ids) {
     const r3 = await plugin.request("doc.deleteMany", { ns: t4.ns, ids }, { timeoutMs: 12e4 });
     patch(id2, { confirmDelete: void 0, selectedRows: [] });
     say2(id2, "success", `Deleted ${r3.deleted.toLocaleString("en-US")} document${r3.deleted === 1 ? "" : "s"} from ${nsLabel(t4.ns)}.`, "results");
-    const focused = t4.focus && ids.some((x2) => idKey(x2) === idKey(t4.focus.id));
-    if (focused && t4.docTab) return setFocus(id2, { deleted: true, doc: void 0, error: void 0 });
-    if (focused) patch(id2, { focus: void 0 });
-    await reloadPage(id2);
+    for (const docId of ids) {
+      const docTab = docTabIdFor(t4.ns, docId);
+      if (tab(docTab)) setFocus(docTab, { deleted: true, doc: void 0, error: void 0, loading: false });
+    }
+    if (t4.docTab) await refreshNamespace(t4.ns, [id2]);
+    else await afterWrite(id2);
   } catch (error) {
     patch(id2, { confirmDelete: void 0 });
     say2(id2, "danger", errorText(error), "results");
@@ -33282,7 +33447,7 @@ async function deleteDocuments(id2, ids) {
   }
 }
 function canUpdateMany(t4) {
-  return !t4.readOnly && t4.kind !== "view" && !t4.shell && !t4.agg && !t4.docTab;
+  return !t4.readOnly && t4.kind !== "view" && !t4.shell && !t4.agg && !t4.docTab && !t4.draft;
 }
 function usableId(id2) {
   return !hasTruncated(id2);
@@ -33374,7 +33539,7 @@ async function runUpdateMany(id2) {
   if (end?.status === "done" && end.result?.kind === "update") {
     patch(id2, { bulk: void 0, selectedRows: [] });
     say2(id2, "success", `Updated ${nsLabel(t4.ns)}: ${end.result.matched.toLocaleString("en-US")} matched, ${end.result.modified.toLocaleString("en-US")} modified.`, "results");
-    await reloadPage(id2);
+    await afterWrite(id2);
     return;
   }
   if (end) return fail2(end.message ?? `The update ended: ${end.status}.`);
@@ -35437,6 +35602,15 @@ function queryCompletions(kind, fields) {
       return [...names, ...STATEMENT, ...QUERY, ...HELPERS, ...LITERALS];
   }
 }
+function documentCompletions(paths) {
+  const names = /* @__PURE__ */ new Set();
+  for (const path of paths) for (const part of path.split(".")) if (part && !/^\d+$/.test(part)) names.add(part);
+  return [...[...names].map(fieldCompletion), ...HELPERS, ...LITERALS];
+}
+function fieldCompletion(label) {
+  if (/^[A-Za-z_$][\w$]*$/.test(label)) return { label, detail: "field", kind: "field" };
+  return { label, detail: "field", kind: "field", insert: `'${label.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'` };
+}
 function queryDiagnostics(what, text, message, now = Date.now()) {
   if (!text.trim()) return [];
   const problem = shellProblem(text, what, { now });
@@ -37075,7 +37249,7 @@ function Pair({ t: t4 }) {
   const d3 = t4.diff;
   if (!d3) return /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Select a document to see it on both sides." });
   if (d3.loading) return /* @__PURE__ */ u3(Skeleton, { lines: 4, label: "Reading both documents" });
-  if (d3.error) return /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: d3.error });
+  if (d3.error) return /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the documents", children: d3.error });
   return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
     d3.diffs && d3.diffs.length ? /* @__PURE__ */ u3(
       Table,
@@ -37501,7 +37675,7 @@ function Selected2({ t: t4 }) {
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(KeyValue, { label: `${f4.filename} details`, items: items2 }),
     p3?.loading ? /* @__PURE__ */ u3(Skeleton, { lines: 3, label: "Reading the start of the file" }) : null,
-    p3?.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: p3.error }) : null,
+    p3?.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the file", children: p3.error }) : null,
     p3?.data?.text !== void 0 ? /* @__PURE__ */ u3(Box, { gap: "xs", children: [
       /* @__PURE__ */ u3(CodeView, { label: `Start of ${f4.filename}`, code: p3.data.text, language: language3(f4.filename, f4.contentType), lineNumbers: true, maxHeight: "md" }),
       p3.data.cut ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `The first ${bytesText(64 * 1024)} of ${bytesText(f4.length)}.` }) : null
@@ -38699,7 +38873,7 @@ function copyItem(t4, label, text, why, done) {
 function plural(n3, one, many = `${one}s`) {
   return `${n3.toLocaleString("en-US")} ${n3 === 1 ? one : many}`;
 }
-function filterItems(t4, built, field, values, distinct, { builder, before } = {}) {
+function filterItems(t4, built, field, values, distinct, { builder } = {}) {
   const why = canFilterBySelection(t4) ? void 0 : "Only a collection’s own query has a filter: these results come from a script or a pipeline.";
   const disabled = why ?? built.error;
   const builderBlock = why ?? builder ?? (field ? void 0 : "This field has no name the Query Builder can use.");
@@ -38710,28 +38884,19 @@ function filterItems(t4, built, field, values, distinct, { builder, before } = {
       label: several ? `Filter by these ${distinct} values` : "Filter by this value",
       icon: "filter",
       ...disabled ? { disabled } : {},
-      run: guard2(t4.id, () => {
-        before?.();
-        return filterBySelection(t4.id, filter2, "replace");
-      })
+      run: guard2(t4.id, () => filterBySelection(t4.id, filter2, "replace"))
     },
     {
       label: several ? `Add these ${distinct} values to the filter` : "Add to the filter",
       icon: "add",
       ...disabled ? { disabled } : {},
-      run: guard2(t4.id, () => {
-        before?.();
-        return filterBySelection(t4.id, filter2, "merge");
-      })
+      run: guard2(t4.id, () => filterBySelection(t4.id, filter2, "merge"))
     },
     {
       label: several ? `Add these ${distinct} values to the Query Builder` : "Add to the Query Builder",
       icon: "filter",
       ...builderBlock ? { disabled: builderBlock } : {},
-      run: () => {
-        before?.();
-        addValuesToQuery(t4.id, field, values);
-      }
+      run: () => addValuesToQuery(t4.id, field, values)
     }
   ];
 }
@@ -38791,8 +38956,7 @@ function rowItems(t4, docs2) {
   const block2 = writeBlock(t4) ?? (hasId ? void 0 : "Documents without an _id (from a projection or a view) can't be edited here.");
   const open = one && "_id" in one && canOpenDocuments(t4) ? one._id : void 0;
   const entries2 = [
-    open !== void 0 ? { label: "Open", icon: "expand", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
-    open !== void 0 ? { label: "Open in a tab", icon: "file-text", run: guard2(t4.id, () => openDocumentTab(t4.id, open)) } : null,
+    open !== void 0 ? { label: "Open", icon: "file-text", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
     one ? {
       label: "Show in Tree",
       icon: "search",
@@ -38855,7 +39019,7 @@ function columnItems(t4, column) {
 function filterable(path) {
   return path.every((p3) => typeof p3 === "number" || p3 !== "" && !p3.includes(".") && !p3.startsWith("$"));
 }
-function fieldItems(t4, path, value, opened = false) {
+function fieldItems(t4, path, value) {
   const copies = [
     copyItem(t4, "Copy value", valueText3(value), hasTruncated(value) ? "This value is cut short here: open the document to copy it whole." : void 0, `Copied the value of ${pathText2(path)}.`),
     copyItem(t4, "Copy path", pathText2(path), void 0, `Copied ${pathText2(path)}.`)
@@ -38864,7 +39028,7 @@ function fieldItems(t4, path, value, opened = false) {
   const field = builderField(path);
   const projected = projectionKeeps(t4.spec?.projection, field) ? void 0 : `The projection changes ${field}, so the value shown is not the one stored.`;
   const built = projected ? { error: projected } : filterable(path) && field ? filterForValues(field, [value]) : { error: `${pathText2(path)} can't be named in a filter.` };
-  return [...copies, "separator", ...filterItems(t4, built, filterable(path) ? field : "", [value], 1, { builder: projected, before: opened ? () => closeDocument(t4.id) : void 0 })];
+  return [...copies, "separator", ...filterItems(t4, built, filterable(path) ? field : "", [value], 1, { builder: projected })];
 }
 function resultTreeMenu(id2, key2) {
   const t4 = tab(id2);
@@ -38884,8 +39048,7 @@ function resultTreeMenu(id2, key2) {
   }
   const open = "_id" in doc3 && canOpenDocuments(t4) ? doc3._id : void 0;
   return tidy([
-    open !== void 0 ? { label: "Open", icon: "expand", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
-    open !== void 0 ? { label: "Open in a tab", icon: "file-text", run: guard2(t4.id, () => openDocumentTab(t4.id, open)) } : null,
+    open !== void 0 ? { label: "Open", icon: "file-text", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
     "separator",
     { label: "Edit document", icon: "edit", ...block2 ? { disabled: block2 } : {}, run: guard2(t4.id, () => editDocument(t4.id, doc3._id)) },
     { label: "Add field", icon: "add", ...block2 ? { disabled: block2 } : {}, run: () => addField(t4.id, doc3._id) },
@@ -38906,7 +39069,7 @@ function documentTreeMenu(id2, key2) {
   return tidy([
     { label: "Edit field", icon: "edit", ...block2 ? { disabled: block2 } : path[0] === "_id" ? { disabled: "A document's _id can't be changed." } : {}, run: guard2(t4.id, () => editField(t4.id, f4.id, path)) },
     "separator",
-    ...fieldItems(t4, path, value, true)
+    ...fieldItems(t4, path, value)
   ]);
 }
 
@@ -38918,6 +39081,55 @@ function LongValues({ count: count3, full, onChange }) {
     /* @__PURE__ */ u3(Switch, { label: "Show long values in full", checked: full, onChange }),
     /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: full ? `${n3} long value${count3 === 1 ? " is" : "s are"} shown in full.` : `${n3} long value${count3 === 1 ? " is" : "s are"} shortened here. Copy as JSON copies ${count3 === 1 ? "it" : "them"} whole.` })
   ] });
+}
+
+// src/panel/tips.tsx
+var dismissedTips = atom("mongo-studio.dismissedTips", [], { persist: "storage" });
+function dismissed() {
+  const v3 = read(dismissedTips);
+  return Array.isArray(v3) ? v3.filter((x2) => typeof x2 === "string") : [];
+}
+function dismissTip(id2) {
+  update(dismissedTips, () => [.../* @__PURE__ */ new Set([...dismissed(), id2])]);
+}
+function showTipsAgain() {
+  update(dismissedTips, () => []);
+}
+var MOD = typeof navigator !== "undefined" && navigator.userAgent.includes("Mac") ? "⌘" : "Ctrl";
+var RIGHT_CLICK = [["Right-click"]];
+var OPEN2 = [["Enter"], ["Double-click"]];
+var SEVERAL = { keys: [[MOD, "click"], ["Shift", "click"]], does: "Select several rows: the menu then acts on all of them." };
+function TipView({ id: id2, title, lines }) {
+  if (dismissed().includes(id2)) return null;
+  return /* @__PURE__ */ u3(Tip, { id: id2, label: title, title, lines, onDismiss: () => dismissTip(id2) });
+}
+function ConnectionsTip() {
+  return /* @__PURE__ */ u3(
+    TipView,
+    {
+      id: "connections",
+      title: "Everything is in the right-click menu",
+      lines: [
+        { keys: [["Right-click"], ["Shift", "F10"]], does: "A connection, database or collection: everything it can do." },
+        { keys: [["Enter"]], does: "Connect, or open a collection." }
+      ]
+    }
+  );
+}
+function TableTip({ writable, filterable: filterable2 }) {
+  const lines = writable ? [{ keys: RIGHT_CLICK, does: "A row or a cell: open, edit, clone or delete it, or filter by its value." }, SEVERAL, { keys: OPEN2, does: "Edit the document, in a tab of its own." }] : filterable2 ? [{ keys: RIGHT_CLICK, does: "A row to open it, a cell to filter by its value." }, SEVERAL, { keys: OPEN2, does: "Open the document, in a tab of its own." }] : [{ keys: RIGHT_CLICK, does: "A row to copy it, or show it in the Tree view." }, { keys: OPEN2, does: "Show the document in the Tree view." }];
+  return /* @__PURE__ */ u3(TipView, { id: "table", title: "Right-click a row or a cell", lines });
+}
+function ResultsTreeTip({ writable, filterable: filterable2 }) {
+  const lines = writable ? [
+    { keys: RIGHT_CLICK, does: "A field: edit, copy or filter by it. A document: open, edit, clone or delete it." },
+    { keys: [["Enter"]], does: "Edit the field or the document." }
+  ] : [{ keys: RIGHT_CLICK, does: filterable2 ? "A field: copy or filter by it. A document: open it." : "A field or a document: copy it." }];
+  return /* @__PURE__ */ u3(TipView, { id: "results-tree", title: "Right-click a field or a document", lines });
+}
+function DocumentTip({ writable }) {
+  const lines = writable ? [{ keys: RIGHT_CLICK, does: "A field: edit it, or copy its value or path." }, { keys: [["Enter"]], does: "Edit the field." }] : [{ keys: RIGHT_CLICK, does: "A field: copy its value or path." }];
+  return /* @__PURE__ */ u3(TipView, { id: "document", title: "Right-click a field", lines });
 }
 
 // src/panel/results-view.tsx
@@ -39036,7 +39248,7 @@ function ResultTable({ t: t4, cols }) {
       }
     ),
     total > shown.length ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `Showing ${shown.length} of ${total} columns. Tree, JSON and Open show every field.` }) : null,
-    /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: selectionHint(t4) }),
+    /* @__PURE__ */ u3(TableTip, { writable: !t4.readOnly, filterable: canFilterBySelection(t4) }),
     /* @__PURE__ */ u3(HiddenSubDocuments, { t: t4, shown })
   ] });
 }
@@ -39122,10 +39334,6 @@ function ResultJson({ t: t4 }) {
     /* @__PURE__ */ u3(LongValues, { count: short.count, full: Boolean(t4.fullValues), onChange: (fullValues) => change(t4.id, () => ({ fullValues })) })
   ] });
 }
-function selectionHint(t4) {
-  if (!t4.readOnly) return "Right-click a row or a cell to open, edit, clone, delete or filter by it; with rows selected, it acts on all of them. Enter on a row edits it.";
-  return canFilterBySelection(t4) ? "Right-click a row to open it, or a cell to filter by its value. Enter on a row opens it." : "Right-click a row to copy it or look at it in the Tree view.";
-}
 var FILTER_PREVIEW_MAX = 300;
 function FilterBySelection({ t: t4, docs: docs2, cols }) {
   if (!canFilterBySelection(t4)) return null;
@@ -39159,10 +39367,6 @@ function FilterBySelection({ t: t4, docs: docs2, cols }) {
     error ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: error }) : filter2 ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: text.length > FILTER_PREVIEW_MAX ? `${text.slice(0, FILTER_PREVIEW_MAX - 1)}…` : text }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Choose columns: their values in the selected rows become the filter." })
   ] });
 }
-function TreeHint({ t: t4 }) {
-  const text = t4.readOnly ? canFilterBySelection(t4) ? "Right-click a field to copy it, filter by it or add it to the Query Builder, or a document to open it." : "Right-click a field or a document to copy it." : "Right-click a field to edit, copy or filter by it, or add it to the Query Builder; a document to open, edit, clone or delete it. Enter edits.";
-  return /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: text });
-}
 function HeaderSortNote({ t: t4 }) {
   const sort = activeHeaderSort(t4);
   const p3 = t4.page;
@@ -39191,7 +39395,7 @@ function Results2({ t: t4 }) {
     p3.truncated.length ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `${p3.truncated.length} document${p3.truncated.length === 1 ? " has" : "s have"} long values cut short here. Editing loads the whole document.` }) : null,
     p3.docs.length === 0 && !t4.loading ? /* @__PURE__ */ u3(EmptyState, { icon: "search", title: "No documents", description: p3.offset > 0 ? "There are no more results." : "Nothing matches this query." }) : cols ? /* @__PURE__ */ u3(ResultTable, { t: t4, cols }) : t4.resultView === "tree" ? /* @__PURE__ */ u3(ResultTree, { t: t4 }) : /* @__PURE__ */ u3(ResultJson, { t: t4 }),
     p3.docs.length && cols && selectedDocs(t4).length ? /* @__PURE__ */ u3(FilterBySelection, { t: t4, docs: selectedDocs(t4), cols }) : null,
-    p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ u3(TreeHint, { t: t4 }) : null
+    p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ u3(ResultsTreeTip, { writable: !t4.readOnly, filterable: canFilterBySelection(t4) }) : null
   ] });
 }
 
@@ -40643,113 +40847,6 @@ function AggregationTab({ id: id2 }) {
   ] });
 }
 
-// src/panel/document-view.tsx
-var VIEWS2 = Object.entries(DOC_VIEWS).map(([value, label]) => ({ value, label }));
-function entries(v3) {
-  return Array.isArray(v3) ? v3.map((x2, i4) => [i4, x2]) : Object.entries(v3);
-}
-function fieldItem2(path, v3, expanded2) {
-  const key2 = treeKey(0, path);
-  const name2 = path[path.length - 1];
-  const item = {
-    key: key2,
-    label: `${typeof name2 === "number" ? `[${name2}]` : name2}: ${valueText(v3, 120)}`,
-    description: BSON_TYPE_LABELS[bsonType(v3)],
-    icon: isContainer(v3) ? Array.isArray(v3) ? "layers" : "folder" : "file"
-  };
-  if (isContainer(v3) && entries(v3).length) {
-    if (expanded2.has(key2)) item.children = entries(v3).map(([k3, x2]) => fieldItem2([...path, k3], x2, expanded2));
-    else item.hasChildren = true;
-  }
-  return item;
-}
-function fieldHint(t4) {
-  const filter2 = t4.docTab ? "" : ", filter by it or add it to the Query Builder";
-  return t4.readOnly ? `Right-click a field to copy its value or path${filter2}.` : `Right-click a field to edit or copy it${filter2}. Enter edits.`;
-}
-function DocTree({ t: t4, f: f4, doc: doc3 }) {
-  const expanded2 = new Set(f4.expanded);
-  const items2 = Object.entries(doc3).map(([k3, v3]) => fieldItem2([k3], v3, expanded2));
-  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
-    /* @__PURE__ */ u3(
-      Tree,
-      {
-        label: "Fields",
-        items: items2,
-        expanded: f4.expanded,
-        ...f4.selected ? { selected: f4.selected } : {},
-        maxHeight: "lg",
-        menu: ({ key: key2 }) => documentTreeMenu(t4.id, key2),
-        onToggle: ({ key: key2, expanded: open }) => setFocus(t4.id, { expanded: open ? [.../* @__PURE__ */ new Set([...f4.expanded, key2])] : f4.expanded.filter((k3) => k3 !== key2 && !k3.startsWith(`${key2}/`)) }),
-        onSelect: ({ key: key2 }) => setFocus(t4.id, { selected: key2 }),
-        onAction: ({ key: key2 }) => {
-          const { path } = parseTreeKey(key2);
-          if (!t4.readOnly && path.length && path[0] !== "_id") void guard(t4.id, () => editField(t4.id, f4.id, path))();
-        }
-      }
-    ),
-    /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: fieldHint(t4) })
-  ] });
-}
-function DocBody({ t: t4, f: f4, doc: doc3 }) {
-  if (f4.view === "tree") return /* @__PURE__ */ u3(DocTree, { t: t4, f: f4, doc: doc3 });
-  const short = shortenLongStrings(doc3);
-  const shown = f4.fullValues ? doc3 : short.value;
-  const longValues = /* @__PURE__ */ u3(LongValues, { count: short.count, full: Boolean(f4.fullValues), onChange: (fullValues) => setFocus(t4.id, { fullValues }) });
-  if (f4.view === "shell") {
-    return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
-      /* @__PURE__ */ u3(CodeView, { label: "Document in shell syntax", code: toShell(shown), language: "javascript", lineNumbers: true, maxHeight: "lg" }),
-      longValues
-    ] });
-  }
-  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
-    /* @__PURE__ */ u3(Switch, { label: "Relaxed Extended JSON", checked: f4.relaxed, onChange: (relaxed) => setFocus(t4.id, { relaxed }) }),
-    /* @__PURE__ */ u3(CodeView, { label: "Document as Extended JSON", code: toJsonText(shown, f4.relaxed), language: "json", lineNumbers: true, maxHeight: "lg" }),
-    longValues
-  ] });
-}
-function DocumentView({ t: t4 }) {
-  const f4 = t4.focus;
-  if (!f4) return null;
-  const inTab2 = Boolean(t4.docTab);
-  const doc3 = f4.doc;
-  return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: toShellInline(f4.id) }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }], ...doc3 ? { detail: `${Object.keys(doc3).length} fields` } : {} })
-      ] }),
-      /* @__PURE__ */ u3(Toolbar, { label: "Open document", gap: "xs", children: [
-        /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f4.loading || f4.deleted, onPress: guard(t4.id, () => loadFocus(t4.id)) }),
-        !inTab2 ? /* @__PURE__ */ u3(IconButton, { icon: "file-text", label: "Open in a tab", variant: "ghost", size: "sm", disabled: f4.deleted, onPress: guard(t4.id, () => openDocumentTab(t4.id, f4.id)) }) : null,
-        inTab2 ? /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) }) : /* @__PURE__ */ u3(Button, { size: "sm", icon: "close", variant: "ghost", onPress: () => closeDocument(t4.id), children: "Back to results" })
-      ] })
-    ] }),
-    f4.deleted ? /* @__PURE__ */ u3(EmptyState, { icon: "delete", title: "Document deleted", description: `${toShellInline(f4.id)} is no longer in ${nsLabel(t4.ns)}.` }) : f4.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the document", children: f4.error }) : !doc3 ? /* @__PURE__ */ u3(Skeleton, { lines: 8, label: "Reading the document" }) : /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-      /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-        /* @__PURE__ */ u3(Toolbar, { label: "Show the document as", gap: "xs", children: VIEWS2.map((v3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: f4.view === v3.value ? "solid" : "ghost", tone: f4.view === v3.value ? "accent" : "neutral", onPress: () => setDocView(t4.id, v3.value), children: v3.label }, v3.value)) }),
-        /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", children: [
-          t4.readOnly ? /* @__PURE__ */ u3(Badge, { tone: "warning", children: "Read only" }) : null,
-          /* @__PURE__ */ u3(Button, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t4.id, () => copyAsJson(t4.id, [doc3], f4.relaxed)), children: "Copy as JSON" })
-        ] })
-      ] }),
-      /* @__PURE__ */ u3(DocBody, { t: t4, f: f4, doc: doc3 }),
-      !t4.readOnly ? /* @__PURE__ */ u3(Toolbar, { label: "Document actions", gap: "xs", children: [
-        /* @__PURE__ */ u3(Button, { size: "sm", icon: "edit", onPress: guard(t4.id, () => editDocument(t4.id, f4.id)), children: "Edit document" }),
-        /* @__PURE__ */ u3(Button, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t4.id, f4.id), children: "Add field" }),
-        /* @__PURE__ */ u3(Button, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t4.id, () => cloneDocument(t4.id, f4.id)), children: "Clone" }),
-        /* @__PURE__ */ u3(Button, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard(t4.id, () => askDeleteFocused(t4.id)), children: "Delete" })
-      ] }) : null
-    ] })
-  ] });
-}
-
-// src/panel/segmented.tsx
-function Segmented({ label, value, options: options4, onChange }) {
-  const columns = Math.min(6, Math.max(1, options4.length));
-  return /* @__PURE__ */ u3(Toolbar, { label, gap: "none", children: /* @__PURE__ */ u3(Box, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: o3.value === value ? "solid" : "ghost", onPress: () => o3.value !== value && onChange(o3.value), children: o3.label }, o3.value)) }) });
-}
-
 // src/panel/editors-view.tsx
 var guard4 = guardAt("results");
 function ValueInputs({ t: t4, draft }) {
@@ -40808,7 +40905,7 @@ function FieldEditorCard({ t: t4, e: e3 }) {
     /* @__PURE__ */ u3(ValueInputs, { t: t4, draft: e3.draft }),
     draftHint(e3.draft) ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: draftHint(e3.draft) }) : null,
     !result.ok && (e3.draft.text !== "" || e3.error) ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: result.error }) : null,
-    e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: e3.error }) : null,
+    e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Not saved", children: e3.error }) : null,
     /* @__PURE__ */ u3(Row, { gap: "xs", wrap: true, children: [
       /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || unchanged, onPress: guard4(t4.id, () => saveField(t4.id)), children: e3.saving ? "Saving…" : "Save field" }),
       /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => closeEditor(t4.id), children: "Cancel" }),
@@ -40816,12 +40913,21 @@ function FieldEditorCard({ t: t4, e: e3 }) {
     ] })
   ] }) });
 }
-function DocEditorCard({ t: t4, e: e3 }) {
-  const problem = e3.syntax === "shell" ? shellProblem(e3.text, "document") : parseDocText(e3.text).error;
-  const problemText = problem ? typeof problem === "string" ? problem : problem.message : null;
-  const title = e3.mode === "edit" ? "Edit document" : e3.mode === "clone" ? "Clone document" : "Insert document";
-  const description = e3.mode === "edit" ? `Replaces ${toShellInline(e3.id)} in ${nsLabel(t4.ns)}` : e3.mode === "clone" ? `A copy without its _id, inserted into ${nsLabel(t4.ns)}` : `Into ${nsLabel(t4.ns)}. Leave _id out to have one made.`;
-  return /* @__PURE__ */ u3(Card, { title, description, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+function docEditorHeading(t4, e3) {
+  switch (e3.mode) {
+    case "edit":
+      return { title: "Edit document", description: `Replaces ${toShellInline(e3.id)} in ${nsLabel(t4.ns)}.` };
+    case "clone":
+      return { title: "Clone document", description: `A copy without its _id, inserted into ${nsLabel(t4.ns)}.` };
+    case "insert":
+      return { title: "Insert document", description: `Into ${nsLabel(t4.ns)}. Leave _id out to have one made.` };
+  }
+}
+function DocEditorForm({ t: t4, e: e3 }) {
+  const { problem, shown } = docProblem(e3);
+  const save = guard4(t4.id, () => saveDocument(t4.id));
+  const at = problem ? Math.min(problem.offset, Math.max(0, e3.text.length - 1)) : 0;
+  return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(
       Select,
       {
@@ -40834,14 +40940,48 @@ function DocEditorCard({ t: t4, e: e3 }) {
         onChange: (v3) => setDocSyntax(t4.id, v3)
       }
     ),
-    /* @__PURE__ */ u3(Textarea, { label: "Document", rows: 18, value: e3.text, invalid: Boolean(problemText), onChange: (v3) => setDocText(t4.id, v3), onSubmit: () => void guard4(t4.id, () => saveDocument(t4.id))() }),
-    problemText ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: problemText }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Ctrl+Enter saves." }),
-    e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: e3.error }) : null,
+    e3.switchError ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: e3.switchError }) : null,
+    /* @__PURE__ */ u3(Box, { gap: GAP.tight, children: [
+      /* @__PURE__ */ u3(
+        CodeInput,
+        {
+          label: "Document",
+          value: e3.text,
+          language: e3.syntax === "shell" ? "javascript" : "json",
+          rows: 12,
+          maxRows: 32,
+          lineNumbers: true,
+          fold: true,
+          invalid: shown,
+          diagnostics: problem && shown ? [{ from: at, to: at + 1, message: problem.reason }] : [],
+          ...e3.syntax === "shell" ? { completions: documentCompletions(editorFields(t4)), quotes: `'"\`` } : {},
+          onChange: (v3) => setDocText(t4.id, v3),
+          onSubmit: () => void save()
+        }
+      ),
+      problem && shown ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: problem.message }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Ctrl+Enter saves." })
+    ] }),
+    e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Not saved", children: e3.error }) : null,
     /* @__PURE__ */ u3(Row, { gap: "xs", children: [
-      /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || Boolean(problemText), onPress: guard4(t4.id, () => saveDocument(t4.id)), children: e3.saving ? "Saving…" : e3.mode === "edit" ? "Save document" : "Insert" }),
+      /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || shown, onPress: save, children: e3.saving ? "Saving…" : e3.mode === "edit" ? "Save document" : "Insert" }),
       /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => closeEditor(t4.id), children: "Cancel" })
     ] })
-  ] }) });
+  ] });
+}
+function DraftView({ t: t4 }) {
+  const e3 = t4.editor?.kind === "doc" ? t4.editor : void 0;
+  const { title, description } = e3 ? docEditorHeading(t4, e3) : { title: "Document inserted", description: "" };
+  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
+    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
+      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
+        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: title }),
+        /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }] })
+      ] }),
+      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
+    ] }),
+    e3 ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: description }) : null,
+    e3 ? /* @__PURE__ */ u3(DocEditorForm, { t: t4, e: e3 }) : null
+  ] });
 }
 function Editors({ t: t4 }) {
   const pending = t4.confirmDelete;
@@ -40853,9 +40993,117 @@ function Editors({ t: t4 }) {
         /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => change(t4.id, () => ({ confirmDelete: void 0 })), children: "Cancel" })
       ] })
     ] }) }) : null,
-    t4.editor?.kind === "field" ? /* @__PURE__ */ u3(FieldEditorCard, { t: t4, e: t4.editor }) : null,
-    t4.editor?.kind === "doc" ? /* @__PURE__ */ u3(DocEditorCard, { t: t4, e: t4.editor }) : null
+    t4.editor?.kind === "field" ? /* @__PURE__ */ u3(FieldEditorCard, { t: t4, e: t4.editor }) : null
   ] });
+}
+
+// src/panel/document-view.tsx
+var VIEWS2 = Object.entries(DOC_VIEWS).map(([value, label]) => ({ value, label }));
+function entries(v3) {
+  return Array.isArray(v3) ? v3.map((x2, i4) => [i4, x2]) : Object.entries(v3);
+}
+function fieldItem2(path, v3, expanded2) {
+  const key2 = treeKey(0, path);
+  const name2 = path[path.length - 1];
+  const item = {
+    key: key2,
+    label: `${typeof name2 === "number" ? `[${name2}]` : name2}: ${valueText(v3, 120)}`,
+    description: BSON_TYPE_LABELS[bsonType(v3)],
+    icon: isContainer(v3) ? Array.isArray(v3) ? "layers" : "folder" : "file"
+  };
+  if (isContainer(v3) && entries(v3).length) {
+    if (expanded2.has(key2)) item.children = entries(v3).map(([k3, x2]) => fieldItem2([...path, k3], x2, expanded2));
+    else item.hasChildren = true;
+  }
+  return item;
+}
+function DocTree({ t: t4, f: f4, doc: doc3 }) {
+  const expanded2 = new Set(f4.expanded);
+  const items2 = Object.entries(doc3).map(([k3, v3]) => fieldItem2([k3], v3, expanded2));
+  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
+    /* @__PURE__ */ u3(
+      Tree,
+      {
+        label: "Fields",
+        items: items2,
+        expanded: f4.expanded,
+        ...f4.selected ? { selected: f4.selected } : {},
+        maxHeight: "lg",
+        menu: ({ key: key2 }) => documentTreeMenu(t4.id, key2),
+        onToggle: ({ key: key2, expanded: open }) => setFocus(t4.id, { expanded: open ? [.../* @__PURE__ */ new Set([...f4.expanded, key2])] : f4.expanded.filter((k3) => k3 !== key2 && !k3.startsWith(`${key2}/`)) }),
+        onSelect: ({ key: key2 }) => setFocus(t4.id, { selected: key2 }),
+        onAction: ({ key: key2 }) => {
+          const { path } = parseTreeKey(key2);
+          if (!t4.readOnly && path.length && path[0] !== "_id") void guard(t4.id, () => editField(t4.id, f4.id, path))();
+        }
+      }
+    ),
+    /* @__PURE__ */ u3(DocumentTip, { writable: !t4.readOnly })
+  ] });
+}
+function DocBody({ t: t4, f: f4, doc: doc3 }) {
+  if (f4.view === "tree") return /* @__PURE__ */ u3(DocTree, { t: t4, f: f4, doc: doc3 });
+  const short = shortenLongStrings(doc3);
+  const shown = f4.fullValues ? doc3 : short.value;
+  const longValues = /* @__PURE__ */ u3(LongValues, { count: short.count, full: Boolean(f4.fullValues), onChange: (fullValues) => setFocus(t4.id, { fullValues }) });
+  if (f4.view === "shell") {
+    return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
+      /* @__PURE__ */ u3(CodeView, { label: "Document in shell syntax", code: toShell(shown), language: "javascript", lineNumbers: true, maxHeight: "lg" }),
+      longValues
+    ] });
+  }
+  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
+    /* @__PURE__ */ u3(Switch, { label: "Relaxed Extended JSON", checked: f4.relaxed, onChange: (relaxed) => setFocus(t4.id, { relaxed }) }),
+    /* @__PURE__ */ u3(CodeView, { label: "Document as Extended JSON", code: toJsonText(shown, f4.relaxed), language: "json", lineNumbers: true, maxHeight: "lg" }),
+    longValues
+  ] });
+}
+function DocumentView({ t: t4 }) {
+  const f4 = t4.focus;
+  if (!f4) return null;
+  const doc3 = f4.doc;
+  const editing = t4.editor?.kind === "doc" ? t4.editor : void 0;
+  const heading2 = editing ? docEditorHeading(t4, editing) : void 0;
+  return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
+      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
+        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: toShellInline(f4.id) }),
+        /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }], ...doc3 ? { detail: `${Object.keys(doc3).length} fields` } : {} })
+      ] }),
+      /* @__PURE__ */ u3(Toolbar, { label: "Open document", gap: "xs", children: [
+        /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f4.loading, onPress: guard(t4.id, () => loadFocus(t4.id)) }),
+        /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
+      ] })
+    ] }),
+    f4.deleted ? /* @__PURE__ */ u3(EmptyState, { icon: "delete", title: "Document deleted", description: `${toShellInline(f4.id)} is no longer in ${nsLabel(t4.ns)}.` }) : editing && heading2 ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+      /* @__PURE__ */ u3(Box, { gap: "none", children: [
+        /* @__PURE__ */ u3(Heading, { level: 2, children: heading2.title }),
+        /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: heading2.description })
+      ] }),
+      /* @__PURE__ */ u3(DocEditorForm, { t: t4, e: editing })
+    ] }) : f4.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the document", children: f4.error }) : !doc3 ? /* @__PURE__ */ u3(Skeleton, { lines: 8, label: "Reading the document" }) : /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+      /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
+        /* @__PURE__ */ u3(Toolbar, { label: "Show the document as", gap: "xs", children: VIEWS2.map((v3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: f4.view === v3.value ? "solid" : "ghost", tone: f4.view === v3.value ? "accent" : "neutral", onPress: () => setDocView(t4.id, v3.value), children: v3.label }, v3.value)) }),
+        /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", children: [
+          t4.readOnly ? /* @__PURE__ */ u3(Badge, { tone: "warning", children: "Read only" }) : null,
+          /* @__PURE__ */ u3(Button, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t4.id, () => copyAsJson(t4.id, [doc3], f4.relaxed)), children: "Copy as JSON" })
+        ] })
+      ] }),
+      /* @__PURE__ */ u3(DocBody, { t: t4, f: f4, doc: doc3 }),
+      !t4.readOnly ? /* @__PURE__ */ u3(Toolbar, { label: "Document actions", gap: "xs", children: [
+        /* @__PURE__ */ u3(Button, { size: "sm", icon: "edit", onPress: guard(t4.id, () => editDocument(t4.id, f4.id)), children: "Edit document" }),
+        /* @__PURE__ */ u3(Button, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t4.id, f4.id), children: "Add field" }),
+        /* @__PURE__ */ u3(Button, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t4.id, () => cloneDocument(t4.id, f4.id)), children: "Clone" }),
+        /* @__PURE__ */ u3(Button, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard(t4.id, () => askDeleteFocused(t4.id)), children: "Delete" })
+      ] }) : null
+    ] })
+  ] });
+}
+
+// src/panel/segmented.tsx
+function Segmented({ label, value, options: options4, onChange }) {
+  const columns = Math.min(6, Math.max(1, options4.length));
+  return /* @__PURE__ */ u3(Toolbar, { label, gap: "none", children: /* @__PURE__ */ u3(Box, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: o3.value === value ? "solid" : "ghost", onPress: () => o3.value !== value && onChange(o3.value), children: o3.label }, o3.value)) }) });
 }
 
 // src/panel/update-view.tsx
@@ -40916,7 +41164,7 @@ function Preview3({ t: t4, p: p3, plan }) {
     s3?.tooBig ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "The document is too big to show here before and after, so it is cut down to its _id." }) : null,
     s3 ? /* @__PURE__ */ u3(CodeView, { label: "Before", code: toShell(s3.before), language: "javascript", maxHeight: "sm" }) : null,
     s3?.after ? /* @__PURE__ */ u3(CodeView, { label: "After", code: toShell(s3.after), language: "javascript", maxHeight: "sm" }) : null,
-    s3?.error ? /* @__PURE__ */ u3(Text, { size: "sm", tone: "danger", children: "Fix the update first: updateMany would stop at a document like this one, after changing others." }) : r3.count !== 0 ? /* @__PURE__ */ u3(Confirm, { t: t4, p: p3, plan }) : null
+    s3?.error ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: "Fix the update first: updateMany would stop at a document like this one, after changing others." }) : r3.count !== 0 ? /* @__PURE__ */ u3(Confirm, { t: t4, p: p3, plan }) : null
   ] });
 }
 function Confirm({ t: t4, p: p3, plan }) {
@@ -41167,11 +41415,17 @@ function CollectionTab({ id: id2 }) {
   const raw = read(collTabs)[id2];
   if (!raw) return null;
   const t4 = !raw.readOnly && read(connections)?.connections.find((c4) => c4.id === raw.ns.connectionId)?.readOnly ? { ...raw, readOnly: true } : raw;
-  if (t4.focus) {
+  if (t4.docTab) {
     return /* @__PURE__ */ u3(Box, { gap: "md", children: [
       /* @__PURE__ */ u3(TabNoticeView, { id: t4.id }),
       /* @__PURE__ */ u3(DocumentView, { t: t4 }),
       /* @__PURE__ */ u3(Editors, { t: t4 })
+    ] });
+  }
+  if (t4.draft) {
+    return /* @__PURE__ */ u3(Box, { gap: "md", children: [
+      /* @__PURE__ */ u3(TabNoticeView, { id: t4.id }),
+      /* @__PURE__ */ u3(DraftView, { t: t4 })
     ] });
   }
   return /* @__PURE__ */ u3(Box, { gap: "md", children: [
@@ -41351,7 +41605,7 @@ function serverSection(def) {
         onChange: (v3) => edit((d3) => d3.options.directConnection = v3)
       }
     ) : null,
-    errorFor("topology") ? /* @__PURE__ */ u3(Text, { tone: "danger", size: "sm", children: errorFor("topology") }) : null
+    errorFor("topology") ? /* @__PURE__ */ u3(Text, { tone: "danger", size: "xs", children: errorFor("topology") }) : null
   ] }) });
 }
 function authSection(def) {
@@ -41446,7 +41700,7 @@ function tlsSection(def) {
   const tls = def.tls;
   return /* @__PURE__ */ u3(Collapsible, { title: "TLS", description: tls.enabled ? "On" : "Off", defaultOpen: tls.enabled, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(Switch, { label: "Use TLS", checked: tls.enabled, onChange: (v3) => edit((d3) => d3.tls.enabled = v3) }),
-    errorFor("tls.enabled") ? /* @__PURE__ */ u3(Text, { tone: "danger", size: "sm", children: errorFor("tls.enabled") }) : null,
+    errorFor("tls.enabled") ? /* @__PURE__ */ u3(Text, { tone: "danger", size: "xs", children: errorFor("tls.enabled") }) : null,
     tls.enabled ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
       pemInput("CA certificate", tls.ca, "tlsCaPem", (s3) => edit((d3) => d3.tls.ca = s3), "tls.ca"),
       pemInput("Client certificate and key", tls.clientCert, "tlsCertPem", (s3) => edit((d3) => d3.tls.clientCert = s3), "tls.clientCert"),
@@ -41484,7 +41738,7 @@ function sshSection(def) {
         /* @__PURE__ */ u3(KeyValue, { label: "SSH server", items: [{ label: "Trusted host key", value: `SHA256 ${s3.knownHostKey.slice(0, 16)}…`, code: true }] }),
         /* @__PURE__ */ u3(Button, { size: "xs", variant: "ghost", icon: "remove", onPress: () => def.id && !read(formIsNew) ? void forgetHostKey(def.id) : edit((d3) => d3.ssh.knownHostKey = ""), children: "Forget the trusted host key" })
       ] }) : /* @__PURE__ */ u3(Text, { muted: true, size: "sm", children: "The server's host key is trusted the first time you connect, and checked every time after." }),
-      def.hosts.length > 1 || def.topology === "srv" ? /* @__PURE__ */ u3(Callout, { tone: "warning", icon: "info", children: "Through SSH, Mongo Studio connects to the first database host only." }) : null
+      def.hosts.length > 1 || def.topology === "srv" ? /* @__PURE__ */ u3(Callout, { tone: "warning", icon: "warning", children: "Through SSH, Mongo Studio connects to the first database host only." }) : null
     ] }) : null
   ] }) });
 }
@@ -41593,7 +41847,7 @@ var layout = atom("mongo-studio.layout", EMPTY, { persist: "workspace", version:
 var restored = false;
 var timer;
 function saveColl(t4) {
-  if (t4.shell) return void 0;
+  if (t4.shell || t4.draft) return void 0;
   const base2 = { id: t4.id, ns: t4.ns, kind: t4.kind, title: t4.title };
   if (t4.docTab) return { ...base2, type: "document", docId: t4.docTab.id, readOnly: t4.readOnly, docView: t4.focus?.view ?? "tree" };
   if (t4.agg) {
@@ -41652,7 +41906,9 @@ function currentLayout() {
     if (saved) tabs.push(saved);
   }
   const open = read(connections)?.connections.filter((c4) => c4.connected).map((c4) => c4.id) ?? [];
-  return { view: read(view), order: tabs.map((t4) => t4.id), tabs, expanded: read(expanded), selected: read(selected), open };
+  const current = read(view);
+  const draftFrom = colls[current]?.draft?.from;
+  return { view: draftFrom ?? current, order: tabs.map((t4) => t4.id), tabs, expanded: read(expanded), selected: read(selected), open };
 }
 function scheduleLayoutSave() {
   if (!restored) return;
@@ -42151,7 +42407,7 @@ function detailsBlock() {
   const key2 = read(selected);
   if (!d3 || !key2 || d3.key !== realKey(key2)) return null;
   if (d3.status === "loading") return /* @__PURE__ */ u3(Skeleton, { lines: 4, label: "Loading details" });
-  if (d3.status === "error") return /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: d3.error });
+  if (d3.status === "error") return /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the details", children: d3.error });
   const data = d3.data;
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(Separator, {}),
@@ -42224,7 +42480,7 @@ function TreeView() {
         )
       ] }),
       /* @__PURE__ */ u3(Separator, {}),
-      renameRow() ?? /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Right-click a connection, database or collection for its actions, or select it and press Shift+F10. Enter connects, or opens a collection." }),
+      renameRow() ?? /* @__PURE__ */ u3(ConnectionsTip, {}),
       noticeView,
       pending ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "warning", title: `Delete "${pending.name}"?`, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
         /* @__PURE__ */ u3(Text, { children: "The connection, its saved passwords and keys, and the saved tasks that use it are removed. Your databases are not touched." }),
@@ -42303,6 +42559,7 @@ function SettingsView() {
       /* @__PURE__ */ u3(Toggle, { s: s3, name: "confirmByName", label: "Type the name to confirm", description: "Before dropping a database, or updating every document of a collection." }),
       /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "These always ask: deleting a saved connection, dropping a user or a role, deleting a GridFS file, killing an operation, $out and $merge, and imports, copies, renames and tasks that drop or replace a collection." })
     ] }) }),
+    /* @__PURE__ */ u3(Card, { title: "Tips", description: "The tips under the tree, the results and a document, about right-click menus and keys. Got it puts one away.", children: /* @__PURE__ */ u3(Row, { children: /* @__PURE__ */ u3(Button, { icon: "lightbulb", variant: "outline", disabled: !dismissed().length, onPress: showTipsAgain, children: dismissed().length ? "Show tips again" : "Every tip is showing" }) }) }),
     /* @__PURE__ */ u3(Row, { children: /* @__PURE__ */ u3(Button, { icon: "refresh", variant: "ghost", disabled: isDefault(s3), onPress: () => void resetSettings(), children: "Reset to defaults" }) })
   ] });
 }
@@ -42392,7 +42649,7 @@ function Panel() {
     read(tabOrder).map((id2) => {
       const t4 = read(collTabs)[id2];
       if (t4) {
-        return /* @__PURE__ */ u3(Tab, { value: id2, label: t4.title, icon: t4.agg ? "layers" : TAB_ICONS[t4.kind] ?? "file-text", children: t4.agg ? /* @__PURE__ */ u3(AggregationTab, { id: id2 }) : /* @__PURE__ */ u3(CollectionTab, { id: id2 }) }, id2);
+        return /* @__PURE__ */ u3(Tab, { value: id2, label: t4.title, icon: t4.agg ? "layers" : t4.draft ? "add" : t4.docTab ? "file-text" : TAB_ICONS[t4.kind] ?? "file-text", children: t4.agg ? /* @__PURE__ */ u3(AggregationTab, { id: id2 }) : /* @__PURE__ */ u3(CollectionTab, { id: id2 }) }, id2);
       }
       const a3 = read(adminTabs)[id2];
       return a3 ? /* @__PURE__ */ u3(Tab, { value: id2, label: a3.title, icon: ADMIN_ICONS[a3.kind], children: /* @__PURE__ */ u3(AdminTabView, { id: id2 }) }, id2) : null;
@@ -42401,17 +42658,54 @@ function Panel() {
 }
 
 // src/ui/style.ts
+var STATUS = {
+  light: { info: "#2563eb", success: "#15803d", warning: "#b45309" },
+  dark: { info: "#60a5fa", success: "#4ade80", warning: "#fbbf24" }
+};
+var TIP = {
+  light: { violet: "#7c3aed", teal: "#0f766e" },
+  dark: { violet: "#a78bfa", teal: "#2dd4bf" }
+};
+var STATUS_TEXT_PCT = 80;
+var STATUS_TINT_PCT = 10;
+var MUTED_TEXT_PCT = 75;
+var SELECTED_PCT = 16;
+var FIELD_FILL_PCT = 4;
+var FIELD_BORDER_PCT = 45;
+var statusVars = (palette) => Object.entries(palette).map(([k3, v3]) => `--ms-${k3}: ${v3};`).join(" ");
+var tipVars = (palette) => Object.entries(palette).map(([k3, v3]) => `--ms-tip-${k3}: ${v3};`).join(" ");
+var derived2 = ["info", "success", "warning", "danger"].map((k3) => `--ms-${k3}-text: color-mix(in srgb, var(--ms-${k3}) ${STATUS_TEXT_PCT}%, var(--orca-foreground)); --ms-${k3}-bg: color-mix(in srgb, var(--ms-${k3}) ${STATUS_TINT_PCT}%, var(--orca-background));`).join("\n  ");
 var PANEL_CSS = SYNTAX_CSS + `
 :root {
   color-scheme: light dark;
-  --ms-success: #15803d;
-  --ms-warning: #b45309;
   --ms-radius: var(--orca-radius, 6px);
   --ms-mono: var(--orca-font-mono, var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace));
   --ms-sans: var(--orca-font-sans, var(--font-sans, system-ui, sans-serif));
+  /* States, from the theme's text, primary and ring colours rather than its accent colour, which
+     is its muted grey in Orca's light theme and barely shows. Selected is a flat fill twice as
+     strong as hover; focus is a 2px ring a step darker (or lighter) than the theme's. */
+  --ms-hover: color-mix(in srgb, var(--orca-foreground) 7%, transparent);
+  --ms-selected: color-mix(in srgb, var(--orca-primary) ${SELECTED_PCT}%, transparent);
+  --ms-selected-hover: color-mix(in srgb, var(--orca-primary) 20%, transparent);
+  --ms-focus: color-mix(in srgb, var(--orca-ring) 55%, var(--orca-foreground));
+  /* Secondary text (hints, descriptions, headers, captions): the theme's muted colour a step
+     toward its text colour, so it stays at 4.5:1 on cards, tints and selected rows as well. */
+  --ms-muted-text: color-mix(in srgb, var(--orca-muted-foreground) ${MUTED_TEXT_PCT}%, var(--orca-foreground));
+  /* Fields (inputs, selects, code fields, a switch's track): a fill and an edge of their own,
+     from the theme's text colours. Its --input is an edge colour in some themes and a fill
+     close to the background in others (Midnight), where fields vanished into the panel. */
+  --ms-field: color-mix(in srgb, var(--orca-foreground) ${FIELD_FILL_PCT}%, var(--orca-background));
+  --ms-field-border: color-mix(in srgb, var(--orca-muted-foreground) ${FIELD_BORDER_PCT}%, var(--orca-background));
+  /* Status */
+  ${statusVars(STATUS.light)}
   --ms-danger: var(--orca-destructive, #dc2626);
+  ${derived2}
+  /* Tip: a neutral fill inside a blue → violet → teal edge, its own button in violet. */
+  ${tipVars(TIP.light)}
+  --ms-tip-bg: color-mix(in srgb, var(--orca-foreground) 3%, var(--orca-background));
+  --ms-tip-text: color-mix(in srgb, var(--ms-tip-violet) ${STATUS_TEXT_PCT}%, var(--orca-foreground));
 }
-html.dark { --ms-success: #4ade80; --ms-warning: #fbbf24; }
+html.dark { ${statusVars(STATUS.dark)} ${tipVars(TIP.dark)} }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -42426,9 +42720,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-panel::-webkit-scrollbar-track, .ms-scroll::-webkit-scrollbar-track, .ms-panel::-webkit-scrollbar-corner, .ms-scroll::-webkit-scrollbar-corner { background: transparent; }
 .ms-icon { width: 16px; height: 16px; flex: none; }
 :focus-visible { outline: none; }
-.ms-focus:focus-visible, .ms-btn:focus-visible, .ms-input:focus-visible, .ms-select:focus-visible, .ms-tab:focus-visible,
-.ms-switch:focus-visible, .ms-row:focus-visible, .ms-treeitem:focus-visible, .ms-grid:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orca-ring) 50%, transparent);
+.ms-focus:focus-visible, .ms-btn:focus-visible, .ms-tab:focus-visible, .ms-switch:focus-visible, .ms-row:focus-visible, .ms-link:focus-visible {
+  outline: 2px solid var(--ms-focus); outline-offset: 1px;
 }
 
 /* Layout */
@@ -42464,16 +42757,16 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-box[data-border=neutral] { border: 1px solid var(--orca-border); }
 .ms-box[data-border=accent] { border: 1px solid var(--orca-primary); }
 .ms-box[data-border=danger] { border: 1px solid var(--ms-danger); }
-.ms-box[data-border=success] { border: 1px solid color-mix(in srgb, var(--ms-success) 50%, var(--orca-background)); }
+.ms-box[data-border=success] { border: 1px solid var(--ms-success); }
 .ms-box[data-border=warning] { border: 1px solid var(--ms-warning); }
 .ms-box[data-radius=sm] { border-radius: calc(var(--ms-radius) - 2px); } .ms-box[data-radius=md] { border-radius: var(--ms-radius); }
 .ms-box[data-radius=lg] { border-radius: calc(var(--ms-radius) + 2px); } .ms-box[data-radius=full] { border-radius: 9999px; }
 .ms-box[data-bg=muted], .ms-box[data-bg=neutral] { background: var(--orca-muted); }
 .ms-box[data-bg=card] { background: var(--orca-card); color: var(--orca-card-foreground); }
-.ms-box[data-bg=accent] { background: color-mix(in srgb, var(--orca-primary) 12%, var(--orca-background)); }
-.ms-box[data-bg=danger] { background: color-mix(in srgb, var(--ms-danger) 12%, var(--orca-background)); }
-.ms-box[data-bg=success] { background: color-mix(in srgb, var(--ms-success) 12%, var(--orca-background)); }
-.ms-box[data-bg=warning] { background: color-mix(in srgb, var(--ms-warning) 14%, var(--orca-background)); }
+.ms-box[data-bg=accent] { background: var(--ms-info-bg); }
+.ms-box[data-bg=danger] { background: var(--ms-danger-bg); }
+.ms-box[data-bg=success] { background: var(--ms-success-bg); }
+.ms-box[data-bg=warning] { background: var(--ms-warning-bg); }
 .ms-sep { flex: none; background: var(--orca-border); height: 1px; width: 100%; }
 .ms-sep[data-orientation=vertical] { width: 1px; height: auto; align-self: stretch; }
 
@@ -42481,14 +42774,14 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-text { min-width: 0; overflow-wrap: anywhere; color: var(--orca-foreground); }
 .ms-text[data-inline=false] { display: block; }
 .ms-text[data-size=md] { font-size: 16px; line-height: 24px; } .ms-text[data-size=sm] { font-size: 14px; line-height: 20px; } .ms-text[data-size=xs] { font-size: 12px; line-height: 16px; }
-[data-tone=accent] { color: var(--orca-primary); } [data-tone=danger] { color: var(--ms-danger); }
-[data-tone=muted] { color: var(--orca-muted-foreground); } [data-tone=success] { color: var(--ms-success); } [data-tone=warning] { color: var(--ms-warning); }
+[data-tone=accent] { color: var(--orca-primary); } [data-tone=danger] { color: var(--ms-danger-text); }
+[data-tone=muted] { color: var(--ms-muted-text); } [data-tone=success] { color: var(--ms-success-text); } [data-tone=warning] { color: var(--ms-warning-text); }
 .ms-text[data-weight=medium] { font-weight: 500; } .ms-text[data-weight=semibold] { font-weight: 600; }
 .ms-truncate, .ms-text[data-truncate=true] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-h1 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
 .ms-h2 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
-.ms-h3 { margin: 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--orca-muted-foreground); }
-.ms-muted { color: var(--orca-muted-foreground); }
+.ms-h3 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ms-muted-text); }
+.ms-muted { color: var(--ms-muted-text); }
 .ms-xs { font-size: 12px; line-height: 16px; }
 .ms-code { font-family: var(--ms-mono); font-size: 12px; background: var(--orca-muted); border-radius: 4px; padding: 2px 4px; }
 .ms-pre { margin: 0; overflow-x: auto; font-family: var(--ms-mono); font-size: 12px; background: var(--orca-muted); border: 1px solid var(--orca-border); border-radius: var(--ms-radius); padding: 8px; }
@@ -42508,17 +42801,21 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-btn[data-size=md] { height: 32px; padding: 0 14px; font-size: 14px; }
 .ms-btn[data-icon-only] { padding: 0; width: 28px; }
 .ms-btn[data-icon-only][data-size=xs] { width: 24px; } .ms-btn[data-icon-only][data-size=md] { width: 32px; }
-.ms-btn:disabled { opacity: .5; cursor: default; pointer-events: none; }
 .ms-btn[data-variant=outline] { border-color: var(--orca-border); background: var(--orca-background); }
-.ms-btn[data-variant=outline]:hover, .ms-btn[data-variant=ghost]:hover { background: var(--orca-accent); color: var(--orca-accent-foreground); }
+.ms-btn[data-variant=outline]:hover, .ms-btn[data-variant=ghost]:hover { background: var(--ms-hover); }
 .ms-btn[data-variant=secondary] { background: var(--orca-secondary); color: var(--orca-secondary-foreground); }
 .ms-btn[data-variant=secondary]:hover { background: color-mix(in srgb, var(--orca-secondary) 80%, var(--orca-foreground)); }
 .ms-btn[data-variant=default] { background: var(--orca-primary); color: var(--orca-primary-foreground); }
 .ms-btn[data-variant=default]:hover { background: color-mix(in srgb, var(--orca-primary) 90%, var(--orca-background)); }
 .ms-btn[data-variant=destructive] { background: var(--ms-danger); color: var(--orca-destructive-foreground, #fff); }
 .ms-btn[data-variant=destructive]:hover { background: color-mix(in srgb, var(--ms-danger) 90%, var(--orca-background)); }
-.ms-btn[data-variant=destructive-chip] { color: var(--ms-danger); border-color: color-mix(in srgb, var(--ms-danger) 35%, transparent); background: color-mix(in srgb, var(--ms-danger) 6%, transparent); }
-.ms-btn[data-variant=destructive-chip]:hover { background: color-mix(in srgb, var(--ms-danger) 14%, transparent); }
+.ms-btn[data-variant=destructive-chip] { color: var(--ms-danger-text); border-color: color-mix(in srgb, var(--ms-danger) 45%, transparent); background: var(--ms-danger-bg); }
+.ms-btn[data-variant=destructive-chip]:hover { background: color-mix(in srgb, var(--ms-danger) 18%, var(--orca-background)); }
+/* Disabled controls are greyed by colour rather than faded: the theme's muted text (4.5:1 on its
+   muted grey, Orca checks) on that grey, behind a dashed edge, so they read as inactive and stay
+   readable. Ghost buttons have no background or edge to change. */
+.ms-btn:disabled { cursor: default; pointer-events: none; color: var(--orca-muted-foreground); }
+.ms-btn:disabled:not([data-variant=ghost]) { background: var(--orca-muted); border: 1px dashed var(--orca-border); }
 
 /* Badges */
 .ms-badge { display: inline-flex; align-items: center; gap: 4px; flex: none; width: fit-content; white-space: nowrap; border-radius: 6px; border: 1px solid transparent; padding: 1px 7px; font-size: 12px; line-height: 16px; font-weight: 500; }
@@ -42533,17 +42830,17 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-label { font-size: 14px; line-height: 1; font-weight: 500; color: var(--orca-foreground); }
 .ms-label-control { font-size: 14px; line-height: 20px; color: var(--orca-foreground); cursor: pointer; }
 .ms-field-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.ms-field-error { font-size: 12px; line-height: 16px; color: var(--ms-danger); }
-.ms-field-desc { font-size: 12px; line-height: 16px; color: var(--orca-muted-foreground); }
+.ms-field-error { font-size: 12px; line-height: 16px; color: var(--ms-danger-text); }
+.ms-field-desc { font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
 .ms-input, .ms-select {
-  width: 100%; min-width: 0; height: 32px; padding: 4px 10px; border: 1px solid var(--orca-input); border-radius: var(--ms-radius);
-  background: transparent; font-size: 14px; color: var(--orca-foreground); outline: none;
+  width: 100%; min-width: 0; height: 32px; padding: 4px 10px; border: 1px solid var(--ms-field-border); border-radius: var(--ms-radius);
+  background: var(--ms-field); font-size: 14px; color: var(--orca-foreground); outline: none;
   transition: border-color .12s, box-shadow .12s;
 }
 .ms-input::placeholder { color: var(--orca-muted-foreground); }
-.ms-input:focus-visible, .ms-select:focus-visible { border-color: var(--orca-ring); }
+.ms-input:focus-visible, .ms-select:focus-visible { border-color: var(--ms-focus); box-shadow: 0 0 0 1px var(--ms-focus); }
 .ms-input[aria-invalid=true], .ms-select[aria-invalid=true] { border-color: var(--ms-danger); }
-.ms-input:disabled, .ms-select:disabled { opacity: .5; cursor: not-allowed; }
+.ms-input:disabled, .ms-select:disabled { cursor: not-allowed; background-color: var(--orca-muted); color: var(--orca-muted-foreground); border-style: dashed; }
 textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 6px 10px; }
 .ms-select { appearance: none; padding-right: 28px; cursor: pointer; background-repeat: no-repeat; background-position: right 8px center; background-size: 14px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
@@ -42553,18 +42850,22 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-radios { display: flex; flex-direction: column; gap: 8px; }
 .ms-radios[data-orientation=horizontal] { flex-direction: row; flex-wrap: wrap; gap: 6px 16px; }
 .ms-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.ms-switch { position: relative; flex: none; width: 32px; height: 18px; border-radius: 9999px; border: 1px solid transparent; padding: 0; cursor: pointer; background: var(--orca-input); transition: background-color .15s; }
+.ms-switch { position: relative; flex: none; width: 32px; height: 18px; border-radius: 9999px; border: 1px solid transparent; padding: 0; cursor: pointer; background: var(--ms-field-border); transition: background-color .15s; }
 .ms-switch[aria-checked=true] { background: var(--orca-primary); }
 .ms-switch::after { content: ''; position: absolute; top: 1px; left: 1px; width: 14px; height: 14px; border-radius: 9999px; background: var(--orca-background); transition: transform .15s; }
 .ms-switch[aria-checked=true]::after { transform: translateX(14px); }
-.ms-switch:disabled { opacity: .5; cursor: not-allowed; }
+.ms-switch:disabled { cursor: not-allowed; background: var(--orca-muted); border: 1px dashed var(--orca-muted-foreground); }
+.ms-switch:disabled::after { background: var(--orca-muted-foreground); }
+.ms-switch[aria-checked=true]:disabled { background: color-mix(in srgb, var(--orca-primary) 30%, var(--orca-muted)); }
+.ms-check input:disabled { cursor: not-allowed; }
+.ms-check:has(input:disabled) .ms-label-control { color: var(--orca-muted-foreground); cursor: not-allowed; }
 .ms-progress { height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--orca-primary) 20%, transparent); overflow: hidden; }
 .ms-progress > div { height: 100%; background: var(--orca-primary); transition: width .2s; }
 .ms-progress[data-indeterminate] > div { width: 30%; animation: ms-slide 1.2s ease-in-out infinite; }
 @keyframes ms-slide { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
 .ms-spin { animation: ms-rotate 1s linear infinite; }
 @keyframes ms-rotate { to { transform: rotate(360deg); } }
-.ms-spinner { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--orca-muted-foreground); }
+.ms-spinner { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ms-muted-text); }
 .ms-skeleton { display: flex; flex-direction: column; gap: 8px; }
 .ms-skeleton span { display: block; background: var(--orca-muted); animation: ms-pulse 2s ease-in-out infinite; }
 .ms-skeleton span[data-shape=text] { height: 12px; border-radius: 4px; }
@@ -42581,17 +42882,17 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-tab {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; margin-bottom: -1px; max-width: 220px;
   border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font-size: 13px; font-weight: 500;
-  color: var(--orca-muted-foreground); border-radius: 4px 4px 0 0;
+  color: var(--ms-muted-text); border-radius: 4px 4px 0 0;
 }
 .ms-tab > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-tab:hover { color: var(--orca-foreground); }
 .ms-tab[aria-selected=true] { color: var(--orca-foreground); border-bottom-color: var(--orca-foreground); }
-.ms-tab:disabled { opacity: .5; cursor: default; }
+.ms-tab:disabled { cursor: not-allowed; color: var(--orca-muted-foreground); text-decoration: line-through; }
 .ms-tabpanel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 /* Collapsible */
 .ms-coll-trigger { display: flex; align-items: center; justify-content: flex-start; width: 100%; text-align: left; border: 0; background: none; padding: 4px 0; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--orca-foreground); border-radius: 4px; }
-.ms-coll-trigger:disabled { cursor: default; opacity: .6; }
+.ms-coll-trigger:disabled { cursor: default; color: var(--orca-muted-foreground); }
 .ms-coll-trigger .ms-chev { transition: transform .15s; color: var(--orca-muted-foreground); }
 .ms-coll-trigger[aria-expanded=true] .ms-chev { transform: rotate(90deg); }
 .ms-coll-content { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; min-width: 0; }
@@ -42599,22 +42900,76 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }
 .ms-card-title { font-size: 14px; font-weight: 600; }
-.ms-card-desc { font-size: 12px; color: var(--orca-muted-foreground); }
-.ms-callout { display: flex; flex-direction: column; gap: 4px; min-width: 0; border-left: 2px solid var(--orca-border); padding: 2px 0 2px 12px; font-size: 14px; }
-.ms-callout-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 13px; }
+.ms-card-desc { font-size: 12px; color: var(--ms-muted-text); }
+/* A callout is told apart by its colour, its tinted background and its icon: an error, a warning
+   and a success never look alike at a glance. */
+.ms-callout {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px;
+  border-left: 3px solid var(--orca-muted-foreground); border-radius: 0 var(--ms-radius) var(--ms-radius) 0;
+  padding: 8px 12px; background: color-mix(in srgb, var(--orca-foreground) 4%, var(--orca-background));
+}
+.ms-callout-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
 .ms-callout-title .ms-icon { width: 1em; height: 1em; }
-.ms-callout[data-tone=neutral] { border-color: var(--orca-muted-foreground); }
-.ms-callout[data-tone=neutral] .ms-callout-title { color: var(--orca-muted-foreground); }
-.ms-callout[data-tone=accent] { border-color: var(--orca-primary); }
-.ms-callout[data-tone=success] { border-color: var(--ms-success); } .ms-callout[data-tone=warning] { border-color: var(--ms-warning); } .ms-callout[data-tone=danger] { border-color: var(--ms-danger); }
+.ms-callout[data-tone=neutral] .ms-callout-title { color: var(--ms-muted-text); }
+.ms-callout[data-tone=accent] { border-color: var(--ms-info); background: var(--ms-info-bg); }
+.ms-callout[data-tone=accent] .ms-callout-title { color: var(--ms-info-text); }
+.ms-callout[data-tone=success] { border-color: var(--ms-success); background: var(--ms-success-bg); }
+.ms-callout[data-tone=warning] { border-color: var(--ms-warning); background: var(--ms-warning-bg); }
+.ms-callout[data-tone=danger] { border-color: var(--ms-danger); background: var(--ms-danger-bg); }
 .ms-callout-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; color: var(--orca-foreground); }
 .ms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
 .ms-listitem { display: flex; width: 100%; align-items: flex-start; gap: 8px; border-radius: var(--ms-radius); padding: 6px 8px; text-align: left; border: 0; background: none; }
-button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[data-current=true] { background: var(--orca-accent); }
+button.ms-listitem { cursor: pointer; } button.ms-listitem:hover { background: var(--ms-hover); }
+.ms-listitem[data-current=true] { background: var(--ms-selected); }
+button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hover); }
 .ms-kv { margin: 0; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 6px 12px; font-size: 14px; min-width: 0; }
-.ms-kv dt { color: var(--orca-muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-kv dt { color: var(--ms-muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .ms-kv dd[data-code=true] { font-family: var(--ms-mono); font-size: 12px; }
+/* Tip: how to use what it sits under, as keys and a few words. The first time it shows in a
+   panel run it slides in, a light sweeps across it, and its keys press one after the other, so
+   the eye goes to it once; after that it sits still until Got it puts it away. */
+.ms-tip {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  margin: 8px 12px 4px; padding: 12px 16px; border-radius: calc(var(--ms-radius) + 2px); border: 1px solid transparent;
+  background: linear-gradient(var(--ms-tip-bg), var(--ms-tip-bg)) padding-box,
+    linear-gradient(120deg, var(--ms-info), var(--ms-tip-violet), var(--ms-tip-teal)) border-box;
+}
+.ms-tip-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ms-tip-icon { color: var(--ms-warning); }
+.ms-tip-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--orca-foreground); }
+.ms-tip-head .ms-btn { border-radius: 9999px; border-color: color-mix(in srgb, var(--ms-tip-violet) 45%, var(--orca-border)); color: var(--ms-tip-text); }
+.ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-tip-violet) 16%, var(--orca-background)); }
+.ms-tip-lines { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 8px 20px; align-items: baseline; }
+.ms-tip-line { display: contents; }
+.ms-tip-line dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ms-tip-line dd { margin: 0; font-size: 12px; line-height: 18px; color: var(--orca-foreground); }
+.ms-tip-combo { display: inline-flex; align-items: center; gap: 6px; }
+.ms-tip-or, .ms-tip-plus { font-size: 11px; color: var(--ms-muted-text); }
+.ms-kbd {
+  display: inline-block; font: 600 11px/16px var(--ms-sans); white-space: nowrap; padding: 0 8px; border-radius: 4px;
+  color: var(--orca-foreground); background: var(--orca-background);
+  border: 1px solid var(--ms-field-border); border-bottom-width: 2px;
+}
+.ms-tip[data-fresh=true] { animation: ms-tip-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+.ms-tip[data-fresh=true]::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
+  background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--ms-tip-violet) 22%, transparent) 50%, transparent 75%);
+  animation: ms-tip-shine 1.1s .35s ease-in-out both;
+}
+.ms-tip[data-fresh=true] .ms-tip-icon { animation: ms-tip-glow 1.2s .3s ease-in-out both; }
+.ms-tip[data-fresh=true] .ms-kbd { animation: ms-key-press .45s ease-in-out both; animation-delay: calc(.6s + var(--i) * .14s); }
+@keyframes ms-tip-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes ms-tip-shine { to { transform: translateX(110%); } }
+@keyframes ms-tip-glow { 0%, 100% { transform: none; } 30% { transform: scale(1.35) rotate(-12deg); filter: drop-shadow(0 0 6px var(--ms-warning)); } 60% { transform: scale(1.1) rotate(8deg); } }
+@keyframes ms-key-press {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(1px); border-bottom-width: 1px; margin-bottom: 1px; background: color-mix(in srgb, var(--ms-tip-violet) 22%, var(--orca-background)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-tip-violet) 25%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-tip[data-fresh=true], .ms-tip[data-fresh=true]::after, .ms-tip[data-fresh=true] .ms-tip-icon, .ms-tip[data-fresh=true] .ms-kbd { animation: none; }
+  .ms-tip[data-fresh=true]::after { display: none; }
+}
 .ms-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
 /* Its own icon only: the buttons under it keep theirs. */
 .ms-empty > .ms-icon { width: 24px; height: 24px; color: var(--orca-muted-foreground); }
@@ -42626,44 +42981,52 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-grid-scroll[data-max-height=sm] { max-height: 16rem; } .ms-grid-scroll[data-max-height=md] { max-height: 24rem; } .ms-grid-scroll[data-max-height=lg] { max-height: 32rem; }
 .ms-grid-inner { position: relative; min-width: 100%; }
 .ms-grid-head { position: sticky; top: 0; z-index: 1; display: grid; border-bottom: 1px solid var(--orca-border); background: color-mix(in srgb, var(--orca-muted) 92%, var(--orca-background)); }
-.ms-grid-th { display: flex; align-items: center; height: 32px; min-width: 0; padding: 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--orca-muted-foreground); }
+.ms-grid-th { display: flex; align-items: center; height: 32px; min-width: 0; padding: 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ms-muted-text); }
 .ms-grid-th button { display: flex; align-items: center; gap: 4px; min-width: 0; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
 .ms-grid-th button:hover { color: var(--orca-foreground); }
 .ms-grid-th .ms-icon { width: 12px; height: 12px; }
 [data-cell-align=center] { justify-content: center; } [data-cell-align=end] { justify-content: flex-end; font-variant-numeric: tabular-nums; }
 .ms-grid-row { position: absolute; left: 0; right: 0; display: grid; align-items: center; height: 32px; cursor: default; border-bottom: 1px solid color-mix(in srgb, var(--orca-border) 60%, transparent); }
-.ms-grid-row:hover, .ms-grid-row[data-current=true] { background: var(--orca-accent); }
-.ms-grid:focus-visible .ms-grid-row[data-active=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orca-ring) 40%, transparent); }
-.ms-grid-row[aria-disabled=true] { opacity: .5; }
+.ms-grid:focus-visible { border-color: var(--ms-focus); }
+.ms-grid-row:hover { background: var(--ms-hover); }
+.ms-grid-row[data-current=true] { background: var(--ms-selected); }
+.ms-grid-row[data-current=true]:hover { background: var(--ms-selected-hover); }
+/* The keyboard's row, or its cell when it is on one. */
+.ms-grid:focus-visible .ms-grid-row[data-active=true]:not(:has([data-active-cell=true])) { box-shadow: inset 0 0 0 2px var(--ms-focus); }
+.ms-grid-row[aria-disabled=true] { color: var(--orca-muted-foreground); cursor: not-allowed; }
 .ms-grid-td { display: flex; align-items: center; min-width: 0; padding: 0 8px; }
 .ms-grid-td .ms-icon { width: 16px; height: 16px; }
-.ms-grid-empty { padding: 12px 8px; text-align: center; color: var(--orca-muted-foreground); }
-.ms-grid-loading { position: absolute; left: 0; right: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--orca-muted-foreground); }
+.ms-grid-empty { padding: 12px 8px; text-align: center; color: var(--ms-muted-text); }
+.ms-grid-loading { position: absolute; left: 0; right: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--ms-muted-text); }
 
 /* Tree */
 .ms-tree { display: flex; flex-direction: column; min-width: 0; overflow-y: auto; font-size: 14px; }
 .ms-tree[data-max-height=sm] { max-height: 16rem; } .ms-tree[data-max-height=md] { max-height: 24rem; } .ms-tree[data-max-height=lg] { max-height: 32rem; }
 .ms-treeitem { display: flex; align-items: center; gap: 4px; height: 28px; min-width: 0; padding-right: 8px; border-radius: var(--ms-radius); cursor: pointer; outline: none; flex: none; }
-.ms-treeitem:hover, .ms-treeitem[data-current=true] { background: var(--orca-accent); }
-.ms-treeitem[aria-disabled=true] { cursor: not-allowed; opacity: .5; }
+.ms-treeitem:hover { background: var(--ms-hover); }
+.ms-treeitem[data-current=true] { background: var(--ms-selected); }
+.ms-treeitem[data-current=true]:hover { background: var(--ms-selected-hover); }
+.ms-treeitem:focus-visible { box-shadow: inset 0 0 0 2px var(--ms-focus); }
+.ms-treeitem[aria-disabled=true] { cursor: not-allowed; color: var(--orca-muted-foreground); }
 .ms-tree-twisty { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; color: var(--orca-muted-foreground); }
 .ms-tree-twisty .ms-icon { transition: transform .15s; }
 .ms-tree-twisty[data-expanded=true] .ms-icon { transform: rotate(90deg); }
 .ms-treeitem > .ms-icon { color: var(--orca-muted-foreground); }
-.ms-tree-loading { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; color: var(--orca-muted-foreground); flex: none; }
+.ms-tree-loading { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; color: var(--ms-muted-text); flex: none; }
 
 /* Code */
 .ms-codeview { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ms-codeview figcaption { font-family: var(--ms-mono); font-size: 12px; color: var(--orca-muted-foreground); display: flex; align-items: center; gap: 8px; }
+.ms-codeview figcaption { font-family: var(--ms-mono); font-size: 12px; color: var(--ms-muted-text); display: flex; align-items: center; gap: 8px; }
 .ms-codeview figcaption .ms-fold-actions { margin-left: auto; display: inline-flex; flex: none; gap: 2px; }
-.ms-codeview figcaption button { white-space: nowrap; border: 0; background: none; color: var(--orca-muted-foreground); cursor: pointer; font: inherit; padding: 0 4px; border-radius: 4px; }
-.ms-codeview figcaption button:hover { color: var(--orca-foreground); background: var(--orca-accent); }
+.ms-codeview figcaption button { white-space: nowrap; border: 0; background: none; color: var(--ms-muted-text); cursor: pointer; font: inherit; padding: 0 4px; border-radius: 4px; }
+.ms-codeview figcaption button:hover { color: var(--orca-foreground); background: var(--ms-hover); }
+.ms-codeview figcaption button:focus-visible { outline: 2px solid var(--ms-focus); outline-offset: -1px; }
 .ms-cm { min-width: 0; border: 1px solid var(--orca-border); border-radius: var(--ms-radius); overflow: hidden; background: var(--orca-muted); }
 .ms-cm[data-max-height=sm] .cm-scroller { max-height: 16rem; } .ms-cm[data-max-height=md] .cm-scroller { max-height: 24rem; } .ms-cm[data-max-height=lg] .cm-scroller { max-height: 32rem; }
 .ms-cm .cm-editor { font-size: 12px; }
 .ms-cm .cm-editor.cm-focused { outline: none; }
-.ms-codeinput { border: 1px solid var(--orca-input); border-radius: var(--ms-radius); background: transparent; transition: border-color .12s, box-shadow .12s; }
-.ms-codeinput:focus-within { border-color: var(--orca-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--orca-ring) 50%, transparent); }
+.ms-codeinput { border: 1px solid var(--ms-field-border); border-radius: var(--ms-radius); background: var(--ms-field); transition: border-color .12s, box-shadow .12s; }
+.ms-codeinput:focus-within { border-color: var(--ms-focus); box-shadow: 0 0 0 1px var(--ms-focus); }
 .ms-codeinput[aria-invalid=true] { border-color: var(--ms-danger); }
 .ms-codeinput .cm-editor { font-size: 13px; background: transparent; }
 .ms-codeinput .cm-editor.cm-focused { outline: none; }
@@ -42677,9 +43040,11 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-codeinput .cm-editor, .ms-codeinput .cm-gutters { background: transparent !important; }
 .ms-cm .cm-content { padding: 8px 0; }
 .ms-cm .cm-gutters { border-right: 1px solid var(--orca-border) !important; }
-.ms-cm .cm-foldGutter .cm-gutterElement { cursor: pointer; padding: 0 4px; color: var(--orca-muted-foreground); }
-.ms-cm .cm-foldGutter .cm-gutterElement:hover { color: var(--orca-foreground); }
-.ms-cm .cm-foldPlaceholder, .ms-codeinput .cm-foldPlaceholder { cursor: pointer; padding: 0 4px; border-radius: 4px; background: var(--orca-accent); color: var(--orca-muted-foreground); font-family: var(--ms-sans); font-size: 11px; }
+.ms-codeinput .cm-gutters { border-right: 1px solid var(--orca-border) !important; }
+.ms-cm .cm-foldGutter .cm-gutterElement, .ms-codeinput .cm-foldGutter .cm-gutterElement { cursor: pointer; padding: 0 4px; color: var(--orca-muted-foreground); }
+.ms-cm .cm-foldGutter .cm-gutterElement:hover, .ms-codeinput .cm-foldGutter .cm-gutterElement:hover { color: var(--orca-foreground); }
+.ms-cm .cm-foldPlaceholder, .ms-codeinput .cm-foldPlaceholder { cursor: pointer; padding: 0 4px; border-radius: 4px; border: 1px solid var(--orca-border); background: var(--orca-background); color: var(--orca-foreground); font-family: var(--ms-sans); font-size: 12px; }
+.ms-cm .cm-foldPlaceholder:hover, .ms-codeinput .cm-foldPlaceholder:hover { border-color: var(--orca-ring); }
 .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--ms-mono); font-size: 12px; max-height: 16em; }
 .cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: 2px 8px; }
 .cm-tooltip-lint { font-size: 12px; padding: 0; }
@@ -42693,13 +43058,13 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 }
 .ms-menu-item { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: calc(var(--ms-radius) - 2px); cursor: default; outline: none; user-select: none; }
 .ms-menu-item .ms-icon { width: 14px; height: 14px; color: var(--orca-muted-foreground); }
-.ms-menu-item[data-active] { background: var(--orca-accent); color: var(--orca-accent-foreground); }
-.ms-menu-item[data-danger] { color: var(--ms-danger); }
+.ms-menu-item[data-active] { background: var(--ms-hover); }
+.ms-menu-item[data-danger] { color: var(--ms-danger-text); }
 .ms-menu-item[data-danger] .ms-icon { color: currentColor; }
-.ms-menu-item[aria-disabled=true] { opacity: .5; }
+.ms-menu-item[aria-disabled=true] { color: var(--orca-muted-foreground); }
 .ms-menu-sep { height: 1px; margin: 4px -4px; background: var(--orca-border); }
 .ms-grid-td[data-menu-cell=true] { background: color-mix(in srgb, var(--orca-primary) 16%, transparent); box-shadow: inset 0 0 0 1px var(--orca-primary); }
-.ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orca-ring) 70%, transparent); }
+.ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 2px var(--ms-focus); }
 `;
 
 // src/ui/page.tsx

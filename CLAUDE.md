@@ -97,6 +97,11 @@ Skills: `/dev-plugin` (load, reload, inspect, screenshot), `/test` (which tests,
 
 ## Conventions
 
+- Which component says what (a notice, a field's error, a callout, a hint) and when to use a card,
+  a collapsible or a tab of its own: "Messages and layout in the panel" in `CONTRIBUTING.md`.
+  Colours come only from the `--ms-*` tokens in `src/ui/style.ts`; `src/ui/contrast.spec.ts`
+  holds them (and the syntax colours) to 4.5:1 in Orca's default themes.
+
 - An item's actions (a tree node, a result row, cell or field, a tab) go in its right-click menu
   (`*-menu.ts`, see `src/panel/menu.ts`), not in a bar of buttons under it. Actions on a whole
   tab or view stay visible as buttons.

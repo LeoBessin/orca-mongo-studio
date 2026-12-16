@@ -10,7 +10,7 @@ import type {
   GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
   MarkdownProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
   SkeletonProps, SliderProps, SpinnerProps, StackProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
-  TextProps, ToolbarProps, TreeItem, TreeProps
+  TextProps, TipProps, ToolbarProps, TreeItem, TreeProps
 } from './types'
 import { Icon } from './icons'
 import { openExternal } from './services'
@@ -262,8 +262,9 @@ export function Card({ title, description, children }: CardProps & Kids) {
   )
 }
 
-const CALLOUT_TITLE = { neutral: 'Note', accent: 'Important', success: 'Tip', warning: 'Warning', danger: 'Caution' } as const
-const CALLOUT_ICON = { neutral: 'info', accent: 'info', success: 'lightbulb', warning: 'warning', danger: 'error' } as const
+// A callout without a title is headed by what it reports, never by advice ("Tip", "Caution").
+const CALLOUT_TITLE = { neutral: 'Note', accent: 'Note', success: 'Done', warning: 'Warning', danger: 'Error' } as const
+const CALLOUT_ICON = { neutral: 'info', accent: 'info', success: 'check', warning: 'warning', danger: 'error' } as const
 
 export function Callout({ tone, title, icon, children }: CalloutProps & Kids) {
   const t = tone ?? 'neutral'
@@ -303,6 +304,44 @@ export function ListItem(props: ListItemProps & Kids) {
         <div class="ms-listitem" data-current={props.current ?? false}>{content}</div>
       )}
     </li>
+  )
+}
+
+/** Tips that already drew: coming back to a tab shows them still, not animated again. */
+const tipsShown = new Set<string>()
+
+export function Tip({ id, label, title, lines, onDismiss }: TipProps) {
+  const fresh = useRef(!tipsShown.has(id))
+  tipsShown.add(id)
+  let key = 0
+  return (
+    <aside class="ms-tip" aria-label={label} data-fresh={fresh.current}>
+      <div class="ms-tip-head">
+        <Icon name="lightbulb" class="ms-tip-icon" />
+        <span class="ms-tip-title">{title}</span>
+        {onDismiss ? <Button size="xs" variant="outline" onPress={onDismiss}>Got it</Button> : null}
+      </div>
+      <dl class="ms-tip-lines">
+        {lines.map((line, i) => (
+          <div key={i} class="ms-tip-line">
+            <dt>
+              {line.keys.map((combo, a) => (
+                <span key={a} class="ms-tip-combo">
+                  {a ? <span class="ms-tip-or">or</span> : null}
+                  {combo.map((k, j) => (
+                    <span key={j} class="ms-tip-combo">
+                      {j ? <span class="ms-tip-plus">+</span> : null}
+                      <kbd class="ms-kbd" style={{ '--i': key++ }}>{k}</kbd>
+                    </span>
+                  ))}
+                </span>
+              ))}
+            </dt>
+            <dd>{line.does}</dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
   )
 }
 

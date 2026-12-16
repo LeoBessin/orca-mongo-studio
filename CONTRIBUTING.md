@@ -66,6 +66,45 @@ dev/test-env/setup-enterprise.sh
 | `dev/` | Build scripts, Docker databases, seed data and test fixtures |
 | `media/` | The cover and screenshots for the plugin directory |
 
+## Messages and layout in the panel
+
+One component per kind of message, so the same thing always looks the same:
+
+| What to say | Use | Example |
+|---|---|---|
+| What an action did, or why it failed | A notice: `say(id, tone, text, at)`, drawn by `TabNoticeView` where it is about (`at`), titled Done, Error or Note, dismissible | "Deleted 3 documents from shop.orders." |
+| What's wrong with one field | `<Text size="xs" tone="danger">` right under the field, in place of its hint; a code field also underlines where | "Expected "," or "}" but found "q" (line 3, column 3)" |
+| A section that couldn't load, or a form that couldn't save | A danger `Callout`, icon `error`, titled with what failed | "Could not read the document" |
+| A question before a write that can't be undone | A danger `Callout`, icon `warning`, titled with the question, holding its buttons | "Delete 1 document from shop.orders?" |
+| Something to know before going on | A warning or neutral `Callout` | "Through SSH, Mongo Studio connects to the first database host only." |
+| What a control does, how to use it | `<Text size="xs" muted>` under it | "Ctrl+Enter saves." |
+| A lasting state of the thing shown | A `Badge` | Read only, View |
+
+A callout's title says what happened, its body why. One without a title is headed by its tone
+(Error, Warning, Done, Note); give it a title whenever there is more to say than that.
+
+Layout:
+
+- Sections of a view follow each other with a `Separator` between them and the gaps in
+  `src/panel/layout.ts`. Don't wrap a section in a box to set it apart.
+- A `Card` holds one thing on its own: a form that edits one thing and closes again (a field,
+  an index, a user, a pipeline stage, an update), a group of settings, or the details of one item
+  picked from a list (a schema field). Never put a card inside a card.
+- A `Collapsible` is an optional section that starts closed (Query Builder, Explain, Code).
+- A `Toolbar` is a row of buttons acting on the whole view or section. An item's own actions go
+  in its right-click menu (`*-menu.ts`), not in buttons under it.
+- A whole document, or anything big enough to need its own place, opens in a tab of its own
+  (opening, editing, cloning, inserting a document), so the view it came from stays as it was.
+
+Colours come only from the tokens at the top of `src/ui/style.ts`: `--ms-hover`,
+`--ms-selected`, `--ms-focus`, `--ms-muted-text` for secondary text, `--ms-field` and
+`--ms-field-border` for fields, and `--ms-<status>`,
+`--ms-<status>-text`, `--ms-<status>-bg` for info, success, warning and danger, and
+`--ms-tip-*` for a tip's edge, which no status uses. Disabled controls
+are greyed by colour, never by opacity. `src/ui/contrast.spec.ts` checks that every one of them,
+and the syntax colours in `src/editor/style.ts`, reaches 4.5:1 in Orca's default light and dark
+themes and in Midnight; add a check there for any new colour.
+
 ## Directory media
 
 The plugin directory page is built from `orca-plugin.json` (`description`, `cover`,

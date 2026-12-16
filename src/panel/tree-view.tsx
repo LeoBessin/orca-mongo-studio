@@ -60,6 +60,7 @@ import {
   toggleNode,
   view
 } from './state'
+import { ConnectionsTip } from './tips'
 
 const ICONS: Record<NodeKind, IconName> = {
   group: 'folder',
@@ -169,7 +170,7 @@ function detailsBlock(): UiNode {
   const key = read(selected)
   if (!d || !key || d.key !== realKey(key)) return null
   if (d.status === 'loading') return <Skeleton lines={4} label="Loading details" />
-  if (d.status === 'error') return <Callout tone="danger" icon="error">{d.error}</Callout>
+  if (d.status === 'error') return <Callout tone="danger" icon="error" title="Could not read the details">{d.error}</Callout>
   const data = d.data!
   return (
     <Box gap="sm">
@@ -259,7 +260,7 @@ export function TreeView(): UiNode {
           />
           </Box>
           <Separator />
-          {renameRow() ?? <Text muted size="xs">Right-click a connection, database or collection for its actions, or select it and press Shift+F10. Enter connects, or opens a collection.</Text>}
+          {renameRow() ?? <ConnectionsTip />}
           {noticeView}
           {pending ? (
             <Callout tone="danger" icon="warning" title={`Delete "${pending.name}"?`}>

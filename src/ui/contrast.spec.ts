@@ -1,0 +1,145 @@
+// Colour contrast of the panel's and the Mongo Shell editor's own colours, against Orca's default
+// light and dark themes (the values of Orca 1.4.311's renderer). WCAG AA asks 4.5:1 for normal
+// text. The theme's own pairs (text and muted text on its background and muted grey) are Orca's
+// to keep, and it checks them; these are the colours Mongo Studio picks itself.
+import { ACTIVE_LINE_PCT, SYNTAX } from '../editor/style'
+import { FIELD_BORDER_PCT, FIELD_FILL_PCT, MUTED_TEXT_PCT, SELECTED_PCT, STATUS, STATUS_TEXT_PCT, STATUS_TINT_PCT, TIP } from './style'
+import { assert, describe, test } from './testing'
+
+type Theme = { background: string; foreground: string; card: string; muted: string; mutedForeground: string; primary: string; ring: string; destructive: string }
+
+const ORCA: Record<'light' | 'dark' | 'midnight', Theme> = {
+  light: { background: '#ffffff', foreground: '#0a0a0a', card: '#ffffff', muted: '#f5f5f5', mutedForeground: '#696969', primary: '#171717', ring: '#a1a1a1', destructive: '#e40014' },
+  dark: { background: '#0a0a0a', foreground: '#f0f0f0', card: '#171717', muted: '#262626', mutedForeground: '#acacac', primary: '#e5e5e5', ring: '#737373', destructive: '#ff6568' },
+  // Orca's Midnight theme (stablyai.orca-midnight-theme 2.1.1): a card within a shade of the
+  // background, and an --input that is a fill rather than an edge.
+  midnight: { background: '#101216', foreground: '#e8eaf0', card: '#161920', muted: '#20242c', mutedForeground: '#a7adbb', primary: '#e8eaf0', ring: '#9ca7bd', destructive: '#ff6568' }
+}
+
+const channels = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+/** `pct` percent of `a` over `b`, as `color-mix(in srgb, a pct%, b)` paints it. */
+function mix(a: string, pct: number, b: string): string {
+  const x = channels(a)
+  const y = channels(b)
+  return `#${x.map((c, i) => Math.round((c * pct + y[i]! * (100 - pct)) / 100).toString(16).padStart(2, '0')).join('')}`
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = channels(hex).map((c) => {
+    const s = c / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
+
+/** Every surface code is drawn on: the editor and its Output pane, the panel's code views and
+ *  fields, and each of them under the cursor's line. */
+function codeSurfaces(t: Theme): Record<string, string> {
+  const base = { background: t.background, card: t.card, muted: t.muted, field: mix(t.foreground, FIELD_FILL_PCT, t.background) }
+  const under = Object.fromEntries(Object.entries(base).map(([k, v]) => [`${k} under the active line`, mix(t.foreground, ACTIVE_LINE_PCT, v)]))
+  return { ...base, ...under }
+}
+
+describe('colour contrast', () => {
+  for (const theme of ['light', 'dark', 'midnight'] as const) {
+    const scheme = theme === 'light' ? 'light' : 'dark'
+    test(`every syntax colour reaches 4.5:1 on every code surface, ${theme}`, () => {
+      const t = ORCA[theme]
+      const failures: string[] = []
+      for (const [token, colour] of Object.entries(SYNTAX[scheme])) {
+        for (const [surface, bg] of Object.entries(codeSurfaces(t))) {
+          const ratio = contrast(colour, bg)
+          const need = surface.includes('active line') ? 4.5 : 5
+          if (ratio < need) failures.push(`${token} ${colour} on ${surface} ${bg}: ${ratio.toFixed(2)}`)
+        }
+      }
+      assert.deepEqual(failures, [])
+    })
+
+    test(`the syntax colours stay apart from each other and from plain text, ${theme}`, () => {
+      const colours = [...Object.values(SYNTAX[scheme]), ORCA[theme].foreground]
+      assert.equal(new Set(colours).size, colours.length)
+    })
+
+    test(`status text reaches 4.5:1 on the panel's surfaces and on its own tint, ${theme}`, () => {
+      const t = ORCA[theme]
+      const failures: string[] = []
+      for (const [status, colour] of Object.entries({ ...STATUS[scheme], danger: t.destructive })) {
+        const text = mix(colour, STATUS_TEXT_PCT, t.foreground)
+        const surfaces = { background: t.background, card: t.card, muted: t.muted, tint: mix(colour, STATUS_TINT_PCT, t.background) }
+        for (const [surface, bg] of Object.entries(surfaces)) {
+          const ratio = contrast(text, bg)
+          if (ratio < 4.5) failures.push(`${status} text ${text} on ${surface} ${bg}: ${ratio.toFixed(2)}`)
+        }
+        // An edge or a dot in the colour itself is a graphic: 3:1.
+        if (contrast(colour, t.background) < 3) failures.push(`${status} ${colour} on the background`)
+      }
+      assert.deepEqual(failures, [])
+    })
+
+    test(`hover, selected and focus are told apart, ${theme}`, () => {
+      const t = ORCA[theme]
+      const hover = mix(t.foreground, 7, t.background)
+      const selected = mix(t.primary, SELECTED_PCT, t.background)
+      const focus = mix(t.ring, 55, t.foreground)
+      assert.ok(contrast(hover, t.background) > 1.08, 'hover shows')
+      assert.ok(contrast(selected, hover) > 1.12, 'selected is not hover')
+      assert.ok(contrast(focus, t.background) >= 3 && contrast(focus, selected) >= 3, 'the focus ring shows (3:1), on a selected row too')
+      assert.ok(contrast(t.foreground, mix(t.primary, 20, t.background)) >= 4.5, 'text stays readable on a selected row under the mouse')
+    })
+
+    test(`secondary text reaches 4.5:1 wherever it is drawn, and disabled controls stay readable, ${theme}`, () => {
+      const t = ORCA[theme]
+      const muted = mix(t.mutedForeground, MUTED_TEXT_PCT, t.foreground)
+      const surfaces: Record<string, string> = {
+        background: t.background,
+        card: t.card,
+        muted: t.muted,
+        hover: mix(t.foreground, 7, t.background),
+        selected: mix(t.primary, SELECTED_PCT, t.background),
+        field: mix(t.foreground, FIELD_FILL_PCT, t.background),
+        'selected under the mouse': mix(t.primary, 20, t.background),
+        'neutral callout': mix(t.foreground, 4, t.background)
+      }
+      for (const [status, colour] of Object.entries({ ...STATUS[scheme], danger: t.destructive })) surfaces[`${status} tint`] = mix(colour, STATUS_TINT_PCT, t.background)
+      const failures = Object.entries(surfaces)
+        .filter(([, bg]) => contrast(muted, bg) < 4.5)
+        .map(([surface, bg]) => `${muted} on ${surface} ${bg}: ${contrast(muted, bg).toFixed(2)}`)
+      assert.deepEqual(failures, [])
+      assert.ok(contrast(t.mutedForeground, t.muted) >= 4.5, 'a disabled control: muted text on the muted grey')
+    })
+
+    test(`a tip's text, its Got it and its edge read on it, ${theme}`, () => {
+      const t = ORCA[theme]
+      const bg = mix(t.foreground, 3, t.background)
+      const tip = TIP[scheme]
+      const failures: string[] = []
+      for (const [what, colour, need] of [
+        ['text', t.foreground, 4.5],
+        ['key separators', mix(t.mutedForeground, MUTED_TEXT_PCT, t.foreground), 4.5],
+        ['Got it', mix(tip.violet, STATUS_TEXT_PCT, t.foreground), 4.5],
+        ['the lightbulb', STATUS[scheme].warning, 3],
+        ['the edge, blue', STATUS[scheme].info, 3],
+        ['the edge, violet', tip.violet, 3],
+        ['the edge, teal', tip.teal, 3]
+      ] as const) {
+        if (contrast(colour, bg) < need) failures.push(`${what} ${colour}: ${contrast(colour, bg).toFixed(2)}`)
+      }
+      assert.deepEqual(failures, [])
+    })
+
+    test(`fields and the shell's toolbar and Output pane stand apart from the background, ${theme}`, () => {
+      const t = ORCA[theme]
+      const edge = mix(t.mutedForeground, FIELD_BORDER_PCT, t.background)
+      assert.ok(contrast(edge, t.background) >= 1.8, `a field's edge shows: ${contrast(edge, t.background).toFixed(2)}`)
+      assert.ok(contrast(edge, mix(t.foreground, FIELD_FILL_PCT, t.background)) >= 1.6, 'on its own fill too')
+      assert.ok(contrast(t.muted, t.background) >= 1.08, `the Output pane against the code: ${contrast(t.muted, t.background).toFixed(2)}`)
+    })
+  }
+})

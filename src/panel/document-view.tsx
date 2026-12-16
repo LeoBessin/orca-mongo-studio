@@ -1,21 +1,19 @@
-// One document on its own, read whole from the server: as a Tree, Extended JSON or shell syntax,
-// with its edit, clone and delete actions. It covers a collection tab's results when opened from
-// them ("Open"), and is the whole of a document tab ("Open in a tab").
-import { Badge, Box, Button, Callout, CodeView, EmptyState, IconButton, Row, Skeleton, Switch, Text, Toolbar, Tree, type UiNode, type TreeItem } from '../ui'
+// A document's own tab: the document read whole from the server, as a Tree, Extended JSON or
+// shell syntax, with its edit, clone and delete actions. Edit document turns the tab into the
+// document's editor until it is saved or cancelled.
+import { Badge, Box, Button, Callout, CodeView, EmptyState, Heading, IconButton, Row, Skeleton, Switch, Text, Toolbar, Tree, type UiNode, type TreeItem } from '../ui'
 import { BSON_TYPE_LABELS, bsonType, isContainer, toJsonText, toShell, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import {
   addField,
   askDeleteFocused,
   cloneDocument,
   copyAsJson,
-  closeDocument,
   closeTab,
   DOC_VIEWS,
   editDocument,
   editField,
   loadFocus,
   nsLabel,
-  openDocumentTab,
   parseTreeKey,
   setDocView,
   setFocus,
@@ -31,6 +29,8 @@ import { PlaceLine } from './place-view'
 import { LongValues } from './long-values-view'
 import { shortenLongStrings } from '../shared/shown-docs'
 import { GAP } from './layout'
+import { DocEditorForm, docEditorHeading } from './editors-view'
+import { DocumentTip } from './tips'
 
 const VIEWS = Object.entries(DOC_VIEWS).map(([value, label]) => ({ value: value as DocView, label }))
 
@@ -54,12 +54,6 @@ function fieldItem(path: Path, v: JsonValue, expanded: Set<string>): TreeItem {
   return item
 }
 
-/** What a field's menu offers here: a document tab has no query to filter. */
-function fieldHint(t: CollTab): string {
-  const filter = t.docTab ? '' : ', filter by it or add it to the Query Builder'
-  return t.readOnly ? `Right-click a field to copy its value or path${filter}.` : `Right-click a field to edit or copy it${filter}. Enter edits.`
-}
-
 function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): UiNode {
   const expanded = new Set(f.expanded)
   const items = Object.entries(doc).map(([k, v]) => fieldItem([k], v, expanded))
@@ -79,7 +73,7 @@ function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): U
           if (!t.readOnly && path.length && path[0] !== '_id') void guard(t.id, () => editField(t.id, f.id, path))()
         }}
       />
-      <Text size="xs" muted>{fieldHint(t)}</Text>
+      <DocumentTip writable={!t.readOnly} />
     </Box>
   )
 }
@@ -110,8 +104,9 @@ function DocBody({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): U
 export function DocumentView({ t }: { t: CollTab }): UiNode {
   const f = t.focus
   if (!f) return null
-  const inTab = Boolean(t.docTab)
   const doc = f.doc
+  const editing = t.editor?.kind === 'doc' ? t.editor : undefined
+  const heading = editing ? docEditorHeading(t, editing) : undefined
   return (
     <Box gap="sm">
       <Row gap="xs" align="center" justify="between">
@@ -120,17 +115,20 @@ export function DocumentView({ t }: { t: CollTab }): UiNode {
           <PlaceLine places={[{ ...t.ns, writes: true }]} {...(doc ? { detail: `${Object.keys(doc).length} fields` } : {})} />
         </Box>
         <Toolbar label="Open document" gap="xs">
-          <IconButton icon="refresh" label="Read the document again" variant="ghost" size="sm" disabled={f.loading || f.deleted} onPress={guard(t.id, () => loadFocus(t.id))} />
-          {!inTab ? <IconButton icon="file-text" label="Open in a tab" variant="ghost" size="sm" disabled={f.deleted} onPress={guard(t.id, () => openDocumentTab(t.id, f.id))} /> : null}
-          {inTab ? (
-            <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
-          ) : (
-            <Button size="sm" icon="close" variant="ghost" onPress={() => closeDocument(t.id)}>Back to results</Button>
-          )}
+          <IconButton icon="refresh" label="Read the document again" variant="ghost" size="sm" disabled={f.loading} onPress={guard(t.id, () => loadFocus(t.id))} />
+          <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
         </Toolbar>
       </Row>
       {f.deleted ? (
         <EmptyState icon="delete" title="Document deleted" description={`${toShellInline(f.id)} is no longer in ${nsLabel(t.ns)}.`} />
+      ) : editing && heading ? (
+        <Box gap="sm">
+          <Box gap="none">
+            <Heading level={2}>{heading.title}</Heading>
+            <Text size="xs" muted>{heading.description}</Text>
+          </Box>
+          <DocEditorForm t={t} e={editing} />
+        </Box>
       ) : f.error ? (
         <Callout tone="danger" icon="error" title="Could not read the document">{f.error}</Callout>
       ) : !doc ? (

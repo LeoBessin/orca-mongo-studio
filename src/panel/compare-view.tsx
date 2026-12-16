@@ -103,7 +103,7 @@ function Pair({ t }: { t: CompareTab }): UiNode {
   const d = t.diff
   if (!d) return <Text size="xs" muted>Select a document to see it on both sides.</Text>
   if (d.loading) return <Skeleton lines={4} label="Reading both documents" />
-  if (d.error) return <Callout tone="danger" icon="error">{d.error}</Callout>
+  if (d.error) return <Callout tone="danger" icon="error" title="Could not read the documents">{d.error}</Callout>
   return (
     <Box gap={GAP.group}>
       {d.diffs && d.diffs.length ? (

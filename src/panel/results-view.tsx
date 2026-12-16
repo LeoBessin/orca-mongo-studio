@@ -60,6 +60,7 @@ import { resultTreeMenu, tableMenu } from './results-menu'
 import { arrayText, shortenLongStrings } from '../shared/shown-docs'
 import { LongValues } from './long-values-view'
 import { GAP } from './layout'
+import { ResultsTreeTip, TableTip } from './tips'
 
 // Errors from acting on results show under the results, where the action was pressed.
 const guard = guardAt('results')
@@ -201,7 +202,7 @@ function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): UiNode {
         }}
       />
       {total > shown.length ? <Text size="xs" muted>{`Showing ${shown.length} of ${total} columns. Tree, JSON and Open show every field.`}</Text> : null}
-      <Text muted size="xs">{selectionHint(t)}</Text>
+      <TableTip writable={!t.readOnly} filterable={canFilterBySelection(t)} />
       <HiddenSubDocuments t={t} shown={shown} />
     </Box>
   )
@@ -306,15 +307,6 @@ function ResultJson({ t }: { t: CollTab }): UiNode {
 
 // ---- Selection actions ----
 
-/** What the Table's menus do here, shown under it. Filtering goes with opening: both need the
- *  tab's own query (not shell results or a pipeline), and every tab that can edit has one. */
-function selectionHint(t: CollTab): string {
-  if (!t.readOnly) return 'Right-click a row or a cell to open, edit, clone, delete or filter by it; with rows selected, it acts on all of them. Enter on a row edits it.'
-  return canFilterBySelection(t)
-    ? 'Right-click a row to open it, or a cell to filter by its value. Enter on a row opens it.'
-    : 'Right-click a row to copy it or look at it in the Tree view.'
-}
-
 /** The longest filter shown before it is cut short; the filter run is the whole of it. */
 const FILTER_PREVIEW_MAX = 300
 
@@ -359,15 +351,6 @@ function FilterBySelection({ t, docs, cols }: { t: CollTab; docs: JsonObject[]; 
       )}
     </Box>
   )
-}
-
-function TreeHint({ t }: { t: CollTab }): UiNode {
-  const text = t.readOnly
-    ? canFilterBySelection(t)
-      ? 'Right-click a field to copy it, filter by it or add it to the Query Builder, or a document to open it.'
-      : 'Right-click a field or a document to copy it.'
-    : 'Right-click a field to edit, copy or filter by it, or add it to the Query Builder; a document to open, edit, clone or delete it. Enter edits.'
-  return <Text muted size="xs">{text}</Text>
 }
 
 /** Says the rows are in a header's order, sorted here and only within this page, with the way
@@ -421,7 +404,7 @@ export function Results({ t }: { t: CollTab }): UiNode {
         <ResultJson t={t} />
       )}
       {p.docs.length && cols && selectedDocs(t).length ? <FilterBySelection t={t} docs={selectedDocs(t)} cols={cols} /> : null}
-      {p.docs.length && t.resultView === 'tree' ? <TreeHint t={t} /> : null}
+      {p.docs.length && t.resultView === 'tree' ? <ResultsTreeTip writable={!t.readOnly} filterable={canFilterBySelection(t)} /> : null}
     </Box>
   )
 }

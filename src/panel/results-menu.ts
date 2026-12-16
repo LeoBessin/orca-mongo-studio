@@ -18,14 +18,12 @@ import {
   canUpdateMany,
   change,
   clearHeaderSort,
-  closeDocument,
   cloneDocument,
   copyAsJson,
   editDocument,
   editField,
   filterBySelection,
   openDocument,
-  openDocumentTab,
   openUpdateMany,
   parseTreeKey,
   rowKeys,
@@ -84,14 +82,14 @@ function plural(n: number, one: string, many = `${one}s`): string {
 
 /** Filter by a value (replacing the filter or added to it) and Add to Query Builder. `built` is
  *  the filter those values make, or why there is none. `builder` says why the values can't go in
- *  the Query Builder either (one cut short can: it becomes "exists"), and `before` runs first. */
+ *  the Query Builder either (one cut short can: it becomes "exists"). */
 function filterItems(
   t: CollTab,
   built: { filter?: JsonObject; error?: string },
   field: string,
   values: readonly JsonValue[],
   distinct: number,
-  { builder, before }: { builder?: string | undefined; before?: (() => void) | undefined } = {}
+  { builder }: { builder?: string | undefined } = {}
 ): MenuEntry[] {
   const why = canFilterBySelection(t) ? undefined : 'Only a collection’s own query has a filter: these results come from a script or a pipeline.'
   const disabled = why ?? built.error
@@ -103,28 +101,19 @@ function filterItems(
       label: several ? `Filter by these ${distinct} values` : 'Filter by this value',
       icon: 'filter',
       ...(disabled ? { disabled } : {}),
-      run: guard(t.id, () => {
-        before?.()
-        return filterBySelection(t.id, filter!, 'replace')
-      })
+      run: guard(t.id, () => filterBySelection(t.id, filter!, 'replace'))
     },
     {
       label: several ? `Add these ${distinct} values to the filter` : 'Add to the filter',
       icon: 'add',
       ...(disabled ? { disabled } : {}),
-      run: guard(t.id, () => {
-        before?.()
-        return filterBySelection(t.id, filter!, 'merge')
-      })
+      run: guard(t.id, () => filterBySelection(t.id, filter!, 'merge'))
     },
     {
       label: several ? `Add these ${distinct} values to the Query Builder` : 'Add to the Query Builder',
       icon: 'filter',
       ...(builderBlock ? { disabled: builderBlock } : {}),
-      run: () => {
-        before?.()
-        addValuesToQuery(t.id, field, values)
-      }
+      run: () => addValuesToQuery(t.id, field, values)
     }
   ]
 }
@@ -218,8 +207,7 @@ function rowItems(t: CollTab, docs: JsonObject[]): MenuEntry[] {
   const block = writeBlock(t) ?? (hasId ? undefined : "Documents without an _id (from a projection or a view) can't be edited here.")
   const open = one && '_id' in one && canOpenDocuments(t) ? one._id! : undefined
   const entries: (MenuEntry | null)[] = [
-    open !== undefined ? { label: 'Open', icon: 'expand', run: guard(t.id, () => openDocument(t.id, open)) } : null,
-    open !== undefined ? { label: 'Open in a tab', icon: 'file-text', run: guard(t.id, () => openDocumentTab(t.id, open)) } : null,
+    open !== undefined ? { label: 'Open', icon: 'file-text', run: guard(t.id, () => openDocument(t.id, open)) } : null,
     one
       ? {
           label: 'Show in Tree',
@@ -297,10 +285,8 @@ function filterable(path: Path): boolean {
 }
 
 /** A field's copy, filter and Query Builder items. In a document tab, which has no query, only the
- *  copies. Array places are left out of the filter, so it matches the value in any element. A
- *  document opened over the results (`opened`) covers the query and the results, so filtering
- *  from it goes back to them first, to show what it did. */
-function fieldItems(t: CollTab, path: Path, value: JsonValue, opened = false): MenuEntry[] {
+ *  copies. Array places are left out of the filter, so it matches the value in any element. */
+function fieldItems(t: CollTab, path: Path, value: JsonValue): MenuEntry[] {
   const copies: MenuEntry[] = [
     copyItem(t, 'Copy value', valueText(value), hasTruncated(value) ? 'This value is cut short here: open the document to copy it whole.' : undefined, `Copied the value of ${pathText(path)}.`),
     copyItem(t, 'Copy path', pathText(path), undefined, `Copied ${pathText(path)}.`)
@@ -309,7 +295,7 @@ function fieldItems(t: CollTab, path: Path, value: JsonValue, opened = false): M
   const field = builderField(path)
   const projected = projectionKeeps(t.spec?.projection, field) ? undefined : `The projection changes ${field}, so the value shown is not the one stored.`
   const built = projected ? { error: projected } : filterable(path) && field ? filterForValues(field, [value]) : { error: `${pathText(path)} can't be named in a filter.` }
-  return [...copies, 'separator', ...filterItems(t, built, filterable(path) ? field : '', [value], 1, { builder: projected, before: opened ? () => closeDocument(t.id) : undefined })]
+  return [...copies, 'separator', ...filterItems(t, built, filterable(path) ? field : '', [value], 1, { builder: projected })]
 }
 
 /** The menu of a document or a field in the Tree view of the results. */
@@ -331,8 +317,7 @@ export function resultTreeMenu(id: string, key: string): Menu {
   }
   const open = '_id' in doc && canOpenDocuments(t) ? doc._id! : undefined
   return tidy([
-    open !== undefined ? { label: 'Open', icon: 'expand', run: guard(t.id, () => openDocument(t.id, open)) } : null,
-    open !== undefined ? { label: 'Open in a tab', icon: 'file-text', run: guard(t.id, () => openDocumentTab(t.id, open)) } : null,
+    open !== undefined ? { label: 'Open', icon: 'file-text', run: guard(t.id, () => openDocument(t.id, open)) } : null,
     'separator',
     { label: 'Edit document', icon: 'edit', ...(block ? { disabled: block } : {}), run: guard(t.id, () => editDocument(t.id, doc._id!)) },
     { label: 'Add field', icon: 'add', ...(block ? { disabled: block } : {}), run: () => addField(t.id, doc._id!) },
@@ -343,7 +328,7 @@ export function resultTreeMenu(id: string, key: string): Menu {
   ])
 }
 
-/** The menu of a field of a document opened on its own (over the results, or in its tab). */
+/** The menu of a field of a document in its own tab. */
 export function documentTreeMenu(id: string, key: string): Menu {
   const t = tab(id)
   const f = t?.focus
@@ -355,6 +340,6 @@ export function documentTreeMenu(id: string, key: string): Menu {
   return tidy([
     { label: 'Edit field', icon: 'edit', ...(block ? { disabled: block } : path[0] === '_id' ? { disabled: "A document's _id can't be changed." } : {}), run: guard(t.id, () => editField(t.id, f.id, path)) },
     'separator',
-    ...fieldItems(t, path, value, true)
+    ...fieldItems(t, path, value)
   ])
 }

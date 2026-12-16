@@ -6,7 +6,7 @@
   "description": "A full MongoDB client inside Orca: browse collections and edit documents, query with a query bar or the Query Builder, build aggregation pipelines stage by stage, and script in a Mongo Shell. Not affiliated with or endorsed by MongoDB, Inc.",
   "icon": "media/icon.webp",
   "engines": {
-    "orca": ">=1.4.248"
+    "orca": ">=1.4.274"
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -16,7 +16,9 @@
       {
         "id": "mongo-studio",
         "title": "Mongo Studio",
-        "icon": "database",
+        "icon": {
+          "path": "M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"
+        },
         "entry": "dist/panel.html",
         "ui": "html"
       }

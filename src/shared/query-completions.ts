@@ -1,5 +1,6 @@
-// What a query field (filter, projection, sort, collation) suggests as you type, and where its
-// problem sits, in the shape Orca's CodeInput takes. Pure; tested in query-completions.test.ts.
+// What a query field (filter, projection, sort, collation) or a document being edited suggests as
+// you type, and where its problem sits, in the shape the panel's CodeInput takes. Pure; tested in
+// query-completions.test.ts.
 import { shellProblem } from './shell-parse'
 import { bracketProblem } from './shell-call'
 import { COLLECTION_METHODS, FIND_CURSOR_METHODS, GLOBALS, PROJECTION_OPERATORS, QUERY_OPERATORS, STAGES, type VocabItem } from './shell-vocab'
@@ -53,6 +54,23 @@ export function queryCompletions(kind: QueryInputKind, fields: readonly string[]
     case 'statement':
       return [...names, ...STATEMENT, ...QUERY, ...HELPERS, ...LITERALS]
   }
+}
+
+/**
+ * A whole document in shell syntax: field names, as a document writes them (each part of a
+ * dotted path on its own, nested in its sub-document), then the value helpers and literals.
+ * No operators: a document stores values, it doesn't query them.
+ */
+export function documentCompletions(paths: readonly string[]): CodeCompletion[] {
+  const names = new Set<string>()
+  for (const path of paths) for (const part of path.split('.')) if (part && !/^\d+$/.test(part)) names.add(part)
+  return [...[...names].map(fieldCompletion), ...HELPERS, ...LITERALS]
+}
+
+/** A name a document can write bare (`status`), or in quotes (`'first-name'`, `'2nd'`). */
+function fieldCompletion(label: string): CodeCompletion {
+  if (/^[A-Za-z_$][\w$]*$/.test(label)) return { label, detail: 'field', kind: 'field' }
+  return { label, detail: 'field', kind: 'field', insert: `'${label.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'` }
 }
 
 /** Where the text stops parsing, as one marked character, or none when it parses. */

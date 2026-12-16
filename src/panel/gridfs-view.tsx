@@ -56,7 +56,7 @@ function Selected({ t }: { t: GridfsTab }): UiNode {
     <Box gap="sm">
       <KeyValue label={`${f.filename} details`} items={items} />
       {p?.loading ? <Skeleton lines={3} label="Reading the start of the file" /> : null}
-      {p?.error ? <Callout tone="danger" icon="error">{p.error}</Callout> : null}
+      {p?.error ? <Callout tone="danger" icon="error" title="Could not read the file">{p.error}</Callout> : null}
       {p?.data?.text !== undefined ? (
         <Box gap="xs">
           <CodeView label={`Start of ${f.filename}`} code={p.data.text} language={language(f.filename, f.contentType)} lineNumbers maxHeight="md" />

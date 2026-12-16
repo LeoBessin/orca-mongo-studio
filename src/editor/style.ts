@@ -3,23 +3,38 @@
 import { EditorView, HighlightStyle, syntaxHighlighting, tags as t, type Extension } from './vendor/codemirror.js'
 
 /**
- * Syntax colours: One Dark's on a dark theme, One Light's on a light one (Orca puts `dark` or
- * `light` on <html>). Fixed rather than taken from the theme, since many themes set
- * --orca-primary close to the text colour, and full strength so they stand out from it.
+ * Syntax colours. Orca gives a plugin's frame its base colours only (background, foreground,
+ * muted, accent, primary…), none for syntax, so these are fixed: One Light's hues on a light
+ * theme and One Dark's on a dark one (Orca puts `light` or `dark` on <html>), each darkened or
+ * lightened until it reaches 5:1 on Orca's background, card and muted grey, where code is drawn,
+ * and 4.5:1 under the active line (WCAG AA is 4.5:1). Comments, punctuation and line numbers
+ * take the theme's own muted foreground, which Orca keeps at 4.5:1 on its background and muted
+ * colour, so a custom theme carries over there. `src/ui/contrast.spec.ts` checks the numbers.
  */
+export const SYNTAX = {
+  light: { keyword: '#a626a4', string: '#347233', number: '#845b01', function: '#0d58ee', property: '#016d9e', type: '#a24a00' },
+  dark: { keyword: '#ca80df', string: '#98c379', number: '#d19a66', function: '#61afef', property: '#56b6c2', type: '#e5c07b' }
+} as const
+
+const vars = (palette: Record<string, string>): string => Object.entries(palette).map(([k, v]) => `--ms-syn-${k}: ${v};`).join(' ')
+
 export const SYNTAX_CSS = `
-:root {
-  --ms-syn-keyword: #a626a4; --ms-syn-string: #50a14f; --ms-syn-number: #986801;
-  --ms-syn-function: #4078f2; --ms-syn-property: #0184bc; --ms-syn-type: #c18401;
-}
-html.dark {
-  --ms-syn-keyword: #c678dd; --ms-syn-string: #98c379; --ms-syn-number: #d19a66;
-  --ms-syn-function: #61afef; --ms-syn-property: #56b6c2; --ms-syn-type: #e5c07b;
-}
+:root { ${vars(SYNTAX.light)} }
+html.dark { ${vars(SYNTAX.dark)} }
 `
 
+/** How much of the text colour tints the line holding the cursor. */
+export const ACTIVE_LINE_PCT = 6
+
 export const PAGE_CSS = SYNTAX_CSS + `
-:root { color-scheme: light dark; }
+:root {
+  color-scheme: light dark;
+  /* The toolbar and the Output pane sit on the theme's muted grey, apart from the code on its
+     background: its card colour is within a shade of the background in some themes (Midnight).
+     Fields get an edge of their own for the same reason as the panel's (src/ui/style.ts). */
+  --ms-chrome: var(--orca-muted);
+  --ms-field-border: color-mix(in srgb, var(--orca-muted-foreground) 45%, var(--orca-background));
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -30,7 +45,7 @@ body {
 button, select, input, textarea { font: inherit; color: inherit; }
 .bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  padding: 8px 10px; border-bottom: 1px solid var(--orca-border); background: var(--orca-card);
+  padding: 8px 10px; border-bottom: 1px solid var(--orca-border); background: var(--ms-chrome);
 }
 .bar .grow { flex: 1; }
 .bar label { display: inline-flex; align-items: center; gap: 4px; color: var(--orca-muted-foreground); font-size: 12px; }
@@ -40,7 +55,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .bar label .btn { font-size: 14px; color: var(--orca-secondary-foreground); }
 .btn.icon { padding: 0 9px; min-width: 28px; }
 .field {
-  height: 28px; padding: 0 6px; border: 1px solid var(--orca-input); border-radius: var(--orca-radius);
+  height: 28px; padding: 0 6px; border: 1px solid var(--ms-field-border); border-radius: var(--orca-radius);
   background: var(--orca-background); min-width: 0;
 }
 select.field { max-width: 200px; }
@@ -51,7 +66,8 @@ input.field { width: 160px; }
   background: var(--orca-secondary); color: var(--orca-secondary-foreground); cursor: pointer; white-space: nowrap;
 }
 .btn:hover:not(:disabled) { background: var(--orca-accent); color: var(--orca-accent-foreground); }
-.btn:disabled { opacity: .5; cursor: default; }
+/* Greyed by colour, not faded, so the label stays readable. */
+.btn:disabled, .btn.danger:disabled, .btn.primary:disabled { cursor: default; color: var(--orca-muted-foreground); background: transparent; border-style: dashed; border-color: var(--orca-border); }
 .btn.primary { background: var(--orca-primary); color: var(--orca-primary-foreground); border-color: transparent; }
 .btn.primary:hover:not(:disabled) { background: var(--orca-primary); color: var(--orca-primary-foreground); filter: brightness(1.1); }
 .btn.danger { color: var(--orca-destructive); }
@@ -61,7 +77,7 @@ input.field { width: 160px; }
 #editor .cm-editor { height: 100%; }
 .splitter { height: 5px; cursor: row-resize; background: var(--orca-border); flex: none; }
 .splitter:hover { background: var(--orca-ring); }
-.pane { flex: 0 0 auto; height: 38%; min-height: 60px; display: flex; flex-direction: column; background: var(--orca-card); color: var(--orca-card-foreground); }
+.pane { flex: 0 0 auto; height: 38%; min-height: 60px; display: flex; flex-direction: column; background: var(--ms-chrome); color: var(--orca-foreground); }
 .tabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--orca-border); }
 .tab {
   border: 0; background: none; padding: 4px 10px; cursor: pointer; color: var(--orca-muted-foreground);
@@ -88,7 +104,7 @@ pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
 .callout.error { border-color: var(--orca-destructive); color: var(--orca-destructive); }
 .code { border: 1px solid var(--orca-border); border-radius: var(--orca-radius); padding: 8px; background: var(--orca-background); }
 textarea.sql {
-  width: 100%; min-height: 72px; resize: vertical; padding: 6px; border: 1px solid var(--orca-input);
+  width: 100%; min-height: 72px; resize: vertical; padding: 6px; border: 1px solid var(--ms-field-border);
   border-radius: var(--orca-radius); background: var(--orca-background);
 }
 ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--orca-muted-foreground); }
@@ -102,13 +118,26 @@ export function editorTheme(): Extension[] {
     '.cm-content': { fontFamily: 'var(--ms-font, var(--font-mono, ui-monospace, monospace))', caretColor: 'var(--orca-foreground)', lineHeight: 'var(--ms-line-height, 1.5)' },
     '.cm-scroller': { fontFamily: 'var(--ms-font, var(--font-mono, ui-monospace, monospace))' },
     '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--orca-foreground)' },
-    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection': {
-      backgroundColor: mix('var(--orca-primary)', 28, 'transparent')
+    // The theme's own colours, strong enough to see on its background and on its muted grey: the
+    // selection from its primary colour (fainter when the field isn't focused), the cursor's line
+    // from its text colour, since the accent colour is the background itself in some themes.
+    '.cm-selectionBackground, ::selection': { backgroundColor: mix('var(--orca-primary)', 18, 'transparent') },
+    '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused ::selection': {
+      backgroundColor: mix('var(--orca-primary)', 30, 'transparent')
     },
-    '.cm-activeLine': { backgroundColor: mix('var(--orca-accent)', 45, 'transparent') },
+    '.cm-activeLine': { backgroundColor: mix('var(--orca-foreground)', ACTIVE_LINE_PCT, 'transparent') },
     '.cm-gutters': { backgroundColor: 'var(--orca-background)', color: 'var(--orca-muted-foreground)', border: 'none' },
-    '.cm-activeLineGutter': { backgroundColor: mix('var(--orca-accent)', 45, 'transparent'), color: 'var(--orca-foreground)' },
-    '.cm-matchingBracket': { backgroundColor: mix('var(--orca-primary)', 25, 'transparent'), outline: '1px solid var(--orca-ring)' },
+    '.cm-activeLineGutter': { backgroundColor: mix('var(--orca-foreground)', ACTIVE_LINE_PCT, 'transparent'), color: 'var(--orca-foreground)' },
+    '.cm-matchingBracket, &.cm-focused .cm-matchingBracket': {
+      backgroundColor: mix('var(--orca-primary)', 18, 'transparent'),
+      outline: `1px solid ${mix('var(--orca-primary)', 70, 'transparent')}`,
+      borderRadius: '2px'
+    },
+    '.cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket': {
+      backgroundColor: mix('var(--orca-destructive)', 16, 'transparent'),
+      outline: '1px solid var(--orca-destructive)',
+      color: 'var(--orca-destructive)'
+    },
     '.cm-selectionMatch': { backgroundColor: mix('var(--orca-primary)', 15, 'transparent') },
     '.cm-tooltip': { backgroundColor: 'var(--orca-popover)', color: 'var(--orca-popover-foreground)', border: '1px solid var(--orca-border)', borderRadius: 'var(--orca-radius)' },
     '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--orca-accent)', color: 'var(--orca-accent-foreground)' },
@@ -116,13 +145,21 @@ export function editorTheme(): Extension[] {
     '.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '600' },
     '.cm-panels': { backgroundColor: 'var(--orca-card)', color: 'var(--orca-card-foreground)' },
     '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--orca-border)' },
-    '.cm-textfield': { backgroundColor: 'var(--orca-background)', border: '1px solid var(--orca-input)', borderRadius: 'var(--orca-radius)' },
+    '.cm-textfield': { backgroundColor: 'var(--orca-background)', border: '1px solid var(--ms-field-border, var(--orca-input))', borderRadius: 'var(--orca-radius)' },
     '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--orca-secondary)', color: 'var(--orca-secondary-foreground)', border: '1px solid var(--orca-border)', borderRadius: 'var(--orca-radius)' },
     '.cm-searchMatch': { backgroundColor: mix('var(--orca-primary)', 20, 'transparent') },
     '.cm-searchMatch-selected': { backgroundColor: mix('var(--orca-primary)', 40, 'transparent') },
-    '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: 'underline wavy var(--orca-destructive)' },
+    // A problem often marks one character: tinted as well as underlined, so it can't be missed.
+    '.cm-lintRange-error': {
+      backgroundImage: 'none',
+      backgroundColor: mix('var(--orca-destructive)', 16, 'transparent'),
+      textDecoration: 'underline wavy var(--orca-destructive) 1.5px',
+      textDecorationSkipInk: 'none',
+      textUnderlineOffset: '3px'
+    },
+    '.cm-lintRange-warning': { backgroundImage: 'none', textDecoration: 'underline wavy var(--ms-warning, #b45309) 1.5px', textUnderlineOffset: '3px' },
     '.cm-diagnostic-error': { borderLeftColor: 'var(--orca-destructive)' },
-    '.cm-foldPlaceholder': { backgroundColor: 'var(--orca-muted)', border: 'none', color: 'var(--orca-muted-foreground)' }
+    '.cm-foldPlaceholder': { backgroundColor: 'var(--orca-background)', border: '1px solid var(--orca-border)', color: 'var(--orca-foreground)' }
   })
   const highlight = HighlightStyle.define([
     { tag: [t.keyword, t.operatorKeyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.self], color: 'var(--ms-syn-keyword)' },
