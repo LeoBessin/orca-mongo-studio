@@ -97,11 +97,12 @@ Layout:
   (opening, editing, cloning, inserting a document), so the view it came from stays as it was.
 
 Colours come only from the tokens at the top of `src/ui/style.ts`: `--ms-hover`,
-`--ms-selected`, `--ms-focus`, `--ms-muted-text` for secondary text, and `--ms-<status>`,
+`--ms-selected`, `--ms-focus`, `--ms-muted-text` for secondary text, `--ms-field` and
+`--ms-field-border` for fields, and `--ms-<status>`,
 `--ms-<status>-text`, `--ms-<status>-bg` for info, success, warning and danger. Disabled controls
 are greyed by colour, never by opacity. `src/ui/contrast.spec.ts` checks that every one of them,
 and the syntax colours in `src/editor/style.ts`, reaches 4.5:1 in Orca's default light and dark
-themes; add a check there for any new colour.
+themes and in Midnight; add a check there for any new colour.
 
 ## Directory media
 

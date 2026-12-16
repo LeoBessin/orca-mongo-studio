@@ -27,7 +27,14 @@ html.dark { ${vars(SYNTAX.dark)} }
 export const ACTIVE_LINE_PCT = 6
 
 export const PAGE_CSS = SYNTAX_CSS + `
-:root { color-scheme: light dark; }
+:root {
+  color-scheme: light dark;
+  /* The toolbar and the Output pane sit on the theme's muted grey, apart from the code on its
+     background: its card colour is within a shade of the background in some themes (Midnight).
+     Fields get an edge of their own for the same reason as the panel's (src/ui/style.ts). */
+  --ms-chrome: var(--orca-muted);
+  --ms-field-border: color-mix(in srgb, var(--orca-muted-foreground) 45%, var(--orca-background));
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -38,7 +45,7 @@ body {
 button, select, input, textarea { font: inherit; color: inherit; }
 .bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  padding: 8px 10px; border-bottom: 1px solid var(--orca-border); background: var(--orca-card);
+  padding: 8px 10px; border-bottom: 1px solid var(--orca-border); background: var(--ms-chrome);
 }
 .bar .grow { flex: 1; }
 .bar label { display: inline-flex; align-items: center; gap: 4px; color: var(--orca-muted-foreground); font-size: 12px; }
@@ -48,7 +55,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .bar label .btn { font-size: 14px; color: var(--orca-secondary-foreground); }
 .btn.icon { padding: 0 9px; min-width: 28px; }
 .field {
-  height: 28px; padding: 0 6px; border: 1px solid var(--orca-input); border-radius: var(--orca-radius);
+  height: 28px; padding: 0 6px; border: 1px solid var(--ms-field-border); border-radius: var(--orca-radius);
   background: var(--orca-background); min-width: 0;
 }
 select.field { max-width: 200px; }
@@ -59,7 +66,8 @@ input.field { width: 160px; }
   background: var(--orca-secondary); color: var(--orca-secondary-foreground); cursor: pointer; white-space: nowrap;
 }
 .btn:hover:not(:disabled) { background: var(--orca-accent); color: var(--orca-accent-foreground); }
-.btn:disabled { opacity: .5; cursor: default; }
+/* Greyed by colour, not faded, so the label stays readable. */
+.btn:disabled, .btn.danger:disabled, .btn.primary:disabled { cursor: default; color: var(--orca-muted-foreground); background: transparent; border-style: dashed; border-color: var(--orca-border); }
 .btn.primary { background: var(--orca-primary); color: var(--orca-primary-foreground); border-color: transparent; }
 .btn.primary:hover:not(:disabled) { background: var(--orca-primary); color: var(--orca-primary-foreground); filter: brightness(1.1); }
 .btn.danger { color: var(--orca-destructive); }
@@ -69,7 +77,7 @@ input.field { width: 160px; }
 #editor .cm-editor { height: 100%; }
 .splitter { height: 5px; cursor: row-resize; background: var(--orca-border); flex: none; }
 .splitter:hover { background: var(--orca-ring); }
-.pane { flex: 0 0 auto; height: 38%; min-height: 60px; display: flex; flex-direction: column; background: var(--orca-card); color: var(--orca-card-foreground); }
+.pane { flex: 0 0 auto; height: 38%; min-height: 60px; display: flex; flex-direction: column; background: var(--ms-chrome); color: var(--orca-foreground); }
 .tabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--orca-border); }
 .tab {
   border: 0; background: none; padding: 4px 10px; cursor: pointer; color: var(--orca-muted-foreground);
@@ -96,7 +104,7 @@ pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
 .callout.error { border-color: var(--orca-destructive); color: var(--orca-destructive); }
 .code { border: 1px solid var(--orca-border); border-radius: var(--orca-radius); padding: 8px; background: var(--orca-background); }
 textarea.sql {
-  width: 100%; min-height: 72px; resize: vertical; padding: 6px; border: 1px solid var(--orca-input);
+  width: 100%; min-height: 72px; resize: vertical; padding: 6px; border: 1px solid var(--ms-field-border);
   border-radius: var(--orca-radius); background: var(--orca-background);
 }
 ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--orca-muted-foreground); }
@@ -137,7 +145,7 @@ export function editorTheme(): Extension[] {
     '.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '600' },
     '.cm-panels': { backgroundColor: 'var(--orca-card)', color: 'var(--orca-card-foreground)' },
     '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--orca-border)' },
-    '.cm-textfield': { backgroundColor: 'var(--orca-background)', border: '1px solid var(--orca-input)', borderRadius: 'var(--orca-radius)' },
+    '.cm-textfield': { backgroundColor: 'var(--orca-background)', border: '1px solid var(--ms-field-border, var(--orca-input))', borderRadius: 'var(--orca-radius)' },
     '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--orca-secondary)', color: 'var(--orca-secondary-foreground)', border: '1px solid var(--orca-border)', borderRadius: 'var(--orca-radius)' },
     '.cm-searchMatch': { backgroundColor: mix('var(--orca-primary)', 20, 'transparent') },
     '.cm-searchMatch-selected': { backgroundColor: mix('var(--orca-primary)', 40, 'transparent') },

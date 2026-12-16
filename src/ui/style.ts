@@ -20,6 +20,11 @@ export const STATUS_TEXT_PCT = 80
 export const STATUS_TINT_PCT = 10
 /** How much of the theme's muted colour secondary text keeps; the rest is the text colour. */
 export const MUTED_TEXT_PCT = 75
+/** How much of the primary colour fills a selected row (hover is 7% of the text colour). */
+export const SELECTED_PCT = 16
+/** A field's fill (text colour over the background) and edge (muted text over the background). */
+export const FIELD_FILL_PCT = 4
+export const FIELD_BORDER_PCT = 45
 
 const statusVars = (palette: Record<string, string>): string => Object.entries(palette).map(([k, v]) => `--ms-${k}: ${v};`).join(' ')
 const derived = ['info', 'success', 'warning', 'danger']
@@ -33,16 +38,20 @@ export const PANEL_CSS = SYNTAX_CSS + `
   --ms-mono: var(--orca-font-mono, var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace));
   --ms-sans: var(--orca-font-sans, var(--font-sans, system-ui, sans-serif));
   /* States, from the theme's text, primary and ring colours rather than its accent colour, which
-     is its muted grey in Orca's light theme and barely shows. Selected also has an edge, so it
-     can't be taken for hover; focus is a 2px ring a step darker (or lighter) than the theme's. */
+     is its muted grey in Orca's light theme and barely shows. Selected is a flat fill twice as
+     strong as hover; focus is a 2px ring a step darker (or lighter) than the theme's. */
   --ms-hover: color-mix(in srgb, var(--orca-foreground) 7%, transparent);
-  --ms-selected: color-mix(in srgb, var(--orca-primary) 14%, transparent);
+  --ms-selected: color-mix(in srgb, var(--orca-primary) ${SELECTED_PCT}%, transparent);
   --ms-selected-hover: color-mix(in srgb, var(--orca-primary) 20%, transparent);
-  --ms-selected-edge: var(--orca-primary);
   --ms-focus: color-mix(in srgb, var(--orca-ring) 55%, var(--orca-foreground));
   /* Secondary text (hints, descriptions, headers, captions): the theme's muted colour a step
      toward its text colour, so it stays at 4.5:1 on cards, tints and selected rows as well. */
   --ms-muted-text: color-mix(in srgb, var(--orca-muted-foreground) ${MUTED_TEXT_PCT}%, var(--orca-foreground));
+  /* Fields (inputs, selects, code fields, a switch's track): a fill and an edge of their own,
+     from the theme's text colours. Its --input is an edge colour in some themes and a fill
+     close to the background in others (Midnight), where fields vanished into the panel. */
+  --ms-field: color-mix(in srgb, var(--orca-foreground) ${FIELD_FILL_PCT}%, var(--orca-background));
+  --ms-field-border: color-mix(in srgb, var(--orca-muted-foreground) ${FIELD_BORDER_PCT}%, var(--orca-background));
   /* Status */
   ${statusVars(STATUS.light)}
   --ms-danger: var(--orca-destructive, #dc2626);
@@ -176,8 +185,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-field-error { font-size: 12px; line-height: 16px; color: var(--ms-danger-text); }
 .ms-field-desc { font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
 .ms-input, .ms-select {
-  width: 100%; min-width: 0; height: 32px; padding: 4px 10px; border: 1px solid var(--orca-input); border-radius: var(--ms-radius);
-  background: transparent; font-size: 14px; color: var(--orca-foreground); outline: none;
+  width: 100%; min-width: 0; height: 32px; padding: 4px 10px; border: 1px solid var(--ms-field-border); border-radius: var(--ms-radius);
+  background: var(--ms-field); font-size: 14px; color: var(--orca-foreground); outline: none;
   transition: border-color .12s, box-shadow .12s;
 }
 .ms-input::placeholder { color: var(--orca-muted-foreground); }
@@ -193,7 +202,7 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-radios { display: flex; flex-direction: column; gap: 8px; }
 .ms-radios[data-orientation=horizontal] { flex-direction: row; flex-wrap: wrap; gap: 6px 16px; }
 .ms-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.ms-switch { position: relative; flex: none; width: 32px; height: 18px; border-radius: 9999px; border: 1px solid transparent; padding: 0; cursor: pointer; background: var(--orca-input); transition: background-color .15s; }
+.ms-switch { position: relative; flex: none; width: 32px; height: 18px; border-radius: 9999px; border: 1px solid transparent; padding: 0; cursor: pointer; background: var(--ms-field-border); transition: background-color .15s; }
 .ms-switch[aria-checked=true] { background: var(--orca-primary); }
 .ms-switch::after { content: ''; position: absolute; top: 1px; left: 1px; width: 14px; height: 14px; border-radius: 9999px; background: var(--orca-background); transition: transform .15s; }
 .ms-switch[aria-checked=true]::after { transform: translateX(14px); }
@@ -263,7 +272,7 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
 .ms-listitem { display: flex; width: 100%; align-items: flex-start; gap: 8px; border-radius: var(--ms-radius); padding: 6px 8px; text-align: left; border: 0; background: none; }
 button.ms-listitem { cursor: pointer; } button.ms-listitem:hover { background: var(--ms-hover); }
-.ms-listitem[data-current=true] { background: var(--ms-selected); box-shadow: inset 3px 0 0 var(--ms-selected-edge); }
+.ms-listitem[data-current=true] { background: var(--ms-selected); }
 button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hover); }
 .ms-kv { margin: 0; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 6px 12px; font-size: 14px; min-width: 0; }
 .ms-kv dt { color: var(--ms-muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -288,11 +297,10 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-grid-row { position: absolute; left: 0; right: 0; display: grid; align-items: center; height: 32px; cursor: default; border-bottom: 1px solid color-mix(in srgb, var(--orca-border) 60%, transparent); }
 .ms-grid:focus-visible { border-color: var(--ms-focus); }
 .ms-grid-row:hover { background: var(--ms-hover); }
-.ms-grid-row[data-current=true] { background: var(--ms-selected); box-shadow: inset 3px 0 0 var(--ms-selected-edge); }
+.ms-grid-row[data-current=true] { background: var(--ms-selected); }
 .ms-grid-row[data-current=true]:hover { background: var(--ms-selected-hover); }
 /* The keyboard's row, or its cell when it is on one. */
 .ms-grid:focus-visible .ms-grid-row[data-active=true]:not(:has([data-active-cell=true])) { box-shadow: inset 0 0 0 2px var(--ms-focus); }
-.ms-grid:focus-visible .ms-grid-row[data-active=true][data-current=true]:not(:has([data-active-cell=true])) { box-shadow: inset 3px 0 0 var(--ms-selected-edge), inset 0 0 0 2px var(--ms-focus); }
 .ms-grid-row[aria-disabled=true] { color: var(--orca-muted-foreground); cursor: not-allowed; }
 .ms-grid-td { display: flex; align-items: center; min-width: 0; padding: 0 8px; }
 .ms-grid-td .ms-icon { width: 16px; height: 16px; }
@@ -304,10 +312,9 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-tree[data-max-height=sm] { max-height: 16rem; } .ms-tree[data-max-height=md] { max-height: 24rem; } .ms-tree[data-max-height=lg] { max-height: 32rem; }
 .ms-treeitem { display: flex; align-items: center; gap: 4px; height: 28px; min-width: 0; padding-right: 8px; border-radius: var(--ms-radius); cursor: pointer; outline: none; flex: none; }
 .ms-treeitem:hover { background: var(--ms-hover); }
-.ms-treeitem[data-current=true] { background: var(--ms-selected); box-shadow: inset 3px 0 0 var(--ms-selected-edge); }
+.ms-treeitem[data-current=true] { background: var(--ms-selected); }
 .ms-treeitem[data-current=true]:hover { background: var(--ms-selected-hover); }
 .ms-treeitem:focus-visible { box-shadow: inset 0 0 0 2px var(--ms-focus); }
-.ms-treeitem[data-current=true]:focus-visible { box-shadow: inset 3px 0 0 var(--ms-selected-edge), inset 0 0 0 2px var(--ms-focus); }
 .ms-treeitem[aria-disabled=true] { cursor: not-allowed; color: var(--orca-muted-foreground); }
 .ms-tree-twisty { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; color: var(--orca-muted-foreground); }
 .ms-tree-twisty .ms-icon { transition: transform .15s; }
@@ -326,7 +333,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-cm[data-max-height=sm] .cm-scroller { max-height: 16rem; } .ms-cm[data-max-height=md] .cm-scroller { max-height: 24rem; } .ms-cm[data-max-height=lg] .cm-scroller { max-height: 32rem; }
 .ms-cm .cm-editor { font-size: 12px; }
 .ms-cm .cm-editor.cm-focused { outline: none; }
-.ms-codeinput { border: 1px solid var(--orca-input); border-radius: var(--ms-radius); background: transparent; transition: border-color .12s, box-shadow .12s; }
+.ms-codeinput { border: 1px solid var(--ms-field-border); border-radius: var(--ms-radius); background: var(--ms-field); transition: border-color .12s, box-shadow .12s; }
 .ms-codeinput:focus-within { border-color: var(--ms-focus); box-shadow: 0 0 0 1px var(--ms-focus); }
 .ms-codeinput[aria-invalid=true] { border-color: var(--ms-danger); }
 .ms-codeinput .cm-editor { font-size: 13px; background: transparent; }
