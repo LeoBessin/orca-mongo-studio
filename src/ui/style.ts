@@ -294,7 +294,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
    the eye goes to it once; after that it sits still until Got it puts it away. */
 .ms-tip {
   position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-width: 0;
-  padding: 12px 16px; border-radius: calc(var(--ms-radius) + 2px); border: 1px solid transparent;
+  margin: 0 12px; padding: 12px 16px; border-radius: calc(var(--ms-radius) + 2px); border: 1px solid transparent;
   background: linear-gradient(var(--ms-tip-bg), var(--ms-tip-bg)) padding-box,
     linear-gradient(120deg, var(--ms-info), var(--ms-tip-violet), var(--ms-tip-teal)) border-box;
 }
