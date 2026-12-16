@@ -1,11 +1,13 @@
 // The field editor (one value, with an input that fits its BSON type, and the type as its own
-// choice) and the document editor (the whole document as shell syntax or Extended JSON).
-import { Box, Button, Callout, Card, Input, RadioGroup, Row, Select, Text, Textarea, type UiNode } from '../ui'
+// choice), the document editor (the whole document as shell syntax or Extended JSON, in the
+// document's tab or a new document's) and the confirmation before deleting documents.
+import { Box, Button, Callout, Card, IconButton, Input, RadioGroup, Row, Select, Text, Textarea, type UiNode } from '../ui'
 import { BSON_TYPE_LABELS, bsonType, pathText, toShellInline } from '../shared/ejson-view'
 import { changeType, draftHint, EDIT_TYPES, valueFromDraft, type EditType, type FieldDraft } from '../shared/field-edit'
 import { shellProblem } from '../shared/shell-parse'
 import {
   closeEditor,
+  closeTab,
   confirmDeletion,
   change,
   nsLabel,
@@ -23,6 +25,7 @@ import {
 } from './collection-state'
 import { guardAt } from './guard'
 import { GAP } from './layout'
+import { PlaceLine } from './place-view'
 
 // The editors open under the results: their errors show there too.
 const guard = guardAt('results')
@@ -108,35 +111,64 @@ function FieldEditorCard({ t, e }: { t: CollTab; e: FieldEditor }): UiNode {
   )
 }
 
-function DocEditorCard({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
+/** What a document editor does, as its heading and the line under it. */
+export function docEditorHeading(t: CollTab, e: DocEditor): { title: string; description: string } {
+  switch (e.mode) {
+    case 'edit':
+      return { title: 'Edit document', description: `Replaces ${toShellInline(e.id!)} in ${nsLabel(t.ns)}.` }
+    case 'clone':
+      return { title: 'Clone document', description: `A copy without its _id, inserted into ${nsLabel(t.ns)}.` }
+    case 'insert':
+      return { title: 'Insert document', description: `Into ${nsLabel(t.ns)}. Leave _id out to have one made.` }
+  }
+}
+
+/** The whole document as text, in a document's tab (Edit document) or a new document's (Insert,
+ *  Clone); the tab gives its heading. */
+export function DocEditorForm({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
   const problem = e.syntax === 'shell' ? shellProblem(e.text, 'document') : parseDocText(e.text).error
   const problemText = problem ? (typeof problem === 'string' ? problem : problem.message) : null
-  const title = e.mode === 'edit' ? 'Edit document' : e.mode === 'clone' ? 'Clone document' : 'Insert document'
-  const description =
-    e.mode === 'edit' ? `Replaces ${toShellInline(e.id!)} in ${nsLabel(t.ns)}` : e.mode === 'clone' ? `A copy without its _id, inserted into ${nsLabel(t.ns)}` : `Into ${nsLabel(t.ns)}. Leave _id out to have one made.`
   return (
-    <Card title={title} description={description}>
-      <Box gap="sm">
-        <Select
-          label="Syntax"
-          value={e.syntax}
-          options={[
-            { value: 'shell', label: 'Shell (ObjectId(...), ISODate(...))' },
-            { value: 'ejson', label: 'Extended JSON (canonical)' }
-          ]}
-          onChange={(v) => setDocSyntax(t.id, v as 'shell' | 'ejson')}
-        />
-        <Textarea label="Document" rows={18} value={e.text} invalid={Boolean(problemText)} onChange={(v) => setDocText(t.id, v)} onSubmit={() => void guard(t.id, () => saveDocument(t.id))()} />
-        {problemText ? <Text size="xs" tone="danger">{problemText}</Text> : <Text size="xs" muted>Ctrl+Enter saves.</Text>}
-        {e.error ? <Callout tone="danger" icon="error">{e.error}</Callout> : null}
-        <Row gap="xs">
-          <Button variant="solid" tone="accent" icon="check" disabled={e.saving || Boolean(problemText)} onPress={guard(t.id, () => saveDocument(t.id))}>
-            {e.saving ? 'Saving…' : e.mode === 'edit' ? 'Save document' : 'Insert'}
-          </Button>
-          <Button variant="ghost" onPress={() => closeEditor(t.id)}>Cancel</Button>
-        </Row>
-      </Box>
-    </Card>
+    <Box gap="sm">
+      <Select
+        label="Syntax"
+        value={e.syntax}
+        options={[
+          { value: 'shell', label: 'Shell (ObjectId(...), ISODate(...))' },
+          { value: 'ejson', label: 'Extended JSON (canonical)' }
+        ]}
+        onChange={(v) => setDocSyntax(t.id, v as 'shell' | 'ejson')}
+      />
+      <Textarea label="Document" rows={18} value={e.text} invalid={Boolean(problemText)} onChange={(v) => setDocText(t.id, v)} onSubmit={() => void guard(t.id, () => saveDocument(t.id))()} />
+      {problemText ? <Text size="xs" tone="danger">{problemText}</Text> : <Text size="xs" muted>Ctrl+Enter saves.</Text>}
+      {e.error ? <Callout tone="danger" icon="error">{e.error}</Callout> : null}
+      <Row gap="xs">
+        <Button variant="solid" tone="accent" icon="check" disabled={e.saving || Boolean(problemText)} onPress={guard(t.id, () => saveDocument(t.id))}>
+          {e.saving ? 'Saving…' : e.mode === 'edit' ? 'Save document' : 'Insert'}
+        </Button>
+        <Button variant="ghost" onPress={() => closeEditor(t.id)}>Cancel</Button>
+      </Row>
+    </Box>
+  )
+}
+
+/** A new document's tab (Insert, Clone): only its editor, closed once it is inserted. */
+export function DraftView({ t }: { t: CollTab }): UiNode {
+  const e = t.editor
+  if (e?.kind !== 'doc') return null
+  const { title, description } = docEditorHeading(t, e)
+  return (
+    <Box gap={GAP.group}>
+      <Row gap="xs" align="center" justify="between">
+        <Box gap="none" grow>
+          <Text weight="semibold" truncate>{title}</Text>
+          <PlaceLine places={[{ ...t.ns, writes: true }]} />
+        </Box>
+        <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
+      </Row>
+      <Text size="xs" muted>{description}</Text>
+      <DocEditorForm t={t} e={e} />
+    </Box>
   )
 }
 
@@ -158,7 +190,6 @@ export function Editors({ t }: { t: CollTab }): UiNode {
         </Callout>
       ) : null}
       {t.editor?.kind === 'field' ? <FieldEditorCard t={t} e={t.editor} /> : null}
-      {t.editor?.kind === 'doc' ? <DocEditorCard t={t} e={t.editor} /> : null}
     </Box>
   )
 }

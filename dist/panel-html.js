@@ -32713,7 +32713,7 @@ async function openCollection(nodeKey2) {
 function queryTabFor(ns) {
   return read(tabOrder).find((id2) => {
     const t4 = tab(id2);
-    return t4 && !t4.docTab && !t4.agg && t4.ns.connectionId === ns.connectionId && t4.ns.db === ns.db && t4.ns.collection === ns.collection;
+    return t4 && !t4.docTab && !t4.draft && !t4.agg && t4.ns.connectionId === ns.connectionId && t4.ns.db === ns.db && t4.ns.collection === ns.collection;
   });
 }
 async function openNamespace(ns, kind, text) {
@@ -32779,7 +32779,7 @@ function startQueryMode() {
   return m4 === "fields" ? "fields" : "shell";
 }
 function hasShellMode(t4) {
-  return !t4.shell && !t4.agg && !t4.docTab;
+  return !t4.shell && !t4.agg && !t4.docTab && !t4.draft;
 }
 function closeTab(id2) {
   const t4 = tab(id2);
@@ -32793,7 +32793,8 @@ function closeTab(id2) {
     delete next[id2];
     return next;
   });
-  if (read(view) === id2) set(view, rest[Math.min(at, rest.length - 1)] ?? "tree");
+  const back = t4?.draft && rest.includes(t4.draft.from) ? t4.draft.from : void 0;
+  if (read(view) === id2) set(view, back ?? rest[Math.min(at, rest.length - 1)] ?? "tree");
 }
 function closeTabsFor(connectionId) {
   for (const id2 of read(tabOrder)) if (tab(id2)?.ns.connectionId === connectionId) closeTab(id2);
@@ -32818,30 +32819,49 @@ async function loadFocus(id2) {
   }
   change(id2, (x2) => x2.focus && idKey(x2.focus.id) === idKey(f4.id) ? { focus: { ...x2.focus, ...next } } : {});
 }
-async function openDocument(id2, docId) {
-  patch(id2, { focus: newFocus(docId, startDocView()), editor: void 0, confirmDelete: void 0 });
-  await loadFocus(id2);
+function addTabAfter(fromId, t4) {
+  update(collTabs, (prev) => ({ ...prev, [t4.id]: t4 }));
+  update(tabOrder, (prev) => {
+    const at = prev.indexOf(fromId);
+    return at < 0 ? [...prev, t4.id] : [...prev.slice(0, at + 1), t4.id, ...prev.slice(at + 1)];
+  });
+  set(view, t4.id);
 }
-function closeDocument(id2) {
-  patch(id2, { focus: void 0, editor: void 0, confirmDelete: void 0 });
-}
-async function openDocumentTab(fromId, docId) {
+async function openDocument(fromId, docId, edit2 = false) {
   const from = tab(fromId);
   if (!from) return;
   const id2 = docTabIdFor(from.ns, docId);
-  if (tab(id2)) {
+  const open = tab(id2);
+  if (open) {
     set(view, id2);
-    await loadFocus(id2);
-    return;
+    if (edit2 && open.editor?.kind === "doc") return;
+  } else {
+    const title = `${from.ns.collection} · ${toShellInline(docId).slice(0, 24)}`;
+    addTabAfter(fromId, { ...newTab(id2, from.ns, from.kind, title), readOnly: from.readOnly, docTab: { id: docId }, focus: newFocus(docId, startDocView()) });
   }
-  const t4 = { ...newTab(id2, from.ns, from.kind, `${from.ns.collection} · ${toShellInline(docId).slice(0, 24)}`), readOnly: from.readOnly, docTab: { id: docId }, focus: newFocus(docId, from.focus?.view ?? startDocView()) };
-  update(collTabs, (prev) => ({ ...prev, [id2]: t4 }));
-  update(tabOrder, (prev) => {
-    const at = prev.indexOf(fromId);
-    return at < 0 ? [...prev, id2] : [...prev.slice(0, at + 1), id2, ...prev.slice(at + 1)];
-  });
-  set(view, id2);
   await loadFocus(id2);
+  if (edit2) {
+    change(
+      id2,
+      (t4) => t4.focus?.doc && !t4.readOnly && t4.editor?.kind !== "doc" ? { editor: { kind: "doc", mode: "edit", id: t4.focus.id, syntax: "shell", text: docText(t4.focus.doc, "shell") }, confirmDelete: void 0 } : {}
+    );
+  }
+}
+var drafts = 0;
+function draftTabId(ns) {
+  drafts += 1;
+  return `new-${hash([ns.connectionId, ns.db, ns.collection, String(Date.now()), String(drafts)])}`;
+}
+function openDraft(fromId, title, editor) {
+  const from = tab(fromId);
+  if (!from) return;
+  const id2 = draftTabId(from.ns);
+  addTabAfter(fromId, { ...newTab(id2, from.ns, from.kind, `${from.ns.collection} · ${title}`), readOnly: from.readOnly, draft: { from: fromId }, editor });
+}
+function closeDraft(id2) {
+  const from = tab(id2)?.draft?.from;
+  closeTab(id2);
+  return from && tab(from) ? from : void 0;
 }
 function setFocus(id2, values) {
   change(id2, (t4) => t4.focus ? { focus: { ...t4.focus, ...values } } : {});
@@ -33004,14 +33024,46 @@ async function setPageSize(id2, size) {
 }
 async function reloadPage(id2) {
   const t4 = tab(id2);
-  if (!t4) return;
+  if (!t4 || t4.draft) return;
   if (t4.docTab) return loadFocus(id2);
-  if (t4.focus) void loadFocus(id2);
   if (!t4.page) return runQuery(id2, false);
   const keepNotice = t4.notice;
   await goToPage(id2, t4.page.offset);
   patch(id2, { notice: keepNotice });
   void recount(id2);
+}
+async function afterWrite(id2) {
+  const t4 = tab(id2);
+  if (!t4) return;
+  await Promise.all([reloadPage(id2), refreshNamespace(t4.ns, [id2])]);
+}
+async function refreshNamespace(ns, except) {
+  const same3 = (x2) => x2.connectionId === ns.connectionId && x2.db === ns.db && x2.collection === ns.collection;
+  const work = [];
+  for (const id2 of read(tabOrder)) {
+    const t4 = tab(id2);
+    if (!t4 || except.includes(id2) || !same3(t4.ns) || t4.shell || t4.agg || t4.draft) continue;
+    if (t4.docTab) {
+      if (t4.focus && !t4.focus.deleted && !t4.focus.loading) work.push(loadFocus(id2));
+    } else if (t4.page && !t4.loading) {
+      work.push(rereadPage(id2));
+    }
+  }
+  await Promise.all(work);
+}
+async function rereadPage(id2) {
+  const t4 = tab(id2);
+  if (!t4?.page || !t4.spec || !t4.queryId) return;
+  const { runToken, page: before } = t4;
+  try {
+    const page = await plugin.request("query.page", { queryId: t4.queryId, ns: t4.ns, spec: t4.spec, offset: before.offset, pageSize: t4.pageSize }, { timeoutMs: 12e4 });
+    const now = tab(id2);
+    if (!now || now.runToken !== runToken || now.loading || now.page !== before) return;
+    const keys = new Set(rowKeys(page.docs));
+    patch(id2, { ...dropBulkPreview(now), page, selectedRows: now.selectedRows.filter((k3) => keys.has(k3)) });
+    void recount(id2);
+  } catch {
+  }
 }
 function sortBy(id2, column, direction) {
   const t4 = tab(id2);
@@ -33120,7 +33172,8 @@ function setNewFieldName(id2, name2) {
   change(id2, (t4) => t4.editor?.kind === "field" ? { editor: { ...t4.editor, newName: name2, error: void 0 } } : {});
 }
 function closeEditor(id2) {
-  patch(id2, { editor: void 0 });
+  if (tab(id2)?.draft) closeDraft(id2);
+  else patch(id2, { editor: void 0 });
 }
 function editorError(id2, error) {
   change(id2, (t4) => t4.editor ? { editor: { ...t4.editor, error, saving: false } } : {});
@@ -33150,7 +33203,7 @@ async function saveField(id2) {
     const r3 = await plugin.request("doc.updateField", { ns: t4.ns, id: e3.id, path, value: result.value }, { timeoutMs: 6e4 });
     patch(id2, { editor: void 0 });
     say2(id2, "success", r3.modified ? `Saved ${path.join(".")}.` : `${path.join(".")} already had that value.`, "results");
-    await reloadPage(id2);
+    await afterWrite(id2);
   } catch (error) {
     editorError(id2, errorText(error));
   }
@@ -33164,7 +33217,7 @@ async function removeField(id2) {
     await plugin.request("doc.updateField", { ns: t4.ns, id: e3.id, path: e3.path, remove: true }, { timeoutMs: 6e4 });
     patch(id2, { editor: void 0 });
     say2(id2, "success", `Removed ${e3.path.join(".")}.`, "results");
-    await reloadPage(id2);
+    await afterWrite(id2);
   } catch (error) {
     editorError(id2, errorText(error));
   }
@@ -33175,6 +33228,7 @@ function docText(doc3, syntax) {
 async function editDocument(id2, docId) {
   const t4 = tab(id2);
   if (!t4) return;
+  if (!t4.docTab) return openDocument(id2, docId, true);
   try {
     const doc3 = await fullDocument(t4, docId);
     patch(id2, { editor: { kind: "doc", mode: "edit", id: docId, syntax: "shell", text: docText(doc3, "shell") }, confirmDelete: void 0 });
@@ -33188,13 +33242,13 @@ async function cloneDocument(id2, docId) {
   try {
     const { _id: _drop, ...copy } = await fullDocument(t4, docId);
     void _drop;
-    patch(id2, { editor: { kind: "doc", mode: "clone", syntax: "shell", text: docText(copy, "shell") }, confirmDelete: void 0 });
+    openDraft(id2, `clone of ${toShellInline(docId).slice(0, 24)}`, { kind: "doc", mode: "clone", syntax: "shell", text: docText(copy, "shell") });
   } catch (error) {
     say2(id2, "danger", errorText(error), "results");
   }
 }
 function insertDocument(id2) {
-  patch(id2, { editor: { kind: "doc", mode: "insert", syntax: "shell", text: "{\n  \n}" }, confirmDelete: void 0 });
+  openDraft(id2, "new document", { kind: "doc", mode: "insert", syntax: "shell", text: "{\n  \n}" });
 }
 function setDocText(id2, text) {
   change(id2, (t4) => t4.editor?.kind === "doc" ? { editor: { ...t4.editor, text, error: void 0 } } : {});
@@ -33231,14 +33285,16 @@ async function saveDocument(id2) {
   change(id2, (x2) => x2.editor ? { editor: { ...x2.editor, saving: true, error: void 0 } } : {});
   try {
     if (e3.mode === "edit") {
-      const r3 = await plugin.request("doc.replace", { ns: t4.ns, id: e3.id, doc: doc3 }, { timeoutMs: 6e4 });
-      say2(id2, "success", r3.modified ? "Document saved." : "Nothing changed.", "results");
-    } else {
-      const r3 = await plugin.request("doc.insert", { ns: t4.ns, docs: [doc3] }, { timeoutMs: 6e4 });
-      say2(id2, "success", `Inserted a document with _id ${toShellInline(r3.insertedIds[0] ?? null)}.`, "results");
+      const r4 = await plugin.request("doc.replace", { ns: t4.ns, id: e3.id, doc: doc3 }, { timeoutMs: 6e4 });
+      say2(id2, "success", r4.modified ? "Document saved." : "Nothing changed.", "results");
+      patch(id2, { editor: void 0 });
+      await afterWrite(id2);
+      return;
     }
-    patch(id2, { editor: void 0 });
-    await reloadPage(id2);
+    const r3 = await plugin.request("doc.insert", { ns: t4.ns, docs: [doc3] }, { timeoutMs: 6e4 });
+    const from = closeDraft(id2);
+    if (from) say2(from, "success", `Inserted a document with _id ${toShellInline(r3.insertedIds[0] ?? null)} into ${nsLabel(t4.ns)}.`, "results");
+    await refreshNamespace(t4.ns, []);
   } catch (error2) {
     editorError(id2, errorText(error2));
   }
@@ -33270,10 +33326,12 @@ async function deleteDocuments(id2, ids) {
     const r3 = await plugin.request("doc.deleteMany", { ns: t4.ns, ids }, { timeoutMs: 12e4 });
     patch(id2, { confirmDelete: void 0, selectedRows: [] });
     say2(id2, "success", `Deleted ${r3.deleted.toLocaleString("en-US")} document${r3.deleted === 1 ? "" : "s"} from ${nsLabel(t4.ns)}.`, "results");
-    const focused = t4.focus && ids.some((x2) => idKey(x2) === idKey(t4.focus.id));
-    if (focused && t4.docTab) return setFocus(id2, { deleted: true, doc: void 0, error: void 0 });
-    if (focused) patch(id2, { focus: void 0 });
-    await reloadPage(id2);
+    for (const docId of ids) {
+      const docTab = docTabIdFor(t4.ns, docId);
+      if (tab(docTab)) setFocus(docTab, { deleted: true, doc: void 0, error: void 0, loading: false });
+    }
+    if (t4.docTab) await refreshNamespace(t4.ns, [id2]);
+    else await afterWrite(id2);
   } catch (error) {
     patch(id2, { confirmDelete: void 0 });
     say2(id2, "danger", errorText(error), "results");
@@ -33282,7 +33340,7 @@ async function deleteDocuments(id2, ids) {
   }
 }
 function canUpdateMany(t4) {
-  return !t4.readOnly && t4.kind !== "view" && !t4.shell && !t4.agg && !t4.docTab;
+  return !t4.readOnly && t4.kind !== "view" && !t4.shell && !t4.agg && !t4.docTab && !t4.draft;
 }
 function usableId(id2) {
   return !hasTruncated(id2);
@@ -38699,7 +38757,7 @@ function copyItem(t4, label, text, why, done) {
 function plural(n3, one, many = `${one}s`) {
   return `${n3.toLocaleString("en-US")} ${n3 === 1 ? one : many}`;
 }
-function filterItems(t4, built, field, values, distinct, { builder, before } = {}) {
+function filterItems(t4, built, field, values, distinct, { builder } = {}) {
   const why = canFilterBySelection(t4) ? void 0 : "Only a collection’s own query has a filter: these results come from a script or a pipeline.";
   const disabled = why ?? built.error;
   const builderBlock = why ?? builder ?? (field ? void 0 : "This field has no name the Query Builder can use.");
@@ -38710,28 +38768,19 @@ function filterItems(t4, built, field, values, distinct, { builder, before } = {
       label: several ? `Filter by these ${distinct} values` : "Filter by this value",
       icon: "filter",
       ...disabled ? { disabled } : {},
-      run: guard2(t4.id, () => {
-        before?.();
-        return filterBySelection(t4.id, filter2, "replace");
-      })
+      run: guard2(t4.id, () => filterBySelection(t4.id, filter2, "replace"))
     },
     {
       label: several ? `Add these ${distinct} values to the filter` : "Add to the filter",
       icon: "add",
       ...disabled ? { disabled } : {},
-      run: guard2(t4.id, () => {
-        before?.();
-        return filterBySelection(t4.id, filter2, "merge");
-      })
+      run: guard2(t4.id, () => filterBySelection(t4.id, filter2, "merge"))
     },
     {
       label: several ? `Add these ${distinct} values to the Query Builder` : "Add to the Query Builder",
       icon: "filter",
       ...builderBlock ? { disabled: builderBlock } : {},
-      run: () => {
-        before?.();
-        addValuesToQuery(t4.id, field, values);
-      }
+      run: () => addValuesToQuery(t4.id, field, values)
     }
   ];
 }
@@ -38791,8 +38840,7 @@ function rowItems(t4, docs2) {
   const block2 = writeBlock(t4) ?? (hasId ? void 0 : "Documents without an _id (from a projection or a view) can't be edited here.");
   const open = one && "_id" in one && canOpenDocuments(t4) ? one._id : void 0;
   const entries2 = [
-    open !== void 0 ? { label: "Open", icon: "expand", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
-    open !== void 0 ? { label: "Open in a tab", icon: "file-text", run: guard2(t4.id, () => openDocumentTab(t4.id, open)) } : null,
+    open !== void 0 ? { label: "Open", icon: "file-text", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
     one ? {
       label: "Show in Tree",
       icon: "search",
@@ -38855,7 +38903,7 @@ function columnItems(t4, column) {
 function filterable(path) {
   return path.every((p3) => typeof p3 === "number" || p3 !== "" && !p3.includes(".") && !p3.startsWith("$"));
 }
-function fieldItems(t4, path, value, opened = false) {
+function fieldItems(t4, path, value) {
   const copies = [
     copyItem(t4, "Copy value", valueText3(value), hasTruncated(value) ? "This value is cut short here: open the document to copy it whole." : void 0, `Copied the value of ${pathText2(path)}.`),
     copyItem(t4, "Copy path", pathText2(path), void 0, `Copied ${pathText2(path)}.`)
@@ -38864,7 +38912,7 @@ function fieldItems(t4, path, value, opened = false) {
   const field = builderField(path);
   const projected = projectionKeeps(t4.spec?.projection, field) ? void 0 : `The projection changes ${field}, so the value shown is not the one stored.`;
   const built = projected ? { error: projected } : filterable(path) && field ? filterForValues(field, [value]) : { error: `${pathText2(path)} can't be named in a filter.` };
-  return [...copies, "separator", ...filterItems(t4, built, filterable(path) ? field : "", [value], 1, { builder: projected, before: opened ? () => closeDocument(t4.id) : void 0 })];
+  return [...copies, "separator", ...filterItems(t4, built, filterable(path) ? field : "", [value], 1, { builder: projected })];
 }
 function resultTreeMenu(id2, key2) {
   const t4 = tab(id2);
@@ -38884,8 +38932,7 @@ function resultTreeMenu(id2, key2) {
   }
   const open = "_id" in doc3 && canOpenDocuments(t4) ? doc3._id : void 0;
   return tidy([
-    open !== void 0 ? { label: "Open", icon: "expand", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
-    open !== void 0 ? { label: "Open in a tab", icon: "file-text", run: guard2(t4.id, () => openDocumentTab(t4.id, open)) } : null,
+    open !== void 0 ? { label: "Open", icon: "file-text", run: guard2(t4.id, () => openDocument(t4.id, open)) } : null,
     "separator",
     { label: "Edit document", icon: "edit", ...block2 ? { disabled: block2 } : {}, run: guard2(t4.id, () => editDocument(t4.id, doc3._id)) },
     { label: "Add field", icon: "add", ...block2 ? { disabled: block2 } : {}, run: () => addField(t4.id, doc3._id) },
@@ -38906,7 +38953,7 @@ function documentTreeMenu(id2, key2) {
   return tidy([
     { label: "Edit field", icon: "edit", ...block2 ? { disabled: block2 } : path[0] === "_id" ? { disabled: "A document's _id can't be changed." } : {}, run: guard2(t4.id, () => editField(t4.id, f4.id, path)) },
     "separator",
-    ...fieldItems(t4, path, value, true)
+    ...fieldItems(t4, path, value)
   ]);
 }
 
@@ -40643,113 +40690,6 @@ function AggregationTab({ id: id2 }) {
   ] });
 }
 
-// src/panel/document-view.tsx
-var VIEWS2 = Object.entries(DOC_VIEWS).map(([value, label]) => ({ value, label }));
-function entries(v3) {
-  return Array.isArray(v3) ? v3.map((x2, i4) => [i4, x2]) : Object.entries(v3);
-}
-function fieldItem2(path, v3, expanded2) {
-  const key2 = treeKey(0, path);
-  const name2 = path[path.length - 1];
-  const item = {
-    key: key2,
-    label: `${typeof name2 === "number" ? `[${name2}]` : name2}: ${valueText(v3, 120)}`,
-    description: BSON_TYPE_LABELS[bsonType(v3)],
-    icon: isContainer(v3) ? Array.isArray(v3) ? "layers" : "folder" : "file"
-  };
-  if (isContainer(v3) && entries(v3).length) {
-    if (expanded2.has(key2)) item.children = entries(v3).map(([k3, x2]) => fieldItem2([...path, k3], x2, expanded2));
-    else item.hasChildren = true;
-  }
-  return item;
-}
-function fieldHint(t4) {
-  const filter2 = t4.docTab ? "" : ", filter by it or add it to the Query Builder";
-  return t4.readOnly ? `Right-click a field to copy its value or path${filter2}.` : `Right-click a field to edit or copy it${filter2}. Enter edits.`;
-}
-function DocTree({ t: t4, f: f4, doc: doc3 }) {
-  const expanded2 = new Set(f4.expanded);
-  const items2 = Object.entries(doc3).map(([k3, v3]) => fieldItem2([k3], v3, expanded2));
-  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
-    /* @__PURE__ */ u3(
-      Tree,
-      {
-        label: "Fields",
-        items: items2,
-        expanded: f4.expanded,
-        ...f4.selected ? { selected: f4.selected } : {},
-        maxHeight: "lg",
-        menu: ({ key: key2 }) => documentTreeMenu(t4.id, key2),
-        onToggle: ({ key: key2, expanded: open }) => setFocus(t4.id, { expanded: open ? [.../* @__PURE__ */ new Set([...f4.expanded, key2])] : f4.expanded.filter((k3) => k3 !== key2 && !k3.startsWith(`${key2}/`)) }),
-        onSelect: ({ key: key2 }) => setFocus(t4.id, { selected: key2 }),
-        onAction: ({ key: key2 }) => {
-          const { path } = parseTreeKey(key2);
-          if (!t4.readOnly && path.length && path[0] !== "_id") void guard(t4.id, () => editField(t4.id, f4.id, path))();
-        }
-      }
-    ),
-    /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: fieldHint(t4) })
-  ] });
-}
-function DocBody({ t: t4, f: f4, doc: doc3 }) {
-  if (f4.view === "tree") return /* @__PURE__ */ u3(DocTree, { t: t4, f: f4, doc: doc3 });
-  const short = shortenLongStrings(doc3);
-  const shown = f4.fullValues ? doc3 : short.value;
-  const longValues = /* @__PURE__ */ u3(LongValues, { count: short.count, full: Boolean(f4.fullValues), onChange: (fullValues) => setFocus(t4.id, { fullValues }) });
-  if (f4.view === "shell") {
-    return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
-      /* @__PURE__ */ u3(CodeView, { label: "Document in shell syntax", code: toShell(shown), language: "javascript", lineNumbers: true, maxHeight: "lg" }),
-      longValues
-    ] });
-  }
-  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
-    /* @__PURE__ */ u3(Switch, { label: "Relaxed Extended JSON", checked: f4.relaxed, onChange: (relaxed) => setFocus(t4.id, { relaxed }) }),
-    /* @__PURE__ */ u3(CodeView, { label: "Document as Extended JSON", code: toJsonText(shown, f4.relaxed), language: "json", lineNumbers: true, maxHeight: "lg" }),
-    longValues
-  ] });
-}
-function DocumentView({ t: t4 }) {
-  const f4 = t4.focus;
-  if (!f4) return null;
-  const inTab2 = Boolean(t4.docTab);
-  const doc3 = f4.doc;
-  return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: toShellInline(f4.id) }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }], ...doc3 ? { detail: `${Object.keys(doc3).length} fields` } : {} })
-      ] }),
-      /* @__PURE__ */ u3(Toolbar, { label: "Open document", gap: "xs", children: [
-        /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f4.loading || f4.deleted, onPress: guard(t4.id, () => loadFocus(t4.id)) }),
-        !inTab2 ? /* @__PURE__ */ u3(IconButton, { icon: "file-text", label: "Open in a tab", variant: "ghost", size: "sm", disabled: f4.deleted, onPress: guard(t4.id, () => openDocumentTab(t4.id, f4.id)) }) : null,
-        inTab2 ? /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) }) : /* @__PURE__ */ u3(Button, { size: "sm", icon: "close", variant: "ghost", onPress: () => closeDocument(t4.id), children: "Back to results" })
-      ] })
-    ] }),
-    f4.deleted ? /* @__PURE__ */ u3(EmptyState, { icon: "delete", title: "Document deleted", description: `${toShellInline(f4.id)} is no longer in ${nsLabel(t4.ns)}.` }) : f4.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the document", children: f4.error }) : !doc3 ? /* @__PURE__ */ u3(Skeleton, { lines: 8, label: "Reading the document" }) : /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-      /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-        /* @__PURE__ */ u3(Toolbar, { label: "Show the document as", gap: "xs", children: VIEWS2.map((v3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: f4.view === v3.value ? "solid" : "ghost", tone: f4.view === v3.value ? "accent" : "neutral", onPress: () => setDocView(t4.id, v3.value), children: v3.label }, v3.value)) }),
-        /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", children: [
-          t4.readOnly ? /* @__PURE__ */ u3(Badge, { tone: "warning", children: "Read only" }) : null,
-          /* @__PURE__ */ u3(Button, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t4.id, () => copyAsJson(t4.id, [doc3], f4.relaxed)), children: "Copy as JSON" })
-        ] })
-      ] }),
-      /* @__PURE__ */ u3(DocBody, { t: t4, f: f4, doc: doc3 }),
-      !t4.readOnly ? /* @__PURE__ */ u3(Toolbar, { label: "Document actions", gap: "xs", children: [
-        /* @__PURE__ */ u3(Button, { size: "sm", icon: "edit", onPress: guard(t4.id, () => editDocument(t4.id, f4.id)), children: "Edit document" }),
-        /* @__PURE__ */ u3(Button, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t4.id, f4.id), children: "Add field" }),
-        /* @__PURE__ */ u3(Button, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t4.id, () => cloneDocument(t4.id, f4.id)), children: "Clone" }),
-        /* @__PURE__ */ u3(Button, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard(t4.id, () => askDeleteFocused(t4.id)), children: "Delete" })
-      ] }) : null
-    ] })
-  ] });
-}
-
-// src/panel/segmented.tsx
-function Segmented({ label, value, options: options4, onChange }) {
-  const columns = Math.min(6, Math.max(1, options4.length));
-  return /* @__PURE__ */ u3(Toolbar, { label, gap: "none", children: /* @__PURE__ */ u3(Box, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: o3.value === value ? "solid" : "ghost", onPress: () => o3.value !== value && onChange(o3.value), children: o3.label }, o3.value)) }) });
-}
-
 // src/panel/editors-view.tsx
 var guard4 = guardAt("results");
 function ValueInputs({ t: t4, draft }) {
@@ -40816,12 +40756,20 @@ function FieldEditorCard({ t: t4, e: e3 }) {
     ] })
   ] }) });
 }
-function DocEditorCard({ t: t4, e: e3 }) {
+function docEditorHeading(t4, e3) {
+  switch (e3.mode) {
+    case "edit":
+      return { title: "Edit document", description: `Replaces ${toShellInline(e3.id)} in ${nsLabel(t4.ns)}.` };
+    case "clone":
+      return { title: "Clone document", description: `A copy without its _id, inserted into ${nsLabel(t4.ns)}.` };
+    case "insert":
+      return { title: "Insert document", description: `Into ${nsLabel(t4.ns)}. Leave _id out to have one made.` };
+  }
+}
+function DocEditorForm({ t: t4, e: e3 }) {
   const problem = e3.syntax === "shell" ? shellProblem(e3.text, "document") : parseDocText(e3.text).error;
   const problemText = problem ? typeof problem === "string" ? problem : problem.message : null;
-  const title = e3.mode === "edit" ? "Edit document" : e3.mode === "clone" ? "Clone document" : "Insert document";
-  const description = e3.mode === "edit" ? `Replaces ${toShellInline(e3.id)} in ${nsLabel(t4.ns)}` : e3.mode === "clone" ? `A copy without its _id, inserted into ${nsLabel(t4.ns)}` : `Into ${nsLabel(t4.ns)}. Leave _id out to have one made.`;
-  return /* @__PURE__ */ u3(Card, { title, description, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+  return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(
       Select,
       {
@@ -40841,7 +40789,23 @@ function DocEditorCard({ t: t4, e: e3 }) {
       /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || Boolean(problemText), onPress: guard4(t4.id, () => saveDocument(t4.id)), children: e3.saving ? "Saving…" : e3.mode === "edit" ? "Save document" : "Insert" }),
       /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => closeEditor(t4.id), children: "Cancel" })
     ] })
-  ] }) });
+  ] });
+}
+function DraftView({ t: t4 }) {
+  const e3 = t4.editor;
+  if (e3?.kind !== "doc") return null;
+  const { title, description } = docEditorHeading(t4, e3);
+  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
+    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
+      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
+        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: title }),
+        /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }] })
+      ] }),
+      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
+    ] }),
+    /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: description }),
+    /* @__PURE__ */ u3(DocEditorForm, { t: t4, e: e3 })
+  ] });
 }
 function Editors({ t: t4 }) {
   const pending = t4.confirmDelete;
@@ -40853,9 +40817,120 @@ function Editors({ t: t4 }) {
         /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => change(t4.id, () => ({ confirmDelete: void 0 })), children: "Cancel" })
       ] })
     ] }) }) : null,
-    t4.editor?.kind === "field" ? /* @__PURE__ */ u3(FieldEditorCard, { t: t4, e: t4.editor }) : null,
-    t4.editor?.kind === "doc" ? /* @__PURE__ */ u3(DocEditorCard, { t: t4, e: t4.editor }) : null
+    t4.editor?.kind === "field" ? /* @__PURE__ */ u3(FieldEditorCard, { t: t4, e: t4.editor }) : null
   ] });
+}
+
+// src/panel/document-view.tsx
+var VIEWS2 = Object.entries(DOC_VIEWS).map(([value, label]) => ({ value, label }));
+function entries(v3) {
+  return Array.isArray(v3) ? v3.map((x2, i4) => [i4, x2]) : Object.entries(v3);
+}
+function fieldItem2(path, v3, expanded2) {
+  const key2 = treeKey(0, path);
+  const name2 = path[path.length - 1];
+  const item = {
+    key: key2,
+    label: `${typeof name2 === "number" ? `[${name2}]` : name2}: ${valueText(v3, 120)}`,
+    description: BSON_TYPE_LABELS[bsonType(v3)],
+    icon: isContainer(v3) ? Array.isArray(v3) ? "layers" : "folder" : "file"
+  };
+  if (isContainer(v3) && entries(v3).length) {
+    if (expanded2.has(key2)) item.children = entries(v3).map(([k3, x2]) => fieldItem2([...path, k3], x2, expanded2));
+    else item.hasChildren = true;
+  }
+  return item;
+}
+function fieldHint(t4) {
+  return t4.readOnly ? "Right-click a field to copy its value or path." : "Right-click a field to edit or copy it. Enter edits.";
+}
+function DocTree({ t: t4, f: f4, doc: doc3 }) {
+  const expanded2 = new Set(f4.expanded);
+  const items2 = Object.entries(doc3).map(([k3, v3]) => fieldItem2([k3], v3, expanded2));
+  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
+    /* @__PURE__ */ u3(
+      Tree,
+      {
+        label: "Fields",
+        items: items2,
+        expanded: f4.expanded,
+        ...f4.selected ? { selected: f4.selected } : {},
+        maxHeight: "lg",
+        menu: ({ key: key2 }) => documentTreeMenu(t4.id, key2),
+        onToggle: ({ key: key2, expanded: open }) => setFocus(t4.id, { expanded: open ? [.../* @__PURE__ */ new Set([...f4.expanded, key2])] : f4.expanded.filter((k3) => k3 !== key2 && !k3.startsWith(`${key2}/`)) }),
+        onSelect: ({ key: key2 }) => setFocus(t4.id, { selected: key2 }),
+        onAction: ({ key: key2 }) => {
+          const { path } = parseTreeKey(key2);
+          if (!t4.readOnly && path.length && path[0] !== "_id") void guard(t4.id, () => editField(t4.id, f4.id, path))();
+        }
+      }
+    ),
+    /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: fieldHint(t4) })
+  ] });
+}
+function DocBody({ t: t4, f: f4, doc: doc3 }) {
+  if (f4.view === "tree") return /* @__PURE__ */ u3(DocTree, { t: t4, f: f4, doc: doc3 });
+  const short = shortenLongStrings(doc3);
+  const shown = f4.fullValues ? doc3 : short.value;
+  const longValues = /* @__PURE__ */ u3(LongValues, { count: short.count, full: Boolean(f4.fullValues), onChange: (fullValues) => setFocus(t4.id, { fullValues }) });
+  if (f4.view === "shell") {
+    return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
+      /* @__PURE__ */ u3(CodeView, { label: "Document in shell syntax", code: toShell(shown), language: "javascript", lineNumbers: true, maxHeight: "lg" }),
+      longValues
+    ] });
+  }
+  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
+    /* @__PURE__ */ u3(Switch, { label: "Relaxed Extended JSON", checked: f4.relaxed, onChange: (relaxed) => setFocus(t4.id, { relaxed }) }),
+    /* @__PURE__ */ u3(CodeView, { label: "Document as Extended JSON", code: toJsonText(shown, f4.relaxed), language: "json", lineNumbers: true, maxHeight: "lg" }),
+    longValues
+  ] });
+}
+function DocumentView({ t: t4 }) {
+  const f4 = t4.focus;
+  if (!f4) return null;
+  const doc3 = f4.doc;
+  const editing = t4.editor?.kind === "doc" ? t4.editor : void 0;
+  const heading2 = editing ? docEditorHeading(t4, editing) : void 0;
+  return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
+      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
+        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: toShellInline(f4.id) }),
+        /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }], ...doc3 ? { detail: `${Object.keys(doc3).length} fields` } : {} })
+      ] }),
+      /* @__PURE__ */ u3(Toolbar, { label: "Open document", gap: "xs", children: [
+        /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f4.loading || f4.deleted, onPress: guard(t4.id, () => loadFocus(t4.id)) }),
+        /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
+      ] })
+    ] }),
+    f4.deleted ? /* @__PURE__ */ u3(EmptyState, { icon: "delete", title: "Document deleted", description: `${toShellInline(f4.id)} is no longer in ${nsLabel(t4.ns)}.` }) : editing && heading2 ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+      /* @__PURE__ */ u3(Box, { gap: "none", children: [
+        /* @__PURE__ */ u3(Heading, { level: 2, children: heading2.title }),
+        /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: heading2.description })
+      ] }),
+      /* @__PURE__ */ u3(DocEditorForm, { t: t4, e: editing })
+    ] }) : f4.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the document", children: f4.error }) : !doc3 ? /* @__PURE__ */ u3(Skeleton, { lines: 8, label: "Reading the document" }) : /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+      /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
+        /* @__PURE__ */ u3(Toolbar, { label: "Show the document as", gap: "xs", children: VIEWS2.map((v3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: f4.view === v3.value ? "solid" : "ghost", tone: f4.view === v3.value ? "accent" : "neutral", onPress: () => setDocView(t4.id, v3.value), children: v3.label }, v3.value)) }),
+        /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", children: [
+          t4.readOnly ? /* @__PURE__ */ u3(Badge, { tone: "warning", children: "Read only" }) : null,
+          /* @__PURE__ */ u3(Button, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t4.id, () => copyAsJson(t4.id, [doc3], f4.relaxed)), children: "Copy as JSON" })
+        ] })
+      ] }),
+      /* @__PURE__ */ u3(DocBody, { t: t4, f: f4, doc: doc3 }),
+      !t4.readOnly ? /* @__PURE__ */ u3(Toolbar, { label: "Document actions", gap: "xs", children: [
+        /* @__PURE__ */ u3(Button, { size: "sm", icon: "edit", onPress: guard(t4.id, () => editDocument(t4.id, f4.id)), children: "Edit document" }),
+        /* @__PURE__ */ u3(Button, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t4.id, f4.id), children: "Add field" }),
+        /* @__PURE__ */ u3(Button, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t4.id, () => cloneDocument(t4.id, f4.id)), children: "Clone" }),
+        /* @__PURE__ */ u3(Button, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard(t4.id, () => askDeleteFocused(t4.id)), children: "Delete" })
+      ] }) : null
+    ] })
+  ] });
+}
+
+// src/panel/segmented.tsx
+function Segmented({ label, value, options: options4, onChange }) {
+  const columns = Math.min(6, Math.max(1, options4.length));
+  return /* @__PURE__ */ u3(Toolbar, { label, gap: "none", children: /* @__PURE__ */ u3(Box, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: o3.value === value ? "solid" : "ghost", onPress: () => o3.value !== value && onChange(o3.value), children: o3.label }, o3.value)) }) });
 }
 
 // src/panel/update-view.tsx
@@ -41167,11 +41242,17 @@ function CollectionTab({ id: id2 }) {
   const raw = read(collTabs)[id2];
   if (!raw) return null;
   const t4 = !raw.readOnly && read(connections)?.connections.find((c4) => c4.id === raw.ns.connectionId)?.readOnly ? { ...raw, readOnly: true } : raw;
-  if (t4.focus) {
+  if (t4.docTab) {
     return /* @__PURE__ */ u3(Box, { gap: "md", children: [
       /* @__PURE__ */ u3(TabNoticeView, { id: t4.id }),
       /* @__PURE__ */ u3(DocumentView, { t: t4 }),
       /* @__PURE__ */ u3(Editors, { t: t4 })
+    ] });
+  }
+  if (t4.draft) {
+    return /* @__PURE__ */ u3(Box, { gap: "md", children: [
+      /* @__PURE__ */ u3(TabNoticeView, { id: t4.id }),
+      /* @__PURE__ */ u3(DraftView, { t: t4 })
     ] });
   }
   return /* @__PURE__ */ u3(Box, { gap: "md", children: [
@@ -41593,7 +41674,7 @@ var layout = atom("mongo-studio.layout", EMPTY, { persist: "workspace", version:
 var restored = false;
 var timer;
 function saveColl(t4) {
-  if (t4.shell) return void 0;
+  if (t4.shell || t4.draft) return void 0;
   const base2 = { id: t4.id, ns: t4.ns, kind: t4.kind, title: t4.title };
   if (t4.docTab) return { ...base2, type: "document", docId: t4.docTab.id, readOnly: t4.readOnly, docView: t4.focus?.view ?? "tree" };
   if (t4.agg) {
@@ -42392,7 +42473,7 @@ function Panel() {
     read(tabOrder).map((id2) => {
       const t4 = read(collTabs)[id2];
       if (t4) {
-        return /* @__PURE__ */ u3(Tab, { value: id2, label: t4.title, icon: t4.agg ? "layers" : TAB_ICONS[t4.kind] ?? "file-text", children: t4.agg ? /* @__PURE__ */ u3(AggregationTab, { id: id2 }) : /* @__PURE__ */ u3(CollectionTab, { id: id2 }) }, id2);
+        return /* @__PURE__ */ u3(Tab, { value: id2, label: t4.title, icon: t4.agg ? "layers" : t4.draft ? "add" : t4.docTab ? "file-text" : TAB_ICONS[t4.kind] ?? "file-text", children: t4.agg ? /* @__PURE__ */ u3(AggregationTab, { id: id2 }) : /* @__PURE__ */ u3(CollectionTab, { id: id2 }) }, id2);
       }
       const a3 = read(adminTabs)[id2];
       return a3 ? /* @__PURE__ */ u3(Tab, { value: id2, label: a3.title, icon: ADMIN_ICONS[a3.kind], children: /* @__PURE__ */ u3(AdminTabView, { id: id2 }) }, id2) : null;

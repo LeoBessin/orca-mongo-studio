@@ -55,8 +55,7 @@ export type Editor = FieldEditor | DocEditor
 export type NoticeAt = 'top' | 'builder' | 'results' | 'library' | 'view'
 export type TabNotice = { tone: 'success' | 'danger' | 'neutral'; text: string; at?: NoticeAt }
 
-/** One document, read whole from the server, shown on its own: over a tab's results (opened
- *  from them, closed with Back), or as a document tab's whole content. */
+/** One document, read whole from the server: a document tab's whole content. */
 export type DocFocus = {
   id: JsonValue
   doc?: JsonObject
@@ -193,10 +192,13 @@ export type CollTab = {
   /** An aggregation tab: results come from its pipeline. */
   agg?: AggState
   explain?: ExplainState
-  /** A document opened on its own. In a collection tab it covers the results until Back. */
+  /** A document tab's document. */
   focus?: DocFocus
   /** A document tab: it shows only `focus`, for this `_id`, and has no query. */
   docTab?: { id: JsonValue }
+  /** A tab that only holds a new document's editor (Insert, Clone): it closes once the document
+   *  is inserted or the editor cancelled, and shows `from` again, the tab it was opened from. */
+  draft?: { from: string }
   /** A shell statement typed as the query or pipeline that needs a choice before it is used. */
   statement?: StatementOffer
   /** How the query is written: one shell statement, or the filter, projection and sort fields. */
@@ -342,7 +344,7 @@ export async function openCollection(nodeKey: string): Promise<void> {
 export function queryTabFor(ns: Namespace): string | undefined {
   return read(tabOrder).find((id) => {
     const t = tab(id)
-    return t && !t.docTab && !t.agg && t.ns.connectionId === ns.connectionId && t.ns.db === ns.db && t.ns.collection === ns.collection
+    return t && !t.docTab && !t.draft && !t.agg && t.ns.connectionId === ns.connectionId && t.ns.db === ns.db && t.ns.collection === ns.collection
   })
 }
 
@@ -420,9 +422,9 @@ export function startQueryMode(): QueryMode {
 }
 
 /** Whether a tab can be queried in Shell mode: a collection's own query, not shell results, an
- *  aggregation or one document. */
+ *  aggregation, one document or a new one. */
 export function hasShellMode(t: CollTab): boolean {
-  return !t.shell && !t.agg && !t.docTab
+  return !t.shell && !t.agg && !t.docTab && !t.draft
 }
 
 export function closeTab(id: string): void {
@@ -437,7 +439,9 @@ export function closeTab(id: string): void {
     delete next[id]
     return next
   })
-  if (read(view) === id) set(view, rest[Math.min(at, rest.length - 1)] ?? 'tree')
+  // A new document's tab gives the screen back to the tab it was opened from.
+  const back = t?.draft && rest.includes(t.draft.from) ? t.draft.from : undefined
+  if (read(view) === id) set(view, back ?? rest[Math.min(at, rest.length - 1)] ?? 'tree')
 }
 
 /** Closes the tabs of a deleted connection. */
@@ -473,35 +477,62 @@ export async function loadFocus(id: string): Promise<void> {
   change(id, (x) => (x.focus && idKey(x.focus.id) === idKey(f.id) ? { focus: { ...x.focus, ...next } } : {}))
 }
 
-/** Opens a document over the tab's results, like a dialog: Back returns to them as they were. */
-export async function openDocument(id: string, docId: JsonValue): Promise<void> {
-  patch(id, { focus: newFocus(docId, startDocView()), editor: undefined, confirmDelete: undefined })
-  await loadFocus(id)
+/** Adds a tab right after `fromId` (or last) and shows it. */
+function addTabAfter(fromId: string, t: CollTab): void {
+  update(collTabs, (prev) => ({ ...prev, [t.id]: t }))
+  update(tabOrder, (prev) => {
+    const at = prev.indexOf(fromId)
+    return at < 0 ? [...prev, t.id] : [...prev.slice(0, at + 1), t.id, ...prev.slice(at + 1)]
+  })
+  set(view, t.id)
 }
 
-/** Closes the document opened over the results. */
-export function closeDocument(id: string): void {
-  patch(id, { focus: undefined, editor: undefined, confirmDelete: undefined })
-}
-
-/** Opens a document in a tab of its own, next to the tab it came from, or shows its tab. */
-export async function openDocumentTab(fromId: string, docId: JsonValue): Promise<void> {
+/** Opens a document in a tab of its own, next to the tab it came from, or shows its tab, read
+ *  again. With `edit`, the tab opens on the document's editor; an editor already open there
+ *  keeps what was typed in it. The tab it came from stays as it was. */
+export async function openDocument(fromId: string, docId: JsonValue, edit = false): Promise<void> {
   const from = tab(fromId)
   if (!from) return
   const id = docTabIdFor(from.ns, docId)
-  if (tab(id)) {
+  const open = tab(id)
+  if (open) {
     set(view, id)
-    await loadFocus(id)
-    return
+    if (edit && open.editor?.kind === 'doc') return
+  } else {
+    const title = `${from.ns.collection} · ${toShellInline(docId).slice(0, 24)}`
+    addTabAfter(fromId, { ...newTab(id, from.ns, from.kind, title), readOnly: from.readOnly, docTab: { id: docId }, focus: newFocus(docId, startDocView()) })
   }
-  const t: CollTab = { ...newTab(id, from.ns, from.kind, `${from.ns.collection} · ${toShellInline(docId).slice(0, 24)}`), readOnly: from.readOnly, docTab: { id: docId }, focus: newFocus(docId, from.focus?.view ?? startDocView()) }
-  update(collTabs, (prev) => ({ ...prev, [id]: t }))
-  update(tabOrder, (prev) => {
-    const at = prev.indexOf(fromId)
-    return at < 0 ? [...prev, id] : [...prev.slice(0, at + 1), id, ...prev.slice(at + 1)]
-  })
-  set(view, id)
   await loadFocus(id)
+  if (edit) {
+    change(id, (t) =>
+      t.focus?.doc && !t.readOnly && t.editor?.kind !== 'doc'
+        ? { editor: { kind: 'doc', mode: 'edit', id: t.focus.id, syntax: 'shell', text: docText(t.focus.doc, 'shell') }, confirmDelete: undefined }
+        : {}
+    )
+  }
+}
+
+/** A tab id for a new document's editor: a new one each time, so two drafts can be open. */
+let drafts = 0
+function draftTabId(ns: Namespace): string {
+  drafts += 1
+  return `new-${hash([ns.connectionId, ns.db, ns.collection, String(Date.now()), String(drafts)])}`
+}
+
+/** Opens a new document's editor (Insert, Clone) in a tab of its own, next to `fromId`. */
+function openDraft(fromId: string, title: string, editor: DocEditor): void {
+  const from = tab(fromId)
+  if (!from) return
+  const id = draftTabId(from.ns)
+  addTabAfter(fromId, { ...newTab(id, from.ns, from.kind, `${from.ns.collection} · ${title}`), readOnly: from.readOnly, draft: { from: fromId }, editor })
+}
+
+/** Closes a new document's tab, which shows the tab it was opened from, if that is still open,
+ *  and returns that tab. */
+function closeDraft(id: string): string | undefined {
+  const from = tab(id)?.draft?.from
+  closeTab(id)
+  return from && tab(from) ? from : undefined
 }
 
 export function setFocus(id: string, values: Partial<DocFocus>): void {
@@ -703,17 +734,61 @@ export async function setPageSize(id: string, size: number): Promise<void> {
   if (t?.page) await goToPage(id, t.page.offset)
 }
 
-/** Reloads what is on screen after an edit: the page, and the document open on its own. */
+/** Reloads what is on screen after an edit: the page, or a document tab's document. */
 export async function reloadPage(id: string): Promise<void> {
   const t = tab(id)
-  if (!t) return
+  if (!t || t.draft) return
   if (t.docTab) return loadFocus(id)
-  if (t.focus) void loadFocus(id)
   if (!t.page) return runQuery(id, false)
   const keepNotice = t.notice
   await goToPage(id, t.page.offset)
   patch(id, { notice: keepNotice })
   void recount(id)
+}
+
+/** After a write from tab `id`: its page or document, and the other tabs that show the same
+ *  collection's documents. */
+async function afterWrite(id: string): Promise<void> {
+  const t = tab(id)
+  if (!t) return
+  await Promise.all([reloadPage(id), refreshNamespace(t.ns, [id])])
+}
+
+/** Reads again the pages and documents other tabs show of `ns`, after a write elsewhere: a query
+ *  tab keeps its page, selected rows and expanded documents, so it stays as it was, with the new
+ *  values. Shell and pipeline results are what a run returned, so they stay. */
+export async function refreshNamespace(ns: Namespace, except: readonly string[]): Promise<void> {
+  const same = (x: Namespace): boolean => x.connectionId === ns.connectionId && x.db === ns.db && x.collection === ns.collection
+  const work: Promise<void>[] = []
+  for (const id of read(tabOrder)) {
+    const t = tab(id)
+    if (!t || except.includes(id) || !same(t.ns) || t.shell || t.agg || t.draft) continue
+    if (t.docTab) {
+      if (t.focus && !t.focus.deleted && !t.focus.loading) work.push(loadFocus(id))
+    } else if (t.page && !t.loading) {
+      work.push(rereadPage(id))
+    }
+  }
+  await Promise.all(work)
+}
+
+/** The page read again in place, without paging: what is selected and expanded on it stays, and
+ *  so do an open editor and a deletion waiting for its confirmation. A bulk update's preview
+ *  is dropped, since the documents it showed changed. A failure leaves the page as it was. */
+async function rereadPage(id: string): Promise<void> {
+  const t = tab(id)
+  if (!t?.page || !t.spec || !t.queryId) return
+  const { runToken, page: before } = t
+  try {
+    const page = await plugin.request('query.page', { queryId: t.queryId, ns: t.ns, spec: t.spec, offset: before.offset, pageSize: t.pageSize }, { timeoutMs: 120000 })
+    const now = tab(id)
+    if (!now || now.runToken !== runToken || now.loading || now.page !== before) return
+    const keys = new Set(rowKeys(page.docs))
+    patch(id, { ...dropBulkPreview(now), page, selectedRows: now.selectedRows.filter((k) => keys.has(k)) })
+    void recount(id)
+  } catch {
+    // The page stays as it was; running the query again reads it.
+  }
 }
 
 /** A table column, as a header sort names it: the top-level field, and the key inside it when a
@@ -883,8 +958,10 @@ export function setNewFieldName(id: string, name: string): void {
   change(id, (t) => (t.editor?.kind === 'field' ? { editor: { ...t.editor, newName: name, error: undefined } } : {}))
 }
 
+/** Closes the editor; a new document's tab closes with it. */
 export function closeEditor(id: string): void {
-  patch(id, { editor: undefined })
+  if (tab(id)?.draft) closeDraft(id)
+  else patch(id, { editor: undefined })
 }
 
 function editorError(id: string, error: string): void {
@@ -918,7 +995,7 @@ export async function saveField(id: string): Promise<void> {
     const r = await plugin.request('doc.updateField', { ns: t.ns, id: e.id, path, value: result.value }, { timeoutMs: 60000 })
     patch(id, { editor: undefined })
     say(id, 'success', r.modified ? `Saved ${path.join('.')}.` : `${path.join('.')} already had that value.`, 'results')
-    await reloadPage(id)
+    await afterWrite(id)
   } catch (error) {
     editorError(id, errorText(error))
   }
@@ -933,7 +1010,7 @@ export async function removeField(id: string): Promise<void> {
     await plugin.request('doc.updateField', { ns: t.ns, id: e.id, path: e.path, remove: true }, { timeoutMs: 60000 })
     patch(id, { editor: undefined })
     say(id, 'success', `Removed ${e.path.join('.')}.`, 'results')
-    await reloadPage(id)
+    await afterWrite(id)
   } catch (error) {
     editorError(id, errorText(error))
   }
@@ -943,9 +1020,12 @@ function docText(doc: JsonValue, syntax: 'shell' | 'ejson'): string {
   return syntax === 'shell' ? toShell(doc) : toJsonText(doc, false)
 }
 
+/** Edits a whole document in its document tab: opened on the editor from the results, or in
+ *  place in the document's own tab. */
 export async function editDocument(id: string, docId: JsonValue): Promise<void> {
   const t = tab(id)
   if (!t) return
+  if (!t.docTab) return openDocument(id, docId, true)
   try {
     const doc = await fullDocument(t, docId)
     patch(id, { editor: { kind: 'doc', mode: 'edit', id: docId, syntax: 'shell', text: docText(doc, 'shell') }, confirmDelete: undefined })
@@ -954,20 +1034,21 @@ export async function editDocument(id: string, docId: JsonValue): Promise<void> 
   }
 }
 
+/** A copy of a document without its _id, in a new document's tab. */
 export async function cloneDocument(id: string, docId: JsonValue): Promise<void> {
   const t = tab(id)
   if (!t) return
   try {
     const { _id: _drop, ...copy } = await fullDocument(t, docId)
     void _drop
-    patch(id, { editor: { kind: 'doc', mode: 'clone', syntax: 'shell', text: docText(copy, 'shell') }, confirmDelete: undefined })
+    openDraft(id, `clone of ${toShellInline(docId).slice(0, 24)}`, { kind: 'doc', mode: 'clone', syntax: 'shell', text: docText(copy, 'shell') })
   } catch (error) {
     say(id, 'danger', errorText(error), 'results')
   }
 }
 
 export function insertDocument(id: string): void {
-  patch(id, { editor: { kind: 'doc', mode: 'insert', syntax: 'shell', text: '{\n  \n}' }, confirmDelete: undefined })
+  openDraft(id, 'new document', { kind: 'doc', mode: 'insert', syntax: 'shell', text: '{\n  \n}' })
 }
 
 export function setDocText(id: string, text: string): void {
@@ -1012,12 +1093,16 @@ export async function saveDocument(id: string): Promise<void> {
     if (e.mode === 'edit') {
       const r = await plugin.request('doc.replace', { ns: t.ns, id: e.id!, doc }, { timeoutMs: 60000 })
       say(id, 'success', r.modified ? 'Document saved.' : 'Nothing changed.', 'results')
-    } else {
-      const r = await plugin.request('doc.insert', { ns: t.ns, docs: [doc] }, { timeoutMs: 60000 })
-      say(id, 'success', `Inserted a document with _id ${toShellInline(r.insertedIds[0] ?? null)}.`, 'results')
+      patch(id, { editor: undefined })
+      await afterWrite(id)
+      return
     }
-    patch(id, { editor: undefined })
-    await reloadPage(id)
+    const r = await plugin.request('doc.insert', { ns: t.ns, docs: [doc] }, { timeoutMs: 60000 })
+    // Inserting is a new document's tab's whole job (Insert and Clone open one): it closes, and
+    // the tab it came from says so, its page read again in place.
+    const from = closeDraft(id)
+    if (from) say(from, 'success', `Inserted a document with _id ${toShellInline(r.insertedIds[0] ?? null)} into ${nsLabel(t.ns)}.`, 'results')
+    await refreshNamespace(t.ns, [])
   } catch (error) {
     editorError(id, errorText(error))
   }
@@ -1059,10 +1144,13 @@ async function deleteDocuments(id: string, ids: JsonValue[]): Promise<void> {
     const r = await plugin.request('doc.deleteMany', { ns: t.ns, ids }, { timeoutMs: 120000 })
     patch(id, { confirmDelete: undefined, selectedRows: [] })
     say(id, 'success', `Deleted ${r.deleted.toLocaleString('en-US')} document${r.deleted === 1 ? '' : 's'} from ${nsLabel(t.ns)}.`, 'results')
-    const focused = t.focus && ids.some((x) => idKey(x) === idKey(t.focus!.id))
-    if (focused && t.docTab) return setFocus(id, { deleted: true, doc: undefined, error: undefined })
-    if (focused) patch(id, { focus: undefined })
-    await reloadPage(id)
+    // The documents' own tabs stay, saying they are gone.
+    for (const docId of ids) {
+      const docTab = docTabIdFor(t.ns, docId)
+      if (tab(docTab)) setFocus(docTab, { deleted: true, doc: undefined, error: undefined, loading: false })
+    }
+    if (t.docTab) await refreshNamespace(t.ns, [id])
+    else await afterWrite(id)
   } catch (error) {
     patch(id, { confirmDelete: undefined })
     say(id, 'danger', errorText(error), 'results')
@@ -1076,7 +1164,7 @@ async function deleteDocuments(id: string, ids: JsonValue[]): Promise<void> {
 /** Whether a tab can update documents in bulk: a collection's own query, not a view, shell
  *  results, an aggregation or one document. */
 export function canUpdateMany(t: CollTab): boolean {
-  return !t.readOnly && t.kind !== 'view' && !t.shell && !t.agg && !t.docTab
+  return !t.readOnly && t.kind !== 'view' && !t.shell && !t.agg && !t.docTab && !t.draft
 }
 
 /** A page shows long values cut down; such an `_id` would match nothing. */

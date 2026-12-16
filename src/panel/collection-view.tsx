@@ -59,7 +59,7 @@ import { isShellStatement } from '../shared/shell-call'
 import { DocumentView } from './document-view'
 import { Segmented, type Segment } from './segmented'
 import { QueryCodeInput } from './code-input'
-import { Editors } from './editors-view'
+import { DraftView, Editors } from './editors-view'
 import { UpdateMany } from './update-view'
 import { ExplainSection } from './explain-view'
 import { runExplain } from './explain-state'
@@ -327,13 +327,21 @@ export function CollectionTab({ id }: { id: string }): UiNode {
   if (!raw) return null
   // A read-only connection's tab offers no editing, like a view's (the worker refuses it anyway).
   const t = !raw.readOnly && read(connections)?.connections.find((c) => c.id === raw.ns.connectionId)?.readOnly ? { ...raw, readOnly: true } : raw
-  // A document opened on its own covers the query and results until Back; a document tab is only that.
-  if (t.focus) {
+  // A document's tab is only that document; a new document's tab only its editor.
+  if (t.docTab) {
     return (
       <Box gap="md">
         <TabNoticeView id={t.id} />
         <DocumentView t={t} />
         <Editors t={t} />
+      </Box>
+    )
+  }
+  if (t.draft) {
+    return (
+      <Box gap="md">
+        <TabNoticeView id={t.id} />
+        <DraftView t={t} />
       </Box>
     )
   }

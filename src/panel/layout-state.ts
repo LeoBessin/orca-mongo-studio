@@ -79,8 +79,9 @@ let restored = false
 let timer: ReturnType<typeof setTimeout> | undefined
 
 function saveColl(t: CollTab): SavedTab | undefined {
-  // Shell results live in the worker's run, which the Shell tab reloads on its own.
-  if (t.shell) return undefined
+  // Shell results live in the worker's run, which the Shell tab reloads on its own. A new
+  // document's editor is a draft that isn't kept.
+  if (t.shell || t.draft) return undefined
   const base = { id: t.id, ns: t.ns, kind: t.kind, title: t.title }
   if (t.docTab) return { ...base, type: 'document', docId: t.docTab.id, readOnly: t.readOnly, docView: t.focus?.view ?? 'tree' }
   if (t.agg) {

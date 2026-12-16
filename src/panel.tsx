@@ -123,7 +123,7 @@ export default function Panel(): UiNode {
         const t = read(collTabs)[id]
         if (t) {
           return (
-            <Tab key={id} value={id} label={t.title} icon={t.agg ? 'layers' : TAB_ICONS[t.kind] ?? 'file-text'}>
+            <Tab key={id} value={id} label={t.title} icon={t.agg ? 'layers' : t.draft ? 'add' : t.docTab ? 'file-text' : TAB_ICONS[t.kind] ?? 'file-text'}>
               {t.agg ? <AggregationTab id={id} /> : <CollectionTab id={id} />}
             </Tab>
           )
