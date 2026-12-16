@@ -233,24 +233,24 @@
   "repository": "https://github.com/LeoBessin/orca-mongo-studio",
   "cover": {
     "path": "media/cover.webp",
-    "alt": "Mongo Studio, a full MongoDB client inside Orca: the panel's connection tree in Orca's light theme and a collection table in its dark theme"
+    "alt": "Mongo Studio inside Orca: the sidebar panel in the light theme with its fullscreen button ringed, and full size in an editor tab in the dark theme"
   },
   "screenshots": [
     {
       "path": "media/browse.webp",
-      "alt": "The connection tree with the orders collection selected and its size and indexes, beside the orders tab with shipped orders as a table"
+      "alt": "The tree with the orders collection selected and its size and indexes, beside the orders tab with shipped orders sorted by Total within the page"
     },
     {
       "path": "media/query.webp",
-      "alt": "The query bar with filter, projection, sort, collation and limit, beside the Query Builder editing the same filter as nested AND and OR conditions"
+      "alt": "The query bar in Shell mode with field suggestions open, beside the filter, projection and sort fields and the Query Builder holding the same filter"
     },
     {
       "path": "media/aggregate.webp",
-      "alt": "The aggregation editor with $match, $group and $sort stages: the $group stage with its output preview, and the pipeline run with its results"
+      "alt": "The aggregation editor: a highlighted db.orders.aggregate statement with its results, beside the $group stage's highlighted value and output preview"
     },
     {
       "path": "media/document.webp",
-      "alt": "A document open in the Tree view with every field's BSON type, and a document holding every BSON type, from Decimal128 to Timestamp and MinKey"
+      "alt": "An order in the JSON view with its items and history arrays folded, beside a document of every BSON type in the Tree view"
     },
     {
       "path": "media/connection.webp",

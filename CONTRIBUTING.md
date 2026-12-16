@@ -114,16 +114,23 @@ Plugins** after changing any of them, and keep an eye on the release size (`npm 
 
 - Take the shots in Orca's **default** themes (not a theme plugin), against the demo data from
   `dev/seed.mongodb.js` and connections with made-up names, never real ones. The screenshots use
-  the default dark theme; the cover shows the panel in both default light and default dark.
+  the default dark theme; the cover shows the sidebar panel in default light, its fullscreen button
+  ringed, and Mongo Studio full size in an editor tab in default dark.
 - Each screenshot pairs two panel shots taken at `--width 640` (the Shell one pairs a 760-wide
-  editor shot with a 520-wide panel shot), joined with a 1px divider and scaled to fit 1280×800.
+  editor shot with a 520-wide panel shot), joined with a 1px `#232323` divider, the right one
+  cropped so the pair is 1280×800 with nothing scaled.
 - `orca plugin shot` captures the panel as Orca draws it but can't drive it, so open each view
   first: `dev/shots.sh` shoots the tree, `dev/shots.sh --shell` the Shell tab too (the worker
   fills it from a find on the demo set), and
   `dev/shots.sh NAME` the view you opened by hand. Switch the theme in Orca's settings between
-  runs (`--theme` only works while Orca's window is hidden). Shooting from a copy of the folder
-  loaded under another id (with its keybindings removed, so they don't clash) keeps your own
-  saved connections out of the shots.
+  runs (`--theme` only works while Orca's window is hidden); with Orca's theme on System, the
+  desktop's colour scheme switches it too (`gsettings set org.gnome.desktop.interface
+  color-scheme prefer-light`). A theme plugin's colours aren't the defaults: disable it first.
+  Shooting from a copy of the folder loaded under another id (with its keybindings removed, so
+  they don't clash) keeps your own saved connections out of the shots.
+- The seed's dates are fixed, so its TTL index soon empties `shop.sessions`. Pause the TTL monitor
+  before seeding (`db.adminCommand({ setParameter: 1, ttlMonitorEnabled: false })` on the demo
+  container) to keep its documents in the tree.
 - The cover is `dev/cover.html`, rendered with headless Chromium; its header says which panel
   shots it reads and how to render it.
 

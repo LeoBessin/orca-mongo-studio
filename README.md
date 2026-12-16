@@ -59,9 +59,13 @@ Open **Mongo Studio** from Orca's right sidebar and add your first connection.
     fields, which say what doesn't parse as you type and format a long filter onto several lines.
     A whole statement pasted into the filter is read the same way.
 
-  Ctrl+Enter or Cmd+Enter runs the query, and switching modes carries it across. Every tab names,
+  Both modes highlight the query, suggest the collection's fields and the operators that fit as you
+  type, and underline where it stops parsing. Ctrl+Enter or Cmd+Enter runs the query, and
+  switching modes carries it across. Every tab names,
   under its title, the connection it works on, and for a copy, an import or a comparison, each side
   it reads and writes (`From: Prod › shop.orders · Into: Dev › shop.orders`).
+- The fullscreen button at the top right of the panel opens Mongo Studio full size in an editor
+  tab.
 - Tabs, their queries and pipelines, and the tree's open nodes come back when you return to the
   panel from another sidebar tab. Connections Orca closed while the panel was idle reopen by
   themselves, except ones that sign in through the browser.
@@ -69,6 +73,10 @@ Open **Mongo Studio** from Orca's right sidebar and add your first connection.
 - Results as a **Table**, a **Tree** with BSON types, or **JSON** (relaxed or canonical Extended
   JSON). Results page through the open cursor, and the total is counted separately so the first
   page never waits for it.
+- Click a Table column header to sort the page shown, without running the query again; **Result
+  order** puts the rows back. The header scrolls sideways with its columns.
+- JSON folds: fold any array or object from the gutter, or all at once with **Fold all**,
+  **Level 2** (one line per document) and **Unfold all**.
 - **Right-click** anything for what you can do with it: a connection, database or collection in the
   tree, a tab, a Table cell, row or column header, a field or document in the Tree views. The Menu
   key or Shift+F10 opens the same menu, and it works from the keyboard. A row's menu acts on every
@@ -90,11 +98,11 @@ Open **Mongo Studio** from Orca's right sidebar and add your first connection.
   update of every document asks for the collection's name.
 - Per-collection query history and saved queries.
 
-![The connection tree beside a collection tab with results as a table](media/browse.webp)
+![The connection tree with the orders collection selected, beside the orders tab with its table sorted by Total within the page](media/browse.webp)
 
-![The query bar and the Query Builder](media/query.webp)
+![The query bar in Shell mode suggesting fields as a statement is typed, beside the filter, projection and sort fields loaded into the Query Builder](media/query.webp)
 
-![A document open in the Tree view, with BSON types](media/document.webp)
+![A document in the JSON view with two arrays folded, beside a document in the Tree view with every BSON type](media/document.webp)
 
 ### Aggregation and performance
 
@@ -109,7 +117,7 @@ Open **Mongo Studio** from Orca's right sidebar and add your first connection.
   in-memory sorts and the plan as a tree. Works with the classic and slot-based engines and with
   sharded clusters.
 
-![The aggregation editor with a stage preview, and the pipeline's results](media/aggregate.webp)
+![The pipeline as a highlighted db.orders.aggregate statement with its results, beside the $group stage's highlighted value and its output preview](media/aggregate.webp)
 
 ### Connections
 

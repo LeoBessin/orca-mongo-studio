@@ -1,11 +1,14 @@
 <!doctype html>
 <!--
-  The plugin directory cover (media/cover.webp, 1600x1000): the icon, the name, what it is, and the
-  panel in Orca's default dark and light themes.
+  The plugin directory cover (media/cover.webp, 1600x1000): the icon, the name, what it is, and
+  Mongo Studio both ways it opens: the sidebar panel in Orca's default light theme, its fullscreen
+  button ringed, behind Mongo Studio full size in an editor tab in the default dark theme.
 
-  It reads two panel shots from .orca/shots/cover/ (git-ignored), each taken at --width 640:
-    dark.png   the orders collection tab, results as a Table, with Orca on its default dark theme
-    light.png  the tree with shop open and orders selected, with Orca on its default light theme
+  It reads two shots from .orca/shots/cover/ (git-ignored), with the orders collection tab open
+  and its results as a Table:
+    light.png  the sidebar panel, taken at --width 420 with Orca on its default light theme
+    dark.png   the "studio" editor tab, taken with --editor <any file>.mongostudio --width 860
+               --height 830 with Orca on its default dark theme (the tab opens the panel's tabs)
   Render and convert from the repository root:
     chromium --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
       --allow-file-access-from-files --window-size=1600,1000 \
@@ -27,19 +30,26 @@
       #0f0f13;
     position: relative;
   }
-  .text { position: absolute; left: 96px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; }
-  .brand { display: flex; align-items: center; gap: 22px; }
-  .brand img { width: 120px; height: 120px; margin-left: -14px; }
-  h1 { white-space: nowrap; font-size: 76px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
-  .lede { margin-top: 32px; font-size: 38px; white-space: nowrap; line-height: 1.2; font-weight: 500; letter-spacing: -0.015em; color: #d9d9e0; }
-  .rule { margin: 44px 0 36px; width: 132px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #3ee0c8, #7a5cf0); }
-  ul { list-style: none; padding: 0; display: grid; gap: 14px; font-size: 31px; font-weight: 500; color: #c4c4ce; }
-  li::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin: 0 20px 4px 2px; background: #3ee0c8; }
+  .text { position: absolute; left: 88px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .brand img { width: 104px; height: 104px; margin-left: -12px; }
+  h1 { white-space: nowrap; font-size: 64px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+  .lede { margin-top: 28px; font-size: 31px; white-space: nowrap; line-height: 1.2; font-weight: 500; letter-spacing: -0.015em; color: #d9d9e0; }
+  .rule { margin: 38px 0 32px; width: 120px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #3ee0c8, #7a5cf0); }
+  ul { list-style: none; padding: 0; display: grid; gap: 13px; font-size: 27px; font-weight: 500; color: #c4c4ce; }
+  li { white-space: nowrap; }
+  li::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin: 0 18px 4px 2px; background: #3ee0c8; }
   li:nth-child(even)::before { background: #9c86f5; }
-  .shot { position: absolute; width: 580px; border-radius: 18px; overflow: hidden; box-shadow: 0 40px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.10); }
+  .shot { position: absolute; border-radius: 16px; overflow: hidden; box-shadow: 0 40px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.10); }
   .shot img { display: block; width: 100%; }
-  .light { left: 790px; top: 96px; }
-  .dark { left: 960px; top: 210px; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.14); }
+  /* The sidebar: 420 CSS pixels drawn 380 wide; its fullscreen button sits 34 px in from its
+     right edge and 28 px down, so 31 and 25 here. */
+  .light { left: 668px; top: 58px; width: 380px; height: 520px; }
+  /* The editor tab: 860 by 830 drawn 800 wide, running off the bottom. */
+  .dark { left: 772px; top: 196px; width: 800px; height: 772px; box-shadow: 0 40px 90px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.14); }
+  .ring { position: absolute; left: 989px; top: 61px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #3ee0c8; box-shadow: 0 0 0 6px rgba(62, 224, 200, 0.22), 0 0 24px rgba(62, 224, 200, 0.55); }
+  .link { position: absolute; left: 1036px; top: 82px; width: 46px; height: 3px; border-radius: 2px; background: #3ee0c8; }
+  .label { position: absolute; left: 1086px; top: 62px; padding: 10px 18px; border-radius: 12px; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; color: #0f0f13; background: linear-gradient(90deg, #3ee0c8, #8f78f2); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -52,12 +62,16 @@
     <div class="rule"></div>
     <ul>
       <li>Browse and edit documents</li>
-      <li>Query bar and Query Builder</li>
+      <li>Shell query bar with suggestions</li>
       <li>Stage-by-stage aggregation</li>
       <li>Mongo Shell, indexes, users</li>
+      <li>In the sidebar or a full-size tab</li>
     </ul>
   </div>
   <div class="shot light"><img src="../.orca/shots/cover/light.png" alt=""></div>
+  <div class="ring"></div>
+  <div class="link"></div>
+  <div class="label">Opens full size in a tab</div>
   <div class="shot dark"><img src="../.orca/shots/cover/dark.png" alt=""></div>
 </body>
 </html>
