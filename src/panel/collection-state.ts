@@ -48,6 +48,9 @@ export type DocEditor = {
   /** The text as it was when Save (or a syntax switch) found it doesn't parse: its problem shows
    *  even when checking as you type is off, or only says the text is unfinished. */
   checked?: string
+  /** Why the syntax couldn't be switched, under the Syntax choice. */
+  switchError?: string
+  /** Why the document wasn't saved. */
   error?: string
   saving?: boolean
 }
@@ -473,7 +476,8 @@ export async function loadFocus(id: string): Promise<void> {
   let next: Partial<DocFocus>
   try {
     const { doc } = await plugin.request('doc.get', { ns: t.ns, id: f.id }, { timeoutMs: 60000 })
-    next = doc ? { doc, loading: false } : { doc: undefined, loading: false, error: 'This document is no longer there: it was deleted, or its _id changed.' }
+    // Found again (a document with the same _id came back): no longer deleted.
+    next = doc ? { doc, loading: false, deleted: false } : { doc: undefined, loading: false, error: 'This document is no longer there: it was deleted, or its _id changed.' }
   } catch (error) {
     next = { loading: false, error: errorText(error) }
   }
@@ -492,7 +496,8 @@ function addTabAfter(fromId: string, t: CollTab): void {
 
 /** Opens a document in a tab of its own, next to the tab it came from, or shows its tab, read
  *  again. With `edit`, the tab opens on the document's editor; an editor already open there
- *  keeps what was typed in it. The tab it came from stays as it was. */
+ *  (the document's, or a field's) stays, with what was typed in it. The tab it came from stays
+ *  as it was. */
 export async function openDocument(fromId: string, docId: JsonValue, edit = false): Promise<void> {
   const from = tab(fromId)
   if (!from) return
@@ -500,7 +505,7 @@ export async function openDocument(fromId: string, docId: JsonValue, edit = fals
   const open = tab(id)
   if (open) {
     set(view, id)
-    if (edit && open.editor?.kind === 'doc') return
+    if (edit && open.editor) return
   } else {
     const title = `${from.ns.collection} · ${toShellInline(docId).slice(0, 24)}`
     addTabAfter(fromId, { ...newTab(id, from.ns, from.kind, title), readOnly: from.readOnly, docTab: { id: docId }, focus: newFocus(docId, startDocView()) })
@@ -508,7 +513,7 @@ export async function openDocument(fromId: string, docId: JsonValue, edit = fals
   await loadFocus(id)
   if (edit) {
     change(id, (t) =>
-      t.focus?.doc && !t.readOnly && t.editor?.kind !== 'doc'
+      t.focus?.doc && !t.focus.deleted && !t.readOnly && !t.editor
         ? { editor: { kind: 'doc', mode: 'edit', id: t.focus.id, syntax: 'shell', text: docText(t.focus.doc, 'shell') }, confirmDelete: undefined }
         : {}
     )
@@ -528,14 +533,6 @@ function openDraft(fromId: string, title: string, editor: DocEditor): void {
   if (!from) return
   const id = draftTabId(from.ns)
   addTabAfter(fromId, { ...newTab(id, from.ns, from.kind, `${from.ns.collection} · ${title}`), readOnly: from.readOnly, draft: { from: fromId }, editor })
-}
-
-/** Closes a new document's tab, which shows the tab it was opened from, if that is still open,
- *  and returns that tab. */
-function closeDraft(id: string): string | undefined {
-  const from = tab(id)?.draft?.from
-  closeTab(id)
-  return from && tab(from) ? from : undefined
 }
 
 export function setFocus(id: string, values: Partial<DocFocus>): void {
@@ -768,30 +765,74 @@ export async function refreshNamespace(ns: Namespace, except: readonly string[])
     if (!t || except.includes(id) || !same(t.ns) || t.shell || t.agg || t.draft) continue
     if (t.docTab) {
       if (t.focus && !t.focus.deleted && !t.focus.loading) work.push(loadFocus(id))
-    } else if (t.page && !t.loading) {
+    } else if (t.page) {
+      // Paging or a run already reading leaves it to them; a re-read already reading reads again.
       work.push(rereadPage(id))
     }
   }
   await Promise.all(work)
 }
 
-/** The page read again in place, without paging: what is selected and expanded on it stays, and
- *  so do an open editor and a deletion waiting for its confirmation. A bulk update's preview
- *  is dropped, since the documents it showed changed. A failure leaves the page as it was. */
+/** Tabs whose page is being read again, and whether another write asked for it meanwhile. */
+const rereading = new Map<string, boolean>()
+
+/** The page read again in place after a write elsewhere: what is selected, expanded and open on
+ *  it stays (selection and tree keys follow each document by its _id), and so do an open editor
+ *  and a deletion waiting for its confirmation. A bulk update's preview is dropped, since the
+ *  documents it showed changed. It reads as paging does, with the tab loading, so that nothing
+ *  else reads the same cursor at the same time; a write while it reads has it read once more. A
+ *  failure leaves the page as it was. */
 async function rereadPage(id: string): Promise<void> {
+  if (rereading.has(id)) {
+    rereading.set(id, true)
+    return
+  }
   const t = tab(id)
-  if (!t?.page || !t.spec || !t.queryId) return
+  if (!t?.page || !t.spec || !t.queryId || t.loading) return
+  rereading.set(id, false)
   const { runToken, page: before } = t
+  patch(id, { loading: true })
+  const mine = (): CollTab | undefined => {
+    const now = tab(id)
+    return now && now.runToken === runToken && now.page === before ? now : undefined
+  }
   try {
     const page = await plugin.request('query.page', { queryId: t.queryId, ns: t.ns, spec: t.spec, offset: before.offset, pageSize: t.pageSize }, { timeoutMs: 120000 })
-    const now = tab(id)
-    if (!now || now.runToken !== runToken || now.loading || now.page !== before) return
-    const keys = new Set(rowKeys(page.docs))
-    patch(id, { ...dropBulkPreview(now), page, selectedRows: now.selectedRows.filter((k) => keys.has(k)) })
-    void recount(id)
+    const now = mine()
+    if (now) {
+      const keys = new Set(rowKeys(page.docs))
+      patch(id, {
+        ...dropBulkPreview(now),
+        page,
+        loading: false,
+        selectedRows: now.selectedRows.filter((k) => keys.has(k)),
+        ...followTreeKeys(now, before.docs, page.docs)
+      })
+      void recount(id)
+    }
   } catch {
     // The page stays as it was; running the query again reads it.
+    if (mine()) patch(id, { loading: false })
+  } finally {
+    const again = rereading.get(id)
+    rereading.delete(id)
+    if (again) await rereadPage(id)
   }
+}
+
+/** The Tree view's expanded and selected keys name rows by their place on the page (`r3/…`):
+ *  after the page is read again, each follows its document by _id to its new place, or goes. */
+function followTreeKeys(t: CollTab, before: readonly JsonObject[], after: readonly JsonObject[]): Pick<CollTab, 'treeExpanded' | 'treeSelected'> {
+  const oldKeys = rowKeys(before)
+  const at = new Map(rowKeys(after).map((k, i) => [k, i]))
+  const move = (key: string): string | undefined => {
+    const { row, path } = parseTreeKey(key)
+    const k = oldKeys[row]
+    const to = k === undefined || k.startsWith('#') ? undefined : at.get(k)
+    return to === undefined ? undefined : treeKey(to, path)
+  }
+  const selected = t.treeSelected === undefined ? undefined : move(t.treeSelected)
+  return { treeExpanded: t.treeExpanded.map(move).filter((k): k is string => k !== undefined), treeSelected: selected }
 }
 
 /** A table column, as a header sort names it: the top-level field, and the key inside it when a
@@ -963,7 +1004,7 @@ export function setNewFieldName(id: string, name: string): void {
 
 /** Closes the editor; a new document's tab closes with it. */
 export function closeEditor(id: string): void {
-  if (tab(id)?.draft) closeDraft(id)
+  if (tab(id)?.draft) closeTab(id)
   else patch(id, { editor: undefined })
 }
 
@@ -984,7 +1025,8 @@ function typedPath(name: string): Path | string {
 export async function saveField(id: string): Promise<void> {
   const t = tab(id)
   const e = t?.editor
-  if (!t || e?.kind !== 'field') return
+  // A second Enter while it saves does nothing, as the disabled button does.
+  if (!t || e?.kind !== 'field' || e.saving) return
   const result = valueFromDraft(e.draft)
   if (!result.ok) return editorError(id, result.error)
   let path = e.path
@@ -1007,7 +1049,7 @@ export async function saveField(id: string): Promise<void> {
 export async function removeField(id: string): Promise<void> {
   const t = tab(id)
   const e = t?.editor
-  if (!t || e?.kind !== 'field' || e.adding) return
+  if (!t || e?.kind !== 'field' || e.adding || e.saving) return
   change(id, (x) => (x.editor ? { editor: { ...x.editor, saving: true, error: undefined } } : {}))
   try {
     await plugin.request('doc.updateField', { ns: t.ns, id: e.id, path: e.path, remove: true }, { timeoutMs: 60000 })
@@ -1055,7 +1097,7 @@ export function insertDocument(id: string): void {
 }
 
 export function setDocText(id: string, text: string): void {
-  change(id, (t) => (t.editor?.kind === 'doc' ? { editor: { ...t.editor, text, error: undefined } } : {}))
+  change(id, (t) => (t.editor?.kind === 'doc' ? { editor: { ...t.editor, text, error: undefined, switchError: undefined } } : {}))
 }
 
 /** Shell ↔ Extended JSON: the text is converted when it parses, otherwise it says why not. */
@@ -1064,9 +1106,9 @@ export function setDocSyntax(id: string, syntax: 'shell' | 'ejson'): void {
     const e = t.editor
     if (e?.kind !== 'doc' || e.syntax === syntax) return {}
     try {
-      return { editor: { ...e, syntax, text: docText(parseShell(e.text), syntax), error: undefined } }
+      return { editor: { ...e, syntax, text: docText(parseShell(e.text), syntax), error: undefined, switchError: undefined } }
     } catch (error) {
-      return { editor: { ...e, checked: e.text, error: `Fix the document before switching: ${errorText(error)}` } }
+      return { editor: { ...e, checked: e.text, switchError: `Fix the document before switching: ${errorText(error)}` } }
     }
   })
 }
@@ -1105,7 +1147,9 @@ export function parseDocText(text: string): { doc?: JsonObject; error?: string }
 export async function saveDocument(id: string): Promise<void> {
   const t = tab(id)
   const e = t?.editor
-  if (!t || e?.kind !== 'doc') return
+  // A second Ctrl+Enter while it saves does nothing, as the disabled button does: it would insert
+  // the document twice.
+  if (!t || e?.kind !== 'doc' || e.saving) return
   // A problem in the text is shown where it is, in the field, rather than as an error.
   if (shellProblem(e.text, 'document', { now: Date.now() })) {
     change(id, (x) => (x.editor?.kind === 'doc' ? { editor: { ...x.editor, checked: x.editor.text } } : {}))
@@ -1124,9 +1168,18 @@ export async function saveDocument(id: string): Promise<void> {
     }
     const r = await plugin.request('doc.insert', { ns: t.ns, docs: [doc] }, { timeoutMs: 60000 })
     // Inserting is a new document's tab's whole job (Insert and Clone open one): it closes, and
-    // the tab it came from says so, its page read again in place.
-    const from = closeDraft(id)
-    if (from) say(from, 'success', `Inserted a document with _id ${toShellInline(r.insertedIds[0] ?? null)} into ${nsLabel(t.ns)}.`, 'results')
+    // the tab it came from says so (or the collection's, if that one was closed), its page read
+    // again in place. With neither open, the tab stays to say it.
+    const done = `Inserted a document with _id ${toShellInline(r.insertedIds[0] ?? null)} into ${nsLabel(t.ns)}.`
+    const to = (t.draft && tab(t.draft.from) ? t.draft.from : undefined) ?? queryTabFor(t.ns)
+    if (t.draft && to) {
+      closeTab(id)
+      set(view, to)
+      say(to, 'success', done, 'results')
+    } else {
+      patch(id, { editor: undefined })
+      say(id, 'success', done)
+    }
     await refreshNamespace(t.ns, [])
   } catch (error) {
     editorError(id, errorText(error))
@@ -1311,7 +1364,7 @@ export async function runUpdateMany(id: string): Promise<void> {
   if (end?.status === 'done' && end.result?.kind === 'update') {
     patch(id, { bulk: undefined, selectedRows: [] })
     say(id, 'success', `Updated ${nsLabel(t.ns)}: ${end.result.matched.toLocaleString('en-US')} matched, ${end.result.modified.toLocaleString('en-US')} modified.`, 'results')
-    await reloadPage(id)
+    await afterWrite(id)
     return
   }
   if (end) return fail(end.message ?? `The update ended: ${end.status}.`)

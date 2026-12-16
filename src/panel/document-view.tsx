@@ -115,7 +115,7 @@ export function DocumentView({ t }: { t: CollTab }): UiNode {
           <PlaceLine places={[{ ...t.ns, writes: true }]} {...(doc ? { detail: `${Object.keys(doc).length} fields` } : {})} />
         </Box>
         <Toolbar label="Open document" gap="xs">
-          <IconButton icon="refresh" label="Read the document again" variant="ghost" size="sm" disabled={f.loading || f.deleted} onPress={guard(t.id, () => loadFocus(t.id))} />
+          <IconButton icon="refresh" label="Read the document again" variant="ghost" size="sm" disabled={f.loading} onPress={guard(t.id, () => loadFocus(t.id))} />
           <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
         </Toolbar>
       </Row>

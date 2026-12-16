@@ -4,7 +4,7 @@ import { assert, describe, mockHost, mount, test, type MockRequests, type MountO
 import type { ConnectionsState, JobState, QueryLibrary, QueryPage, QuerySpec, QueryText } from './protocol'
 import type { JsonObject, JsonValue } from './shared/ejson-view'
 import * as panel from './panel'
-import { change, docTabIdFor, runQuery, tabIdFor, treeKey } from './panel/collection-state'
+import { change, closeTab, docTabIdFor, refreshNamespace, runQuery, saveDocument, tab, tabIdFor, treeKey } from './panel/collection-state'
 import { itemNamed, type Menu, type TableMenuTarget } from './panel/menu'
 import { documentTreeMenu, resultTreeMenu } from './panel/results-menu'
 import { choose, item, labels, onField, onNode, onResultItem, onRow, tableMenuOf } from './test-menus'
@@ -1894,5 +1894,137 @@ describe('right-click menus on the results', () => {
     assert.deepEqual(labels(menu), ['Edit field', '—', 'Copy value', 'Copy path'])
     await choose(view, menu, 'Copy value')
     assert.deepEqual(copies(calls), [{ text: 'pending' }])
+  })
+})
+
+describe('document tabs and the results they came from', () => {
+  const NS = { connectionId: 'c1', db: 'shop', collection: 'orders' }
+  const row = (n: number) => JSON.stringify(oid(n))
+  const deferredPage = (docs: JsonObject[]): QueryPage => ({ queryId: 'q1', offset: 0, docs, truncated: [], hasMore: false, stoppedForSize: false, ms: 1 })
+
+  test('reading the page again after a write holds paging back, and a write meanwhile reads it once more', async () => {
+    let release: (() => void) | undefined
+    const pages: number[] = []
+    const { host } = setup({
+      'query.page': (input) => {
+        pages.push(input.offset)
+        if (pages.length > 1) return deferredPage(orders)
+        return new Promise<QueryPage>((resolve) => (release = () => resolve(deferredPage(orders))))
+      }
+    })
+    const view = await openOrders(host)
+    const first = refreshNamespace(NS, [])
+    await Promise.resolve()
+    assert.equal(tab(TAB)!.loading, true, 'the tab reads as it does when paging: Next waits')
+    const second = refreshNamespace(NS, [])
+    assert.equal(pages.length, 1, 'never two reads of the same cursor at once')
+    release!()
+    await Promise.all([first, second])
+    await view.settled()
+    assert.deepEqual(pages, [0, 0], 'the write made while it read has it read again, after')
+    assert.equal(tab(TAB)!.loading, false)
+    assert.deepEqual(view.errors, [])
+  })
+
+  test("the Tree view's expanded and selected documents follow them when a row before them goes", async () => {
+    let gone = false
+    const { host } = setup({ 'query.page': () => deferredPage(gone ? orders.slice(1) : orders) })
+    const view = await openOrders(host)
+    change(TAB, () => ({ resultView: 'tree', treeExpanded: ['r1', 'r2/payment'], treeSelected: 'r2/status' }))
+    gone = true
+    await refreshNamespace(NS, [])
+    assert.deepEqual(tab(TAB)!.treeExpanded, ['r0', 'r1/payment'])
+    assert.equal(tab(TAB)!.treeSelected, 'r1/status')
+    assert.deepEqual(view.errors, [])
+  })
+
+  test("a document's tab marked deleted shows the document again once it is back", async () => {
+    const { host } = setup()
+    const view = await openOrders(host)
+    await onRow(view, TAB, { row: row(0) }, 'Open')
+    await view.select({ type: 'Tabs' }, TAB)
+    await onRow(view, TAB, { row: row(0) }, 'Delete document')
+    await view.press({ text: 'Delete document' })
+    await view.select({ type: 'Tabs' }, docTabIdFor(NS, oid(0)))
+    assert.ok(view.find({ type: 'EmptyState', label: 'Document deleted' }))
+    // The stand-in still finds it, as a document inserted again with the same _id would be.
+    await view.press({ label: 'Read the document again' })
+    assert.equal(view.find({ type: 'EmptyState', label: 'Document deleted' }), null)
+    assert.ok(view.find({ type: 'Tree', label: 'Fields' }))
+    await view.select({ type: 'Tabs' }, TAB)
+    await view.activateRow(table, row(0))
+    assert.ok(view.find({ text: 'Edit document' }), 'and opens on its editor again')
+  })
+
+  test("Edit document on a row keeps a field editor already open in the document's tab", async () => {
+    const { host, calls } = setup()
+    const view = await openOrders(host)
+    await onRow(view, TAB, { row: row(0) }, 'Open')
+    await view.activateItem({ type: 'Tree', label: 'Fields' }, 'r0/qty')
+    await view.type({ label: 'Value' }, '42', { replace: true })
+    await view.select({ type: 'Tabs' }, TAB)
+    await view.activateRow(table, row(0))
+    assert.equal(view.valueOf({ type: 'Tabs' }), docTabIdFor(NS, oid(0)))
+    assert.equal(view.valueOf({ label: 'Value' }), '42', 'what was typed is still there')
+    assert.equal(view.find({ type: 'CodeInput', label: 'Document' }), null)
+    assert.deepEqual(calls.updates, [])
+  })
+
+  test('pressing Save twice while it saves inserts the document once', async () => {
+    const { host, calls } = setup()
+    const view = await openOrders(host)
+    await view.press({ text: 'Insert document' })
+    const draft = view.valueOf({ type: 'Tabs' }) as string
+    await view.type({ label: 'Document' }, '{ a: 1 }', { replace: true })
+    await Promise.all([saveDocument(draft), saveDocument(draft)])
+    await view.settled()
+    assert.equal(calls.inserts!.length, 1)
+  })
+
+  test('a clone inserted after the tab it came from closed says so in the collection tab', async () => {
+    const { host, calls } = setup()
+    const view = await openOrders(host)
+    await onRow(view, TAB, { row: row(2) }, 'Open')
+    const docTab = docTabIdFor(NS, oid(2))
+    await view.press({ text: 'Clone' })
+    const draft = view.valueOf({ type: 'Tabs' }) as string
+    closeTab(docTab)
+    await view.select({ type: 'Tabs' }, draft)
+    await view.press({ text: 'Insert' })
+    assert.equal(calls.inserts!.length, 1)
+    assert.equal(view.valueOf({ type: 'Tabs' }), TAB)
+    assert.ok(view.find({ text: /^Inserted a document with _id ObjectId\('6542f1a2b3c4d5e6f7a8b950'\) into shop.orders\.$/ }))
+    assert.equal(tab(draft), undefined)
+  })
+
+  test('a new document in front when the panel goes comes back as the tab it was opened from', async () => {
+    const { host } = setup()
+    const view = await openOrders(host)
+    await view.press({ text: 'Insert document' })
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await view.settled()
+    const layout = structuredClone(view.persisted.workspace)
+    await view.unmount()
+    const next = await mount(panel, { host: setup().host, persisted: { workspace: layout } })
+    await next.settled()
+    assert.equal(next.valueOf({ type: 'Tabs' }), TAB, 'not Connections')
+    assert.deepEqual(next.findAll({ type: 'Tab' }).map((t) => t.props.value), ['tree', TAB], 'the draft is not kept')
+  })
+
+  test("the syntax switch says why it can't, under the choice, and a failed save is titled Not saved", async () => {
+    const { host } = setup({
+      'doc.insert': () => {
+        throw Object.assign(new Error('E11000 duplicate key error'), { code: 'action_failed' })
+      }
+    })
+    const view = await openOrders(host)
+    await view.press({ text: 'Insert document' })
+    await view.type({ label: 'Document' }, '{ a: ', { replace: true })
+    await view.select({ label: 'Syntax' }, 'ejson')
+    assert.ok(view.find({ type: 'Text', text: /^Fix the document before switching/ }))
+    assert.equal(view.find({ type: 'Callout' }), null)
+    await view.type({ label: 'Document' }, '{ a: 1 }', { replace: true })
+    await view.press({ text: 'Insert' })
+    assert.ok(view.find({ type: 'Callout', label: 'Not saved' }))
   })
 })

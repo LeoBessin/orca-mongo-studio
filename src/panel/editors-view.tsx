@@ -142,6 +142,7 @@ export function DocEditorForm({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
         ]}
         onChange={(v) => setDocSyntax(t.id, v as 'shell' | 'ejson')}
       />
+      {e.switchError ? <Text size="xs" tone="danger">{e.switchError}</Text> : null}
       <Box gap={GAP.tight}>
         <CodeInput
           label="Document"
@@ -161,8 +162,7 @@ export function DocEditorForm({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
         />
         {problem && shown ? <Text size="xs" tone="danger">{problem.message}</Text> : <Text size="xs" muted>Ctrl+Enter saves.</Text>}
       </Box>
-      {/* Not only a failed save: a switch of syntax that the text refused says why here too. */}
-      {e.error ? <Callout tone="danger" icon="error">{e.error}</Callout> : null}
+      {e.error ? <Callout tone="danger" icon="error" title="Not saved">{e.error}</Callout> : null}
       <Row gap="xs">
         <Button variant="solid" tone="accent" icon="check" disabled={e.saving || shown} onPress={save}>
           {e.saving ? 'Saving…' : e.mode === 'edit' ? 'Save document' : 'Insert'}
@@ -175,9 +175,9 @@ export function DocEditorForm({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
 
 /** A new document's tab (Insert, Clone): only its editor, closed once it is inserted. */
 export function DraftView({ t }: { t: CollTab }): UiNode {
-  const e = t.editor
-  if (e?.kind !== 'doc') return null
-  const { title, description } = docEditorHeading(t, e)
+  const e = t.editor?.kind === 'doc' ? t.editor : undefined
+  // Once inserted with nowhere else to say so, the tab stays with its notice and no editor.
+  const { title, description } = e ? docEditorHeading(t, e) : { title: 'Document inserted', description: '' }
   return (
     <Box gap={GAP.group}>
       <Row gap="xs" align="center" justify="between">
@@ -187,8 +187,8 @@ export function DraftView({ t }: { t: CollTab }): UiNode {
         </Box>
         <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
       </Row>
-      <Text size="xs" muted>{description}</Text>
-      <DocEditorForm t={t} e={e} />
+      {e ? <Text size="xs" muted>{description}</Text> : null}
+      {e ? <DocEditorForm t={t} e={e} /> : null}
     </Box>
   )
 }

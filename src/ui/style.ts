@@ -203,7 +203,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-input::placeholder { color: var(--orca-muted-foreground); }
 .ms-input:focus-visible, .ms-select:focus-visible { border-color: var(--ms-focus); box-shadow: 0 0 0 1px var(--ms-focus); }
 .ms-input[aria-invalid=true], .ms-select[aria-invalid=true] { border-color: var(--ms-danger); }
-.ms-input:disabled, .ms-select:disabled { cursor: not-allowed; background: var(--orca-muted); color: var(--orca-muted-foreground); border-style: dashed; }
+.ms-input:disabled, .ms-select:disabled { cursor: not-allowed; background-color: var(--orca-muted); color: var(--orca-muted-foreground); border-style: dashed; }
 textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 6px 10px; }
 .ms-select { appearance: none; padding-right: 28px; cursor: pointer; background-repeat: no-repeat; background-position: right 8px center; background-size: 14px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }

@@ -64,7 +64,13 @@ export function queryCompletions(kind: QueryInputKind, fields: readonly string[]
 export function documentCompletions(paths: readonly string[]): CodeCompletion[] {
   const names = new Set<string>()
   for (const path of paths) for (const part of path.split('.')) if (part && !/^\d+$/.test(part)) names.add(part)
-  return [...[...names].map((label): CodeCompletion => ({ label, detail: 'field', kind: 'field' })), ...HELPERS, ...LITERALS]
+  return [...[...names].map(fieldCompletion), ...HELPERS, ...LITERALS]
+}
+
+/** A name a document can write bare (`status`), or in quotes (`'first-name'`, `'2nd'`). */
+function fieldCompletion(label: string): CodeCompletion {
+  if (/^[A-Za-z_$][\w$]*$/.test(label)) return { label, detail: 'field', kind: 'field' }
+  return { label, detail: 'field', kind: 'field', insert: `'${label.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'` }
 }
 
 /** Where the text stops parsing, as one marked character, or none when it parses. */

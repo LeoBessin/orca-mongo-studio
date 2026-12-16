@@ -22,6 +22,11 @@ describe('query field suggestions', () => {
     assert.ok(!items.includes('$gt'))
   })
 
+  test('a document field name that is not a plain name goes in quotes', () => {
+    const items = documentCompletions(['first-name', '2nd', "it's", 'status'])
+    assert.deepEqual(items.slice(0, 4).map((i) => [i.label, i.insert]), [['first-name', "'first-name'"], ['2nd', "'2nd'"], ["it's", "'it\\'s'"], ['status', undefined]])
+  })
+
   test('a sort offers only fields, a collation only its options', () => {
     assert.deepEqual(labels(queryCompletions('sort', ['a', 'b.c'])), ['a', 'b.c'])
     assert.ok(labels(queryCompletions('collation', ['a'])).includes('locale'))

@@ -144,7 +144,10 @@ export function currentLayout(): Layout {
     if (saved) tabs.push(saved)
   }
   const open = read(connections)?.connections.filter((c) => c.connected).map((c) => c.id) ?? []
-  return { view: read(view), order: tabs.map((t) => t.id), tabs, expanded: read(expanded), selected: read(selected), open }
+  // A new document's tab isn't kept: the panel comes back on the tab it was opened from.
+  const current = read(view)
+  const draftFrom = colls[current]?.draft?.from
+  return { view: draftFrom ?? current, order: tabs.map((t) => t.id), tabs, expanded: read(expanded), selected: read(selected), open }
 }
 
 /** Called after each render of the panel: saves the layout shortly after it settles. */

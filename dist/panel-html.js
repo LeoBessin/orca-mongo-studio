@@ -32867,7 +32867,7 @@ async function loadFocus(id2) {
   let next;
   try {
     const { doc: doc3 } = await plugin.request("doc.get", { ns: t4.ns, id: f4.id }, { timeoutMs: 6e4 });
-    next = doc3 ? { doc: doc3, loading: false } : { doc: void 0, loading: false, error: "This document is no longer there: it was deleted, or its _id changed." };
+    next = doc3 ? { doc: doc3, loading: false, deleted: false } : { doc: void 0, loading: false, error: "This document is no longer there: it was deleted, or its _id changed." };
   } catch (error) {
     next = { loading: false, error: errorText(error) };
   }
@@ -32888,7 +32888,7 @@ async function openDocument(fromId, docId, edit2 = false) {
   const open = tab(id2);
   if (open) {
     set(view, id2);
-    if (edit2 && open.editor?.kind === "doc") return;
+    if (edit2 && open.editor) return;
   } else {
     const title = `${from.ns.collection} · ${toShellInline(docId).slice(0, 24)}`;
     addTabAfter(fromId, { ...newTab(id2, from.ns, from.kind, title), readOnly: from.readOnly, docTab: { id: docId }, focus: newFocus(docId, startDocView()) });
@@ -32897,7 +32897,7 @@ async function openDocument(fromId, docId, edit2 = false) {
   if (edit2) {
     change(
       id2,
-      (t4) => t4.focus?.doc && !t4.readOnly && t4.editor?.kind !== "doc" ? { editor: { kind: "doc", mode: "edit", id: t4.focus.id, syntax: "shell", text: docText(t4.focus.doc, "shell") }, confirmDelete: void 0 } : {}
+      (t4) => t4.focus?.doc && !t4.focus.deleted && !t4.readOnly && !t4.editor ? { editor: { kind: "doc", mode: "edit", id: t4.focus.id, syntax: "shell", text: docText(t4.focus.doc, "shell") }, confirmDelete: void 0 } : {}
     );
   }
 }
@@ -32911,11 +32911,6 @@ function openDraft(fromId, title, editor) {
   if (!from) return;
   const id2 = draftTabId(from.ns);
   addTabAfter(fromId, { ...newTab(id2, from.ns, from.kind, `${from.ns.collection} · ${title}`), readOnly: from.readOnly, draft: { from: fromId }, editor });
-}
-function closeDraft(id2) {
-  const from = tab(id2)?.draft?.from;
-  closeTab(id2);
-  return from && tab(from) ? from : void 0;
 }
 function setFocus(id2, values) {
   change(id2, (t4) => t4.focus ? { focus: { ...t4.focus, ...values } } : {});
@@ -33099,25 +33094,60 @@ async function refreshNamespace(ns, except) {
     if (!t4 || except.includes(id2) || !same3(t4.ns) || t4.shell || t4.agg || t4.draft) continue;
     if (t4.docTab) {
       if (t4.focus && !t4.focus.deleted && !t4.focus.loading) work.push(loadFocus(id2));
-    } else if (t4.page && !t4.loading) {
+    } else if (t4.page) {
       work.push(rereadPage(id2));
     }
   }
   await Promise.all(work);
 }
+var rereading = /* @__PURE__ */ new Map();
 async function rereadPage(id2) {
+  if (rereading.has(id2)) {
+    rereading.set(id2, true);
+    return;
+  }
   const t4 = tab(id2);
-  if (!t4?.page || !t4.spec || !t4.queryId) return;
+  if (!t4?.page || !t4.spec || !t4.queryId || t4.loading) return;
+  rereading.set(id2, false);
   const { runToken, page: before } = t4;
+  patch(id2, { loading: true });
+  const mine = () => {
+    const now = tab(id2);
+    return now && now.runToken === runToken && now.page === before ? now : void 0;
+  };
   try {
     const page = await plugin.request("query.page", { queryId: t4.queryId, ns: t4.ns, spec: t4.spec, offset: before.offset, pageSize: t4.pageSize }, { timeoutMs: 12e4 });
-    const now = tab(id2);
-    if (!now || now.runToken !== runToken || now.loading || now.page !== before) return;
-    const keys = new Set(rowKeys(page.docs));
-    patch(id2, { ...dropBulkPreview(now), page, selectedRows: now.selectedRows.filter((k3) => keys.has(k3)) });
-    void recount(id2);
+    const now = mine();
+    if (now) {
+      const keys = new Set(rowKeys(page.docs));
+      patch(id2, {
+        ...dropBulkPreview(now),
+        page,
+        loading: false,
+        selectedRows: now.selectedRows.filter((k3) => keys.has(k3)),
+        ...followTreeKeys(now, before.docs, page.docs)
+      });
+      void recount(id2);
+    }
   } catch {
+    if (mine()) patch(id2, { loading: false });
+  } finally {
+    const again = rereading.get(id2);
+    rereading.delete(id2);
+    if (again) await rereadPage(id2);
   }
+}
+function followTreeKeys(t4, before, after) {
+  const oldKeys = rowKeys(before);
+  const at = new Map(rowKeys(after).map((k3, i4) => [k3, i4]));
+  const move = (key2) => {
+    const { row, path } = parseTreeKey(key2);
+    const k3 = oldKeys[row];
+    const to = k3 === void 0 || k3.startsWith("#") ? void 0 : at.get(k3);
+    return to === void 0 ? void 0 : treeKey(to, path);
+  };
+  const selected2 = t4.treeSelected === void 0 ? void 0 : move(t4.treeSelected);
+  return { treeExpanded: t4.treeExpanded.map(move).filter((k3) => k3 !== void 0), treeSelected: selected2 };
 }
 function sortBy(id2, column, direction) {
   const t4 = tab(id2);
@@ -33226,7 +33256,7 @@ function setNewFieldName(id2, name2) {
   change(id2, (t4) => t4.editor?.kind === "field" ? { editor: { ...t4.editor, newName: name2, error: void 0 } } : {});
 }
 function closeEditor(id2) {
-  if (tab(id2)?.draft) closeDraft(id2);
+  if (tab(id2)?.draft) closeTab(id2);
   else patch(id2, { editor: void 0 });
 }
 function editorError(id2, error) {
@@ -33243,7 +33273,7 @@ function typedPath(name2) {
 async function saveField(id2) {
   const t4 = tab(id2);
   const e3 = t4?.editor;
-  if (!t4 || e3?.kind !== "field") return;
+  if (!t4 || e3?.kind !== "field" || e3.saving) return;
   const result = valueFromDraft(e3.draft);
   if (!result.ok) return editorError(id2, result.error);
   let path = e3.path;
@@ -33265,7 +33295,7 @@ async function saveField(id2) {
 async function removeField(id2) {
   const t4 = tab(id2);
   const e3 = t4?.editor;
-  if (!t4 || e3?.kind !== "field" || e3.adding) return;
+  if (!t4 || e3?.kind !== "field" || e3.adding || e3.saving) return;
   change(id2, (x2) => x2.editor ? { editor: { ...x2.editor, saving: true, error: void 0 } } : {});
   try {
     await plugin.request("doc.updateField", { ns: t4.ns, id: e3.id, path: e3.path, remove: true }, { timeoutMs: 6e4 });
@@ -33305,16 +33335,16 @@ function insertDocument(id2) {
   openDraft(id2, "new document", { kind: "doc", mode: "insert", syntax: "shell", text: "{\n  \n}" });
 }
 function setDocText(id2, text) {
-  change(id2, (t4) => t4.editor?.kind === "doc" ? { editor: { ...t4.editor, text, error: void 0 } } : {});
+  change(id2, (t4) => t4.editor?.kind === "doc" ? { editor: { ...t4.editor, text, error: void 0, switchError: void 0 } } : {});
 }
 function setDocSyntax(id2, syntax) {
   change(id2, (t4) => {
     const e3 = t4.editor;
     if (e3?.kind !== "doc" || e3.syntax === syntax) return {};
     try {
-      return { editor: { ...e3, syntax, text: docText(parseShell(e3.text), syntax), error: void 0 } };
+      return { editor: { ...e3, syntax, text: docText(parseShell(e3.text), syntax), error: void 0, switchError: void 0 } };
     } catch (error) {
-      return { editor: { ...e3, checked: e3.text, error: `Fix the document before switching: ${errorText(error)}` } };
+      return { editor: { ...e3, checked: e3.text, switchError: `Fix the document before switching: ${errorText(error)}` } };
     }
   });
 }
@@ -33344,7 +33374,7 @@ function parseDocText(text) {
 async function saveDocument(id2) {
   const t4 = tab(id2);
   const e3 = t4?.editor;
-  if (!t4 || e3?.kind !== "doc") return;
+  if (!t4 || e3?.kind !== "doc" || e3.saving) return;
   if (shellProblem(e3.text, "document", { now: Date.now() })) {
     change(id2, (x2) => x2.editor?.kind === "doc" ? { editor: { ...x2.editor, checked: x2.editor.text } } : {});
     return;
@@ -33361,8 +33391,16 @@ async function saveDocument(id2) {
       return;
     }
     const r3 = await plugin.request("doc.insert", { ns: t4.ns, docs: [doc3] }, { timeoutMs: 6e4 });
-    const from = closeDraft(id2);
-    if (from) say2(from, "success", `Inserted a document with _id ${toShellInline(r3.insertedIds[0] ?? null)} into ${nsLabel(t4.ns)}.`, "results");
+    const done = `Inserted a document with _id ${toShellInline(r3.insertedIds[0] ?? null)} into ${nsLabel(t4.ns)}.`;
+    const to = (t4.draft && tab(t4.draft.from) ? t4.draft.from : void 0) ?? queryTabFor(t4.ns);
+    if (t4.draft && to) {
+      closeTab(id2);
+      set(view, to);
+      say2(to, "success", done, "results");
+    } else {
+      patch(id2, { editor: void 0 });
+      say2(id2, "success", done);
+    }
     await refreshNamespace(t4.ns, []);
   } catch (error2) {
     editorError(id2, errorText(error2));
@@ -33501,7 +33539,7 @@ async function runUpdateMany(id2) {
   if (end?.status === "done" && end.result?.kind === "update") {
     patch(id2, { bulk: void 0, selectedRows: [] });
     say2(id2, "success", `Updated ${nsLabel(t4.ns)}: ${end.result.matched.toLocaleString("en-US")} matched, ${end.result.modified.toLocaleString("en-US")} modified.`, "results");
-    await reloadPage(id2);
+    await afterWrite(id2);
     return;
   }
   if (end) return fail2(end.message ?? `The update ended: ${end.status}.`);
@@ -35567,7 +35605,11 @@ function queryCompletions(kind, fields) {
 function documentCompletions(paths) {
   const names = /* @__PURE__ */ new Set();
   for (const path of paths) for (const part of path.split(".")) if (part && !/^\d+$/.test(part)) names.add(part);
-  return [...[...names].map((label) => ({ label, detail: "field", kind: "field" })), ...HELPERS, ...LITERALS];
+  return [...[...names].map(fieldCompletion), ...HELPERS, ...LITERALS];
+}
+function fieldCompletion(label) {
+  if (/^[A-Za-z_$][\w$]*$/.test(label)) return { label, detail: "field", kind: "field" };
+  return { label, detail: "field", kind: "field", insert: `'${label.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'` };
 }
 function queryDiagnostics(what, text, message, now = Date.now()) {
   if (!text.trim()) return [];
@@ -40898,6 +40940,7 @@ function DocEditorForm({ t: t4, e: e3 }) {
         onChange: (v3) => setDocSyntax(t4.id, v3)
       }
     ),
+    e3.switchError ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: e3.switchError }) : null,
     /* @__PURE__ */ u3(Box, { gap: GAP.tight, children: [
       /* @__PURE__ */ u3(
         CodeInput,
@@ -40918,7 +40961,7 @@ function DocEditorForm({ t: t4, e: e3 }) {
       ),
       problem && shown ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: problem.message }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Ctrl+Enter saves." })
     ] }),
-    e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", children: e3.error }) : null,
+    e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Not saved", children: e3.error }) : null,
     /* @__PURE__ */ u3(Row, { gap: "xs", children: [
       /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "check", disabled: e3.saving || shown, onPress: save, children: e3.saving ? "Saving…" : e3.mode === "edit" ? "Save document" : "Insert" }),
       /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => closeEditor(t4.id), children: "Cancel" })
@@ -40926,9 +40969,8 @@ function DocEditorForm({ t: t4, e: e3 }) {
   ] });
 }
 function DraftView({ t: t4 }) {
-  const e3 = t4.editor;
-  if (e3?.kind !== "doc") return null;
-  const { title, description } = docEditorHeading(t4, e3);
+  const e3 = t4.editor?.kind === "doc" ? t4.editor : void 0;
+  const { title, description } = e3 ? docEditorHeading(t4, e3) : { title: "Document inserted", description: "" };
   return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
     /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
       /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
@@ -40937,8 +40979,8 @@ function DraftView({ t: t4 }) {
       ] }),
       /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
     ] }),
-    /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: description }),
-    /* @__PURE__ */ u3(DocEditorForm, { t: t4, e: e3 })
+    e3 ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: description }) : null,
+    e3 ? /* @__PURE__ */ u3(DocEditorForm, { t: t4, e: e3 }) : null
   ] });
 }
 function Editors({ t: t4 }) {
@@ -41029,7 +41071,7 @@ function DocumentView({ t: t4 }) {
         /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }], ...doc3 ? { detail: `${Object.keys(doc3).length} fields` } : {} })
       ] }),
       /* @__PURE__ */ u3(Toolbar, { label: "Open document", gap: "xs", children: [
-        /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f4.loading || f4.deleted, onPress: guard(t4.id, () => loadFocus(t4.id)) }),
+        /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f4.loading, onPress: guard(t4.id, () => loadFocus(t4.id)) }),
         /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
       ] })
     ] }),
@@ -41864,7 +41906,9 @@ function currentLayout() {
     if (saved) tabs.push(saved);
   }
   const open = read(connections)?.connections.filter((c4) => c4.connected).map((c4) => c4.id) ?? [];
-  return { view: read(view), order: tabs.map((t4) => t4.id), tabs, expanded: read(expanded), selected: read(selected), open };
+  const current = read(view);
+  const draftFrom = colls[current]?.draft?.from;
+  return { view: draftFrom ?? current, order: tabs.map((t4) => t4.id), tabs, expanded: read(expanded), selected: read(selected), open };
 }
 function scheduleLayoutSave() {
   if (!restored) return;
@@ -42796,7 +42840,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-input::placeholder { color: var(--orca-muted-foreground); }
 .ms-input:focus-visible, .ms-select:focus-visible { border-color: var(--ms-focus); box-shadow: 0 0 0 1px var(--ms-focus); }
 .ms-input[aria-invalid=true], .ms-select[aria-invalid=true] { border-color: var(--ms-danger); }
-.ms-input:disabled, .ms-select:disabled { cursor: not-allowed; background: var(--orca-muted); color: var(--orca-muted-foreground); border-style: dashed; }
+.ms-input:disabled, .ms-select:disabled { cursor: not-allowed; background-color: var(--orca-muted); color: var(--orca-muted-foreground); border-style: dashed; }
 textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 6px 10px; }
 .ms-select { appearance: none; padding-right: 28px; cursor: pointer; background-repeat: no-repeat; background-position: right 8px center; background-size: 14px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
