@@ -14,7 +14,7 @@ import type {
 } from 'orca'
 import type { Menu, TableMenuTarget } from '../panel/menu'
 import { Icon } from './icons'
-import { openFromKey, openFromMouse } from './menu'
+import { isMenuKey, openFromKey, openFromMouse } from './menu'
 
 type Kids = { children?: ComponentChildren }
 const IS_MAC = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac')
@@ -710,6 +710,15 @@ export function Table(props: TableProps & { menu?: (target: TableMenuTarget) => 
   const selection = useHostValue<readonly string[]>(props.selected, props.defaultSelected, [], props.onSelectionChange ? (keys) => props.onSelectionChange?.({ keys: [...keys] }) : undefined)
   const [active, setActive] = useState(0)
   const [activeCol, setActiveCol] = useState(-1)
+  // The cell whose menu is open, highlighted until the menu closes.
+  const [menuCell, setMenuCell] = useState<{ row: string; col: string } | null>(null)
+  const markCell = (row: string, col: string | undefined): (() => void) | undefined => {
+    if (col === undefined) return undefined
+    const mine = { row, col }
+    setMenuCell(mine)
+    // Another cell's menu may have opened since: only this one's highlight goes.
+    return () => setMenuCell((now) => (now === mine ? null : now))
+  }
   const [anchor, setAnchor] = useState<string | null>(null)
   const requestedFor = useRef<string | null>(null)
 
@@ -810,11 +819,11 @@ export function Table(props: TableProps & { menu?: (target: TableMenuTarget) => 
           if (!build) return
           if (cell !== undefined) setActiveCol(columns.findIndex((c) => c.key === cell))
           rootRef.current?.focus()
-          openFromMouse(e, build, 'Row actions', rootRef.current)
+          openFromMouse(e, build, 'Row actions', rootRef.current, markCell(row.key, cell))
         }}
       >
         {columns.map((c) => (
-          <div key={c.key} role="gridcell" class="ms-grid-td" data-col={c.key} data-active-cell={index === activeIndex && c.key === activeColumn} data-cell-align={c.align ?? 'start'}>
+          <div key={c.key} role="gridcell" class="ms-grid-td" data-col={c.key} data-active-cell={index === activeIndex && c.key === activeColumn} data-menu-cell={menuCell?.row === row.key && menuCell.col === c.key} data-cell-align={c.align ?? 'start'}>
             <CellValue value={row.cells[c.key]} />
           </div>
         ))}
@@ -837,7 +846,10 @@ export function Table(props: TableProps & { menu?: (target: TableMenuTarget) => 
           const build = rowMenu(row.key, activeIndex, activeColumn)
           const root = e.currentTarget as HTMLElement
           const at = root.querySelector<HTMLElement>('.ms-grid-row[data-active=true] [data-active-cell=true]') ?? root.querySelector<HTMLElement>('.ms-grid-row[data-active=true]') ?? root
-          if (build && openFromKey(e, build, 'Row actions', root, at)) return
+          if (build && isMenuKey(e)) {
+            openFromKey(e, build, 'Row actions', root, at, markCell(row.key, activeColumn))
+            return
+          }
           if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && columns.length) {
             e.preventDefault()
             const from = activeColumn === undefined ? -1 : columns.findIndex((c) => c.key === activeColumn)

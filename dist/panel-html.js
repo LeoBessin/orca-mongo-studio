@@ -1421,22 +1421,22 @@ var keyboardAt = 0;
 function isMenuKey(e3) {
   return e3.key === "ContextMenu" || e3.key === "F10" && e3.shiftKey && !e3.ctrlKey && !e3.altKey && !e3.metaKey;
 }
-function openMenu(items2, at, label, restore) {
-  if (!items2.length || !show) return;
-  show({ id: ++count, x: at.x, y: at.y, items: items2, label, restore });
+function openMenu(items2, at, label, restore, onClose) {
+  if (!items2.length || !show) return onClose?.();
+  show({ id: ++count, x: at.x, y: at.y, items: items2, label, restore, onClose });
 }
-function openFromMouse(e3, items2, label, restore) {
+function openFromMouse(e3, items2, label, restore, onClose) {
   e3.preventDefault();
   const keyboard = e3.button !== 2;
-  if (keyboard && Date.now() - keyboardAt < 400) return;
-  openMenu(items2(), keyboard && restore ? anchorOf(restore) : { x: e3.clientX, y: e3.clientY }, label, restore);
+  if (keyboard && Date.now() - keyboardAt < 400) return onClose?.();
+  openMenu(items2(), keyboard && restore ? anchorOf(restore) : { x: e3.clientX, y: e3.clientY }, label, restore, onClose);
 }
-function openFromKey(e3, items2, label, el, under = el) {
+function openFromKey(e3, items2, label, el, under = el, onClose) {
   if (!isMenuKey(e3)) return false;
   e3.preventDefault();
   e3.stopPropagation();
   keyboardAt = Date.now();
-  openMenu(items2(), anchorOf(under), label, el);
+  openMenu(items2(), anchorOf(under), label, el, onClose);
   return true;
 }
 function anchorOf(el) {
@@ -1485,6 +1485,7 @@ function Popup({ opened, close }) {
     focusAt(focusable[0] ?? -1);
     if (focusable.length === 0) el.focus();
   }, []);
+  h2(() => () => opened.onClose?.(), []);
   h2(() => {
     const outside = (e3) => {
       if (!ref2.current?.contains(e3.target)) finish(false);
@@ -2104,6 +2105,13 @@ function Table(props) {
   const selection = useHostValue(props.selected, props.defaultSelected, [], props.onSelectionChange ? (keys2) => props.onSelectionChange?.({ keys: [...keys2] }) : void 0);
   const [active, setActive2] = d2(0);
   const [activeCol, setActiveCol] = d2(-1);
+  const [menuCell, setMenuCell] = d2(null);
+  const markCell = (row, col) => {
+    if (col === void 0) return void 0;
+    const mine = { row, col };
+    setMenuCell(mine);
+    return () => setMenuCell((now) => now === mine ? null : now);
+  };
   const [anchor, setAnchor] = d2(null);
   const requestedFor = A2(null);
   _2(() => {
@@ -2200,9 +2208,9 @@ function Table(props) {
             if (!build) return;
             if (cell !== void 0) setActiveCol(columns.findIndex((c4) => c4.key === cell));
             rootRef.current?.focus();
-            openFromMouse(e3, build, "Row actions", rootRef.current);
+            openFromMouse(e3, build, "Row actions", rootRef.current, markCell(row.key, cell));
           },
-          children: columns.map((c4) => /* @__PURE__ */ u3("div", { role: "gridcell", class: "ms-grid-td", "data-col": c4.key, "data-active-cell": index === activeIndex && c4.key === activeColumn, "data-cell-align": c4.align ?? "start", children: /* @__PURE__ */ u3(CellValue, { value: row.cells[c4.key] }) }, c4.key))
+          children: columns.map((c4) => /* @__PURE__ */ u3("div", { role: "gridcell", class: "ms-grid-td", "data-col": c4.key, "data-active-cell": index === activeIndex && c4.key === activeColumn, "data-menu-cell": menuCell?.row === row.key && menuCell.col === c4.key, "data-cell-align": c4.align ?? "start", children: /* @__PURE__ */ u3(CellValue, { value: row.cells[c4.key] }) }, c4.key))
         },
         row.key
       )
@@ -2224,7 +2232,10 @@ function Table(props) {
           const build = rowMenu(row.key, activeIndex, activeColumn);
           const root = e3.currentTarget;
           const at = root.querySelector(".ms-grid-row[data-active=true] [data-active-cell=true]") ?? root.querySelector(".ms-grid-row[data-active=true]") ?? root;
-          if (build && openFromKey(e3, build, "Row actions", root, at)) return;
+          if (build && isMenuKey(e3)) {
+            openFromKey(e3, build, "Row actions", root, at, markCell(row.key, activeColumn));
+            return;
+          }
           if ((e3.key === "ArrowLeft" || e3.key === "ArrowRight") && columns.length) {
             e3.preventDefault();
             const from = activeColumn === void 0 ? -1 : columns.findIndex((c4) => c4.key === activeColumn);
@@ -42861,6 +42872,7 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-menu-item[data-danger] .ms-icon { color: currentColor; }
 .ms-menu-item[aria-disabled=true] { opacity: .5; }
 .ms-menu-sep { height: 1px; margin: 4px -4px; background: var(--orca-border); }
+.ms-grid-td[data-menu-cell=true] { background: color-mix(in srgb, var(--orca-primary) 16%, transparent); box-shadow: inset 0 0 0 1px var(--orca-primary); }
 .ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orca-ring) 70%, transparent); }
 `;
 

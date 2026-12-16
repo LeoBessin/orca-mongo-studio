@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Menu, MenuItem } from '../panel/menu'
 import { Icon } from './icons'
 
-type Opened = { id: number; x: number; y: number; items: Menu; label: string; restore: HTMLElement | null }
+type Opened = { id: number; x: number; y: number; items: Menu; label: string; restore: HTMLElement | null; onClose?: (() => void) | undefined }
 
 let show: ((m: Opened | null) => void) | null = null
 let count = 0
@@ -21,30 +21,31 @@ export function isMenuKey(e: KeyboardEvent): boolean {
   return e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey)
 }
 
-/** Opens `items` at a point of the window. `restore` gets focus back when the menu closes. */
-export function openMenu(items: Menu, at: { x: number; y: number }, label: string, restore: HTMLElement | null): void {
-  if (!items.length || !show) return
-  show({ id: ++count, x: at.x, y: at.y, items, label, restore })
+/** Opens `items` at a point of the window. `restore` gets focus back when the menu closes, and
+ *  `onClose` runs then, however it closes (at once when there is nothing to show). */
+export function openMenu(items: Menu, at: { x: number; y: number }, label: string, restore: HTMLElement | null, onClose?: () => void): void {
+  if (!items.length || !show) return onClose?.()
+  show({ id: ++count, x: at.x, y: at.y, items, label, restore, onClose })
 }
 
 /** A right click: opens the menu where it was pressed (under `restore` when a key sent it). */
-export function openFromMouse(e: MouseEvent, items: () => Menu, label: string, restore: HTMLElement | null): void {
+export function openFromMouse(e: MouseEvent, items: () => Menu, label: string, restore: HTMLElement | null, onClose?: () => void): void {
   e.preventDefault()
   // The Menu key or Shift+F10 can also fire `contextmenu` (not from a mouse button): the menu that
   // key opened a moment ago already answered it.
   const keyboard = e.button !== 2
-  if (keyboard && Date.now() - keyboardAt < 400) return
-  openMenu(items(), keyboard && restore ? anchorOf(restore) : { x: e.clientX, y: e.clientY }, label, restore)
+  if (keyboard && Date.now() - keyboardAt < 400) return onClose?.()
+  openMenu(items(), keyboard && restore ? anchorOf(restore) : { x: e.clientX, y: e.clientY }, label, restore, onClose)
 }
 
 /** The Menu key or Shift+F10 on `el`: opens the menu under `under` (`el` itself by default), and
  *  gives focus back to `el`. Answers whether it was that key. */
-export function openFromKey(e: KeyboardEvent, items: () => Menu, label: string, el: HTMLElement, under: Element = el): boolean {
+export function openFromKey(e: KeyboardEvent, items: () => Menu, label: string, el: HTMLElement, under: Element = el, onClose?: () => void): boolean {
   if (!isMenuKey(e)) return false
   e.preventDefault()
   e.stopPropagation()
   keyboardAt = Date.now()
-  openMenu(items(), anchorOf(under), label, el)
+  openMenu(items(), anchorOf(under), label, el, onClose)
   return true
 }
 
@@ -105,6 +106,9 @@ function Popup({ opened, close }: { opened: Opened; close: () => void }) {
     focusAt(focusable[0] ?? -1)
     if (focusable.length === 0) el.focus()
   }, [])
+
+  // Closed, or replaced by another menu: whoever opened it hears so.
+  useEffect(() => () => opened.onClose?.(), [])
 
   // Pressing elsewhere, scrolling the page under it, resizing or leaving the window closes it.
   useEffect(() => {

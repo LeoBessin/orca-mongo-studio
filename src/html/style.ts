@@ -301,5 +301,6 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-menu-item[data-danger] .ms-icon { color: currentColor; }
 .ms-menu-item[aria-disabled=true] { opacity: .5; }
 .ms-menu-sep { height: 1px; margin: 4px -4px; background: var(--orca-border); }
+.ms-grid-td[data-menu-cell=true] { background: color-mix(in srgb, var(--orca-primary) 16%, transparent); box-shadow: inset 0 0 0 1px var(--orca-primary); }
 .ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orca-ring) 70%, transparent); }
 `
