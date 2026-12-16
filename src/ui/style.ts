@@ -1,19 +1,49 @@
 // The panel's look, drawn from the frame's theme variables (`--orca-*`), so every Orca theme,
 // light or dark, applies. It matches Orca's own panels: sizes follow Tailwind's scale as Orca's
 // do (text-sm 14px, text-xs 12px; gaps xs 4, sm 8, md 12, lg 16).
+//
+// Every component takes its state and status colours from the `--ms-*` tokens below, never from
+// a colour of its own: hover, selected and keyboard focus, and info, success, warning and danger
+// (each a colour, its text and its tint). src/ui/contrast.spec.ts checks them against Orca's
+// default themes.
 import { SYNTAX_CSS } from '../editor/style'
+
+/** Status colours Orca's theme doesn't have (danger is its `destructive`). Full strength for
+ *  edges and dots; text and tints are mixed from them (`STATUS_TEXT_PCT`, `STATUS_TINT_PCT`). */
+export const STATUS = {
+  light: { info: '#2563eb', success: '#15803d', warning: '#b45309' },
+  dark: { info: '#60a5fa', success: '#4ade80', warning: '#fbbf24' }
+} as const
+/** Status text is pulled this far toward the text colour, so it reads on its own tint too. */
+export const STATUS_TEXT_PCT = 80
+/** How much of a status colour tints the background behind a callout or a box. */
+export const STATUS_TINT_PCT = 10
+
+const statusVars = (palette: Record<string, string>): string => Object.entries(palette).map(([k, v]) => `--ms-${k}: ${v};`).join(' ')
+const derived = ['info', 'success', 'warning', 'danger']
+  .map((k) => `--ms-${k}-text: color-mix(in srgb, var(--ms-${k}) ${STATUS_TEXT_PCT}%, var(--orca-foreground)); --ms-${k}-bg: color-mix(in srgb, var(--ms-${k}) ${STATUS_TINT_PCT}%, var(--orca-background));`)
+  .join('\n  ')
 
 export const PANEL_CSS = SYNTAX_CSS + `
 :root {
   color-scheme: light dark;
-  --ms-success: #15803d;
-  --ms-warning: #b45309;
   --ms-radius: var(--orca-radius, 6px);
   --ms-mono: var(--orca-font-mono, var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace));
   --ms-sans: var(--orca-font-sans, var(--font-sans, system-ui, sans-serif));
+  /* States, from the theme's text, primary and ring colours rather than its accent colour, which
+     is its muted grey in Orca's light theme and barely shows. Selected also has an edge, so it
+     can't be taken for hover; focus is a 2px ring a step darker (or lighter) than the theme's. */
+  --ms-hover: color-mix(in srgb, var(--orca-foreground) 7%, transparent);
+  --ms-selected: color-mix(in srgb, var(--orca-primary) 14%, transparent);
+  --ms-selected-hover: color-mix(in srgb, var(--orca-primary) 20%, transparent);
+  --ms-selected-edge: var(--orca-primary);
+  --ms-focus: color-mix(in srgb, var(--orca-ring) 55%, var(--orca-foreground));
+  /* Status */
+  ${statusVars(STATUS.light)}
   --ms-danger: var(--orca-destructive, #dc2626);
+  ${derived}
 }
-html.dark { --ms-success: #4ade80; --ms-warning: #fbbf24; }
+html.dark { ${statusVars(STATUS.dark)} }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -28,9 +58,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-panel::-webkit-scrollbar-track, .ms-scroll::-webkit-scrollbar-track, .ms-panel::-webkit-scrollbar-corner, .ms-scroll::-webkit-scrollbar-corner { background: transparent; }
 .ms-icon { width: 16px; height: 16px; flex: none; }
 :focus-visible { outline: none; }
-.ms-focus:focus-visible, .ms-btn:focus-visible, .ms-input:focus-visible, .ms-select:focus-visible, .ms-tab:focus-visible,
-.ms-switch:focus-visible, .ms-row:focus-visible, .ms-treeitem:focus-visible, .ms-grid:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orca-ring) 50%, transparent);
+.ms-focus:focus-visible, .ms-btn:focus-visible, .ms-tab:focus-visible, .ms-switch:focus-visible, .ms-row:focus-visible, .ms-link:focus-visible {
+  outline: 2px solid var(--ms-focus); outline-offset: 1px;
 }
 
 /* Layout */
@@ -66,16 +95,16 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-box[data-border=neutral] { border: 1px solid var(--orca-border); }
 .ms-box[data-border=accent] { border: 1px solid var(--orca-primary); }
 .ms-box[data-border=danger] { border: 1px solid var(--ms-danger); }
-.ms-box[data-border=success] { border: 1px solid color-mix(in srgb, var(--ms-success) 50%, var(--orca-background)); }
+.ms-box[data-border=success] { border: 1px solid var(--ms-success); }
 .ms-box[data-border=warning] { border: 1px solid var(--ms-warning); }
 .ms-box[data-radius=sm] { border-radius: calc(var(--ms-radius) - 2px); } .ms-box[data-radius=md] { border-radius: var(--ms-radius); }
 .ms-box[data-radius=lg] { border-radius: calc(var(--ms-radius) + 2px); } .ms-box[data-radius=full] { border-radius: 9999px; }
 .ms-box[data-bg=muted], .ms-box[data-bg=neutral] { background: var(--orca-muted); }
 .ms-box[data-bg=card] { background: var(--orca-card); color: var(--orca-card-foreground); }
-.ms-box[data-bg=accent] { background: color-mix(in srgb, var(--orca-primary) 12%, var(--orca-background)); }
-.ms-box[data-bg=danger] { background: color-mix(in srgb, var(--ms-danger) 12%, var(--orca-background)); }
-.ms-box[data-bg=success] { background: color-mix(in srgb, var(--ms-success) 12%, var(--orca-background)); }
-.ms-box[data-bg=warning] { background: color-mix(in srgb, var(--ms-warning) 14%, var(--orca-background)); }
+.ms-box[data-bg=accent] { background: var(--ms-info-bg); }
+.ms-box[data-bg=danger] { background: var(--ms-danger-bg); }
+.ms-box[data-bg=success] { background: var(--ms-success-bg); }
+.ms-box[data-bg=warning] { background: var(--ms-warning-bg); }
 .ms-sep { flex: none; background: var(--orca-border); height: 1px; width: 100%; }
 .ms-sep[data-orientation=vertical] { width: 1px; height: auto; align-self: stretch; }
 
@@ -83,8 +112,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-text { min-width: 0; overflow-wrap: anywhere; color: var(--orca-foreground); }
 .ms-text[data-inline=false] { display: block; }
 .ms-text[data-size=md] { font-size: 16px; line-height: 24px; } .ms-text[data-size=sm] { font-size: 14px; line-height: 20px; } .ms-text[data-size=xs] { font-size: 12px; line-height: 16px; }
-[data-tone=accent] { color: var(--orca-primary); } [data-tone=danger] { color: var(--ms-danger); }
-[data-tone=muted] { color: var(--orca-muted-foreground); } [data-tone=success] { color: var(--ms-success); } [data-tone=warning] { color: var(--ms-warning); }
+[data-tone=accent] { color: var(--orca-primary); } [data-tone=danger] { color: var(--ms-danger-text); }
+[data-tone=muted] { color: var(--orca-muted-foreground); } [data-tone=success] { color: var(--ms-success-text); } [data-tone=warning] { color: var(--ms-warning-text); }
 .ms-text[data-weight=medium] { font-weight: 500; } .ms-text[data-weight=semibold] { font-weight: 600; }
 .ms-truncate, .ms-text[data-truncate=true] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-h1 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
@@ -112,15 +141,15 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-btn[data-icon-only][data-size=xs] { width: 24px; } .ms-btn[data-icon-only][data-size=md] { width: 32px; }
 .ms-btn:disabled { opacity: .5; cursor: default; pointer-events: none; }
 .ms-btn[data-variant=outline] { border-color: var(--orca-border); background: var(--orca-background); }
-.ms-btn[data-variant=outline]:hover, .ms-btn[data-variant=ghost]:hover { background: var(--orca-accent); color: var(--orca-accent-foreground); }
+.ms-btn[data-variant=outline]:hover, .ms-btn[data-variant=ghost]:hover { background: var(--ms-hover); }
 .ms-btn[data-variant=secondary] { background: var(--orca-secondary); color: var(--orca-secondary-foreground); }
 .ms-btn[data-variant=secondary]:hover { background: color-mix(in srgb, var(--orca-secondary) 80%, var(--orca-foreground)); }
 .ms-btn[data-variant=default] { background: var(--orca-primary); color: var(--orca-primary-foreground); }
 .ms-btn[data-variant=default]:hover { background: color-mix(in srgb, var(--orca-primary) 90%, var(--orca-background)); }
 .ms-btn[data-variant=destructive] { background: var(--ms-danger); color: var(--orca-destructive-foreground, #fff); }
 .ms-btn[data-variant=destructive]:hover { background: color-mix(in srgb, var(--ms-danger) 90%, var(--orca-background)); }
-.ms-btn[data-variant=destructive-chip] { color: var(--ms-danger); border-color: color-mix(in srgb, var(--ms-danger) 35%, transparent); background: color-mix(in srgb, var(--ms-danger) 6%, transparent); }
-.ms-btn[data-variant=destructive-chip]:hover { background: color-mix(in srgb, var(--ms-danger) 14%, transparent); }
+.ms-btn[data-variant=destructive-chip] { color: var(--ms-danger-text); border-color: color-mix(in srgb, var(--ms-danger) 45%, transparent); background: var(--ms-danger-bg); }
+.ms-btn[data-variant=destructive-chip]:hover { background: color-mix(in srgb, var(--ms-danger) 18%, var(--orca-background)); }
 
 /* Badges */
 .ms-badge { display: inline-flex; align-items: center; gap: 4px; flex: none; width: fit-content; white-space: nowrap; border-radius: 6px; border: 1px solid transparent; padding: 1px 7px; font-size: 12px; line-height: 16px; font-weight: 500; }
@@ -135,7 +164,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-label { font-size: 14px; line-height: 1; font-weight: 500; color: var(--orca-foreground); }
 .ms-label-control { font-size: 14px; line-height: 20px; color: var(--orca-foreground); cursor: pointer; }
 .ms-field-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.ms-field-error { font-size: 12px; line-height: 16px; color: var(--ms-danger); }
+.ms-field-error { font-size: 12px; line-height: 16px; color: var(--ms-danger-text); }
 .ms-field-desc { font-size: 12px; line-height: 16px; color: var(--orca-muted-foreground); }
 .ms-input, .ms-select {
   width: 100%; min-width: 0; height: 32px; padding: 4px 10px; border: 1px solid var(--orca-input); border-radius: var(--ms-radius);
@@ -143,7 +172,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
   transition: border-color .12s, box-shadow .12s;
 }
 .ms-input::placeholder { color: var(--orca-muted-foreground); }
-.ms-input:focus-visible, .ms-select:focus-visible { border-color: var(--orca-ring); }
+.ms-input:focus-visible, .ms-select:focus-visible { border-color: var(--ms-focus); box-shadow: 0 0 0 1px var(--ms-focus); }
 .ms-input[aria-invalid=true], .ms-select[aria-invalid=true] { border-color: var(--ms-danger); }
 .ms-input:disabled, .ms-select:disabled { opacity: .5; cursor: not-allowed; }
 textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 6px 10px; }
@@ -202,17 +231,27 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }
 .ms-card-title { font-size: 14px; font-weight: 600; }
 .ms-card-desc { font-size: 12px; color: var(--orca-muted-foreground); }
-.ms-callout { display: flex; flex-direction: column; gap: 4px; min-width: 0; border-left: 2px solid var(--orca-border); padding: 2px 0 2px 12px; font-size: 14px; }
-.ms-callout-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 13px; }
+/* A callout is told apart by its colour, its tinted background and its icon: an error, a warning
+   and a success never look alike at a glance. */
+.ms-callout {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px;
+  border-left: 3px solid var(--orca-muted-foreground); border-radius: 0 var(--ms-radius) var(--ms-radius) 0;
+  padding: 8px 12px; background: color-mix(in srgb, var(--orca-foreground) 4%, var(--orca-background));
+}
+.ms-callout-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
 .ms-callout-title .ms-icon { width: 1em; height: 1em; }
-.ms-callout[data-tone=neutral] { border-color: var(--orca-muted-foreground); }
 .ms-callout[data-tone=neutral] .ms-callout-title { color: var(--orca-muted-foreground); }
-.ms-callout[data-tone=accent] { border-color: var(--orca-primary); }
-.ms-callout[data-tone=success] { border-color: var(--ms-success); } .ms-callout[data-tone=warning] { border-color: var(--ms-warning); } .ms-callout[data-tone=danger] { border-color: var(--ms-danger); }
+.ms-callout[data-tone=accent] { border-color: var(--ms-info); background: var(--ms-info-bg); }
+.ms-callout[data-tone=accent] .ms-callout-title { color: var(--ms-info-text); }
+.ms-callout[data-tone=success] { border-color: var(--ms-success); background: var(--ms-success-bg); }
+.ms-callout[data-tone=warning] { border-color: var(--ms-warning); background: var(--ms-warning-bg); }
+.ms-callout[data-tone=danger] { border-color: var(--ms-danger); background: var(--ms-danger-bg); }
 .ms-callout-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; color: var(--orca-foreground); }
 .ms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
 .ms-listitem { display: flex; width: 100%; align-items: flex-start; gap: 8px; border-radius: var(--ms-radius); padding: 6px 8px; text-align: left; border: 0; background: none; }
-button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[data-current=true] { background: var(--orca-accent); }
+button.ms-listitem { cursor: pointer; } button.ms-listitem:hover { background: var(--ms-hover); }
+.ms-listitem[data-current=true] { background: var(--ms-selected); box-shadow: inset 3px 0 0 var(--ms-selected-edge); }
+button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hover); }
 .ms-kv { margin: 0; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 6px 12px; font-size: 14px; min-width: 0; }
 .ms-kv dt { color: var(--orca-muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -234,8 +273,13 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-grid-th .ms-icon { width: 12px; height: 12px; }
 [data-cell-align=center] { justify-content: center; } [data-cell-align=end] { justify-content: flex-end; font-variant-numeric: tabular-nums; }
 .ms-grid-row { position: absolute; left: 0; right: 0; display: grid; align-items: center; height: 32px; cursor: default; border-bottom: 1px solid color-mix(in srgb, var(--orca-border) 60%, transparent); }
-.ms-grid-row:hover, .ms-grid-row[data-current=true] { background: var(--orca-accent); }
-.ms-grid:focus-visible .ms-grid-row[data-active=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orca-ring) 40%, transparent); }
+.ms-grid:focus-visible { border-color: var(--ms-focus); }
+.ms-grid-row:hover { background: var(--ms-hover); }
+.ms-grid-row[data-current=true] { background: var(--ms-selected); box-shadow: inset 3px 0 0 var(--ms-selected-edge); }
+.ms-grid-row[data-current=true]:hover { background: var(--ms-selected-hover); }
+/* The keyboard's row, or its cell when it is on one. */
+.ms-grid:focus-visible .ms-grid-row[data-active=true]:not(:has([data-active-cell=true])) { box-shadow: inset 0 0 0 2px var(--ms-focus); }
+.ms-grid:focus-visible .ms-grid-row[data-active=true][data-current=true]:not(:has([data-active-cell=true])) { box-shadow: inset 3px 0 0 var(--ms-selected-edge), inset 0 0 0 2px var(--ms-focus); }
 .ms-grid-row[aria-disabled=true] { opacity: .5; }
 .ms-grid-td { display: flex; align-items: center; min-width: 0; padding: 0 8px; }
 .ms-grid-td .ms-icon { width: 16px; height: 16px; }
@@ -246,7 +290,11 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-tree { display: flex; flex-direction: column; min-width: 0; overflow-y: auto; font-size: 14px; }
 .ms-tree[data-max-height=sm] { max-height: 16rem; } .ms-tree[data-max-height=md] { max-height: 24rem; } .ms-tree[data-max-height=lg] { max-height: 32rem; }
 .ms-treeitem { display: flex; align-items: center; gap: 4px; height: 28px; min-width: 0; padding-right: 8px; border-radius: var(--ms-radius); cursor: pointer; outline: none; flex: none; }
-.ms-treeitem:hover, .ms-treeitem[data-current=true] { background: var(--orca-accent); }
+.ms-treeitem:hover { background: var(--ms-hover); }
+.ms-treeitem[data-current=true] { background: var(--ms-selected); box-shadow: inset 3px 0 0 var(--ms-selected-edge); }
+.ms-treeitem[data-current=true]:hover { background: var(--ms-selected-hover); }
+.ms-treeitem:focus-visible { box-shadow: inset 0 0 0 2px var(--ms-focus); }
+.ms-treeitem[data-current=true]:focus-visible { box-shadow: inset 3px 0 0 var(--ms-selected-edge), inset 0 0 0 2px var(--ms-focus); }
 .ms-treeitem[aria-disabled=true] { cursor: not-allowed; opacity: .5; }
 .ms-tree-twisty { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; color: var(--orca-muted-foreground); }
 .ms-tree-twisty .ms-icon { transition: transform .15s; }
@@ -259,13 +307,14 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 .ms-codeview figcaption { font-family: var(--ms-mono); font-size: 12px; color: var(--orca-muted-foreground); display: flex; align-items: center; gap: 8px; }
 .ms-codeview figcaption .ms-fold-actions { margin-left: auto; display: inline-flex; flex: none; gap: 2px; }
 .ms-codeview figcaption button { white-space: nowrap; border: 0; background: none; color: var(--orca-muted-foreground); cursor: pointer; font: inherit; padding: 0 4px; border-radius: 4px; }
-.ms-codeview figcaption button:hover { color: var(--orca-foreground); background: var(--orca-accent); }
+.ms-codeview figcaption button:hover { color: var(--orca-foreground); background: var(--ms-hover); }
+.ms-codeview figcaption button:focus-visible { outline: 2px solid var(--ms-focus); outline-offset: -1px; }
 .ms-cm { min-width: 0; border: 1px solid var(--orca-border); border-radius: var(--ms-radius); overflow: hidden; background: var(--orca-muted); }
 .ms-cm[data-max-height=sm] .cm-scroller { max-height: 16rem; } .ms-cm[data-max-height=md] .cm-scroller { max-height: 24rem; } .ms-cm[data-max-height=lg] .cm-scroller { max-height: 32rem; }
 .ms-cm .cm-editor { font-size: 12px; }
 .ms-cm .cm-editor.cm-focused { outline: none; }
 .ms-codeinput { border: 1px solid var(--orca-input); border-radius: var(--ms-radius); background: transparent; transition: border-color .12s, box-shadow .12s; }
-.ms-codeinput:focus-within { border-color: var(--orca-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--orca-ring) 50%, transparent); }
+.ms-codeinput:focus-within { border-color: var(--ms-focus); box-shadow: 0 0 0 1px var(--ms-focus); }
 .ms-codeinput[aria-invalid=true] { border-color: var(--ms-danger); }
 .ms-codeinput .cm-editor { font-size: 13px; background: transparent; }
 .ms-codeinput .cm-editor.cm-focused { outline: none; }
@@ -297,11 +346,11 @@ button.ms-listitem { cursor: pointer; } button.ms-listitem:hover, .ms-listitem[d
 }
 .ms-menu-item { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: calc(var(--ms-radius) - 2px); cursor: default; outline: none; user-select: none; }
 .ms-menu-item .ms-icon { width: 14px; height: 14px; color: var(--orca-muted-foreground); }
-.ms-menu-item[data-active] { background: var(--orca-accent); color: var(--orca-accent-foreground); }
-.ms-menu-item[data-danger] { color: var(--ms-danger); }
+.ms-menu-item[data-active] { background: var(--ms-hover); }
+.ms-menu-item[data-danger] { color: var(--ms-danger-text); }
 .ms-menu-item[data-danger] .ms-icon { color: currentColor; }
 .ms-menu-item[aria-disabled=true] { opacity: .5; }
 .ms-menu-sep { height: 1px; margin: 4px -4px; background: var(--orca-border); }
 .ms-grid-td[data-menu-cell=true] { background: color-mix(in srgb, var(--orca-primary) 16%, transparent); box-shadow: inset 0 0 0 1px var(--orca-primary); }
-.ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orca-ring) 70%, transparent); }
+.ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 2px var(--ms-focus); }
 `
