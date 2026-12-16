@@ -19,7 +19,6 @@ import {
   Switch,
   Table,
   Text,
-  Textarea,
   Toolbar,
   type UiNode
 } from '../ui'
@@ -30,6 +29,7 @@ import type { PreviewDocs } from '../protocol'
 import {
   addStage,
   aggOperation,
+  aggregationFields,
   aggTitle,
   applyText,
   cancelWrite,
@@ -57,6 +57,7 @@ import {
   exportPipeline
 } from './aggregate-state'
 import { change, closeTab, collTabs, type AggState, type CollTab } from './collection-state'
+import { PipelineCodeInput } from './code-input'
 import { ExplainSection } from './explain-view'
 import { changeExplain, runExplain } from './explain-state'
 import { StatementOfferView } from './statement-view'
@@ -169,7 +170,14 @@ function StageEditor({ t, a }: { t: CollTab; a: AggState }): UiNode {
       <Box gap="sm">
         <Select label="Stage" value={s.op} options={options} onChange={(op) => setStageOp(t.id, s.id, op)} />
         {info ? <Text size="xs" muted>{info}</Text> : null}
-        <Textarea label="Value" rows={8} value={s.body} invalid={Boolean(error)} placeholder="{ field: 'value' }" onChange={(v) => setStageBody(t.id, s.id, v)} onSubmit={() => void guard(t.id, () => refreshPreview(t.id))()} />
+        <PipelineCodeInput
+          // One editor per stage, so undo never reaches back into another stage's value.
+          key={s.id}
+          stage={s.op}
+          fields={aggregationFields(t, s.id)}
+          error={error}
+          box={{ label: 'Value', value: s.body, invalid: Boolean(error), placeholder: "{ field: 'value' }", onChange: (v) => setStageBody(t.id, s.id, v), onSubmit: () => void guard(t.id, () => refreshPreview(t.id))() }}
+        />
         {error ? <Text size="xs" tone="danger">{error}</Text> : <Text size="xs" muted>Shell syntax. Ctrl+Enter updates the preview.</Text>}
         <Row gap="xs">
           <Button size="sm" icon="refresh" onPress={guard(t.id, () => refreshPreview(t.id))}>Update preview</Button>
@@ -187,7 +195,11 @@ function TextEditor({ t, a }: { t: CollTab; a: AggState }): UiNode {
   return (
     <Box gap={GAP.group}>
       <Box gap={GAP.tight}>
-        <Textarea label="Pipeline" rows={16} value={a.text} invalid={Boolean(a.textError)} onChange={(v) => setPipelineText(t.id, v)} onSubmit={() => void guard(t.id, () => applyText(t.id))()} />
+        <PipelineCodeInput
+          fields={aggregationFields(t)}
+          error={a.textError}
+          box={{ label: 'Pipeline', value: a.text, invalid: Boolean(a.textError), onChange: (v) => setPipelineText(t.id, v), onSubmit: () => void guard(t.id, () => applyText(t.id))() }}
+        />
         {a.textError ? <Text size="xs" tone="danger">{a.textError}</Text> : <Text size="xs" muted>An array of stages in shell syntax, or a db.collection.aggregate([…]) statement. Ctrl+Enter applies it.</Text>}
         {off ? <Text size="xs" tone="warning">{`${off} stage${off === 1 ? ' is' : 's are'} off and left out of the text; applying it removes ${off === 1 ? 'it' : 'them'}.`}</Text> : null}
       </Box>

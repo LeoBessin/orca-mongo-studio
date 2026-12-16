@@ -219,7 +219,7 @@ function restoreColl(t: SavedTab & { type: 'query' | 'pipeline' | 'document' }, 
   const { pipeline } = pipelineOf(tab.agg!.stages)
   // A pipeline with $out or $merge never runs again by itself.
   const rerun = t.ran && pipeline !== undefined && !hasWriteStage(pipeline)
-  return Promise.all([rerun ? runPipeline(t.id) : refreshPreview(t.id), loadSavedPipelines(t.id)])
+  return Promise.all([rerun ? runPipeline(t.id) : refreshPreview(t.id), loadSavedPipelines(t.id), void sampleTabFields(t.id)])
 }
 
 function restoreAdmin(t: SavedTab): Promise<unknown> {

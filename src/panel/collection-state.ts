@@ -271,7 +271,9 @@ export function change(id: string, fn: (t: CollTab) => CollTab | Partial<CollTab
     if (!t) return prev
     const next = fn(t)
     const out = 'id' in next && next.id === t.id ? (next as CollTab) : { ...t, ...next }
-    return { ...prev, [id]: withShell(t, out.page && out.page !== t.page ? withSeenFields(out, out.page.docs) : out) }
+    // A pipeline's results are its last stage's output, not the collection's documents: an
+    // aggregation tab's fields stay the collection's (aggregationFields).
+    return { ...prev, [id]: withShell(t, out.page && out.page !== t.page && !out.agg ? withSeenFields(out, out.page.docs) : out) }
   })
 }
 
@@ -282,8 +284,8 @@ function withSeenFields(t: CollTab, docs: readonly JsonValue[]): CollTab {
   return seen.size === t.seenFields.length ? t : { ...t, seenFields: [...seen] }
 }
 
-/** Once, as a collection opens: a few random documents' fields, so the query bar suggests the
- *  ones the first page lacks. Views would run their whole pipeline for it, and time-series
+/** Once, as a collection or its aggregation opens: a few random documents' fields, so the query
+ *  bar and the aggregation's fields suggest the ones a page lacks. Views would run their whole pipeline for it, and time-series
  *  collections unpack their buckets, so neither is sampled. A failure only means fewer
  *  suggestions, so it is not reported. */
 export async function sampleTabFields(id: string): Promise<void> {
@@ -930,7 +932,12 @@ const MAX_FIELDS = 400
 /** Fields seen in this tab (every page shown, and the sample taken when it opened), for the
  *  builder, the field picker and the query bar's suggestions. */
 export function sampledFields(t: CollTab): string[] {
-  const sorted = [...t.seenFields].sort((a, b) => (a === '_id' ? -1 : b === '_id' ? 1 : a.localeCompare(b)))
+  return fieldList(t.seenFields)
+}
+
+/** Field paths in the order the panel lists them: `_id` first, then by name, at most MAX_FIELDS. */
+export function fieldList(fields: Iterable<string>): string[] {
+  const sorted = [...fields].sort((a, b) => (a === '_id' ? -1 : b === '_id' ? 1 : a.localeCompare(b)))
   return sorted.slice(0, MAX_FIELDS)
 }
 

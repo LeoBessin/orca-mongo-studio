@@ -11,6 +11,7 @@ import { tabIdFor } from './panel/collection-state'
 import { resultTreeMenu } from './panel/results-menu'
 import { item, onNode, tableMenuOf } from './test-menus'
 import { itemNamed } from './panel/menu'
+import { currentCompletions, forEachDiagnostic, type EditorView } from './ui/codemirror'
 
 const state: ConnectionsState = {
   connections: [{ id: 'c1', name: 'Local dev', group: '', subtitle: 'localhost', topology: 'replicaSet', connected: true, readOnly: false }],
@@ -121,7 +122,20 @@ async function openAggregation(host: ReturnType<typeof setup>['host']) {
 }
 
 const stages = { type: 'Table', label: 'Stages' }
-const value = { type: 'Textarea', label: 'Value' }
+const value = { type: 'CodeInput', label: 'Value' }
+
+/** Types at the end of a code field as a person does, so its suggestions open. */
+async function typeKeys(view: { settled(): Promise<void> }, v: EditorView, text: string): Promise<void> {
+  v.dispatch({ changes: { from: v.state.doc.length, insert: text }, selection: { anchor: v.state.doc.length + text.length }, userEvent: 'input.type' })
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  await view.settled()
+}
+const marks = (v: EditorView): string[] => {
+  const out: string[] = []
+  forEachDiagnostic(v.state, (d, from, to) => void out.push(`${from}-${to} ${d.message}`))
+  return out
+}
+const suggested = (v: EditorView): string[] => currentCompletions(v.state).map((c) => c.label)
 
 describe('aggregation notices', () => {
   test('on a pipeline result, Add to the Query Builder is greyed out: the tab has no Query Builder', async () => {
@@ -219,6 +233,65 @@ describe('aggregation tabs', () => {
     assert.equal(calls.runs.length, 0)
     assert.ok(view.find({ text: /Stage 1 \(\$match\) does not parse/ }))
     assert.ok((view.find(stages)!.props.rows as { cells: { n: string } }[])[0]!.cells.n.endsWith('⚠'))
+    assert.equal(marks(view.editorOf(value)).length, 1, 'where it stops parsing is underlined')
+  })
+
+  test("a stage's value suggests what fits its stage: a filter for $match, field paths and accumulators for $group", async () => {
+    const { host } = setup()
+    const view = await openAggregation(host)
+    // The fields of the first stage's preview input, _id and status.
+    let v = view.editorOf(value)
+    v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: '' } })
+    await typeKeys(view, v, '{ st')
+    assert.ok(suggested(v).includes('status'), 'a field')
+    await typeKeys(view, v, "atus: 'shipped', total: { $gt")
+    assert.deepEqual(suggested(v).slice(0, 2), ['$gt', '$gte'], 'query operators')
+    // A later stage's fields come from its preview's input, which needs the stages before it to parse.
+    await view.type(value, "{ status: 'shipped' }", { replace: true })
+    await view.select({ label: 'Add a stage' }, '$group')
+    v = view.editorOf(value)
+    v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: '' } })
+    await typeKeys(view, v, '{ _id: $st')
+    assert.ok(suggested(v).includes('$status'), 'a field path')
+    assert.ok(!suggested(v).includes('status'), 'not the bare field: $group names its own outputs')
+    v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: '' } })
+    await typeKeys(view, v, "{ _id: '$status', n: { $su")
+    assert.ok(suggested(v).includes('$sum'), 'an accumulator')
+    v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: '' } })
+    await typeKeys(view, v, "{ _id: '$sta")
+    assert.deepEqual(suggested(v), ['$status'], 'inside quotes, only the field path')
+    assert.deepEqual(view.errors, [])
+  })
+
+  test("a stage's value suggests the collection's fields before any run, never the results', and a later stage what its input holds", async () => {
+    const grouped = [{ _id: 'shipped', n: int(5) }]
+    const page = (d: JsonObject[]) => ({ docs: d, truncated: [], more: false, stoppedForSize: false })
+    const { host } = setup({
+      'query.fields': () => ({ fields: ['_id', 'status', 'total'] }),
+      // After a $group, a stage's input is the groups.
+      'agg.preview': ({ before, stage }): PreviewResult => ({ input: page(JSON.stringify(before).includes('$group') ? grouped : docs(2)), ...(stage ? { output: page(grouped) } : {}), ms: 1 }),
+      'agg.run': (): QueryPage => ({ queryId: 'a1', offset: 0, docs: grouped, truncated: [], hasMore: false, stoppedForSize: false, ms: 1 })
+    })
+    const view = await openAggregation(host)
+    const retype = async (text: string): Promise<EditorView> => {
+      const v = view.editorOf(value)
+      v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: '' } })
+      await typeKeys(view, v, text)
+      return v
+    }
+    assert.ok(suggested(await retype('{ to')).includes('total'), "a field of the collection's sample, before any run")
+    await view.press({ text: 'Run' })
+    assert.ok(!suggested(await retype('{ n')).includes('n'), "the results' fields are the pipeline's output, not the collection's")
+    await view.type(value, '{ }', { replace: true })
+    await view.select({ label: 'Add a stage' }, '$group')
+    await view.select({ label: 'Add a stage' }, '$project')
+    assert.ok(suggested(await retype('{ n')).includes('n'), 'after a $group, a field of the groups')
+    assert.ok(!suggested(await retype('{ to')).includes('total'), "and no longer the collection's")
+    await view.press({ text: 'Edit as text' })
+    const text = view.editorOf({ type: 'CodeInput', label: 'Pipeline' })
+    await typeKeys(view, text, '\n{ to')
+    assert.ok(suggested(text).includes('total'), "the pipeline text suggests the collection's fields")
+    assert.deepEqual(view.errors, [])
   })
 
   test('Run pages the results from the pipeline, counts them, and sorting asks for a $sort stage', async () => {
@@ -275,11 +348,12 @@ describe('aggregation tabs', () => {
     const view = await openAggregation(host)
     await view.type(value, "{ status: 'shipped' }", { replace: true })
     await view.press({ text: 'Edit as text' })
-    const text = { type: 'Textarea', label: 'Pipeline' }
+    const text = { type: 'CodeInput', label: 'Pipeline' }
     assert.equal(view.valueOf(text), "[\n  {\n    $match: {\n      status: 'shipped'\n    }\n  }\n]")
     await view.type(text, '[{ $match: { a: 1 } }, { $count: ', { replace: true })
     await view.press({ text: 'Apply' })
     assert.ok(view.find({ type: 'Text', text: /line 1/i }))
+    assert.equal(marks(view.editorOf(text)).length, 1, 'where the pipeline stops parsing is underlined')
     await view.type(text, "[{ $match: { a: 1 } }, { $count: 'n' }]", { replace: true, submit: true })
     assert.equal(view.find(text), null)
     assert.equal(view.rowsOf(stages).length, 2)

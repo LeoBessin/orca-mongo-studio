@@ -1,14 +1,16 @@
-// What a query field (filter, projection, sort, collation) or a document being edited suggests as
-// you type, and where its problem sits, in the shape the panel's CodeInput takes. Pure; tested in
-// query-completions.test.ts.
-import { shellProblem } from './shell-parse'
-import { bracketProblem } from './shell-call'
-import { COLLECTION_METHODS, FIND_CURSOR_METHODS, GLOBALS, PROJECTION_OPERATORS, QUERY_OPERATORS, STAGES, type VocabItem } from './shell-vocab'
+// What a query field (filter, projection, sort, collation), an aggregation field (a stage's value,
+// the whole pipeline) or a document being edited suggests as you type, and where its problem sits,
+// in the shape the panel's CodeInput takes. Pure; tested in query-completions.test.ts.
+import { parseShell, ShellParseError, shellProblem } from './shell-parse'
+import { bracketProblem, isShellStatement } from './shell-call'
+import { chainBefore, chainTarget, tokenize } from './js-scan'
+import { ACCUMULATORS, COLLECTION_METHODS, EXPRESSION_OPERATORS, FIND_CURSOR_METHODS, GLOBALS, PROJECTION_OPERATORS, QUERY_OPERATORS, STAGES, type VocabItem } from './shell-vocab'
 
 export type QueryInputKind = 'filter' | 'projection' | 'sort' | 'collation' | 'statement'
 
-/** Orca's `Completion`; declared here since Orca's typings only have it from catalog 5. */
-export type CodeCompletion = { label: string; detail?: string; insert?: string; kind?: 'field' | 'operator' | 'function' | 'keyword' | 'value' }
+/** Orca's `Completion`; declared here since Orca's typings only have it from catalog 5. `quoted`
+ *  is what it inserts inside a string, where it is then offered too (the panel's CodeInput). */
+export type CodeCompletion = { label: string; detail?: string; insert?: string; quoted?: string; kind?: 'field' | 'operator' | 'function' | 'keyword' | 'value' }
 export type CodeDiagnostic = { from: number; to: number; message: string; tone?: 'danger' | 'warning' }
 
 // The value helpers a query can hold; the shell-only globals (db, print, use) can't appear there.
@@ -73,6 +75,62 @@ function fieldCompletion(label: string): CodeCompletion {
   return { label, detail: 'field', kind: 'field', insert: `'${label.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'` }
 }
 
+/** The first of each label: accumulators and expressions share `$sum`, queries and expressions
+ *  `$gt`, stages and accumulators `$count`. Only for operators, which insert their label: a field
+ *  path with an operator's name (`$count`) inserts something else and is kept beside it. */
+function unique(items: CodeCompletion[]): CodeCompletion[] {
+  const seen = new Set<string>()
+  return items.filter((i) => !seen.has(i.label) && Boolean(seen.add(i.label)))
+}
+
+const STAGE = operators(STAGES, 'aggregation stage')
+const ACCUMULATING = unique([...operators(ACCUMULATORS, 'accumulator'), ...operators(EXPRESSION_OPERATORS, 'expression operator')])
+const EXPRESSION = operators(EXPRESSION_OPERATORS, 'expression operator')
+// Stage names come first in the pipeline text; the operators after them leave out the stages' names.
+const IN_STAGES = unique([...STAGE, ...QUERY, ...ACCUMULATING]).slice(STAGE.length)
+
+/** A field as an aggregation expression refers to it: `'$payment.method'`, or inside a string
+ *  already, `$payment.method`. Typed after a `$`, so `$pay` offers it next to the operators. */
+function fieldPaths(fields: readonly string[]): CodeCompletion[] {
+  return fields.map((f) => ({ label: `$${f}`, detail: 'field path', kind: 'field', insert: `'$${f.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`, quoted: `$${f}` }))
+}
+
+/**
+ * What one stage's value suggests, by its operator: a $match is a filter and a $sort takes field
+ * names; $group and the other stages that accumulate take field paths, accumulators and
+ * expressions ($setWindowFields field names too, for its sortBy); a number ($limit, $skip) takes
+ * nothing; any other stage, fields, field paths and expressions.
+ */
+export function stageCompletions(op: string, fields: readonly string[]): CodeCompletion[] {
+  const names: CodeCompletion[] = fields.map((label) => ({ label, detail: 'field', kind: 'field' }))
+  switch (op) {
+    case '$match':
+      return queryCompletions('filter', fields)
+    case '$sort':
+      return names
+    case '$limit':
+    case '$skip':
+      return []
+    case '$unwind':
+    case '$sortByCount':
+      return fieldPaths(fields)
+    case '$group':
+    case '$bucket':
+    case '$bucketAuto':
+      return [...fieldPaths(fields), ...ACCUMULATING, ...HELPERS, ...LITERALS]
+    case '$setWindowFields':
+      return [...names, ...fieldPaths(fields), ...ACCUMULATING, ...HELPERS, ...LITERALS]
+    default:
+      return [...names, ...fieldPaths(fields), ...EXPRESSION, ...HELPERS, ...LITERALS]
+  }
+}
+
+/** What the whole pipeline as text suggests: stage names first, then what their values hold. */
+export function pipelineCompletions(fields: readonly string[]): CodeCompletion[] {
+  const names: CodeCompletion[] = fields.map((label) => ({ label, detail: 'field', kind: 'field' }))
+  return [...STAGE, ...names, ...fieldPaths(fields), ...IN_STAGES, ...HELPERS, ...LITERALS]
+}
+
 /** Where the text stops parsing, as one marked character, or none when it parses. */
 export function queryDiagnostics(what: string, text: string, message: string, now = Date.now()): CodeDiagnostic[] {
   if (!text.trim()) return []
@@ -88,4 +146,48 @@ export function statementDiagnostics(text: string, message: string): CodeDiagnos
   if (!problem) return []
   const from = Math.min(problem.offset, Math.max(0, text.length - 1))
   return [{ from, to: from + 1, message }]
+}
+
+/** Where a value in shell syntax stops parsing (a stage's value: a document, a number or a
+ *  string), as one marked character, or none when it parses. */
+export function valueDiagnostics(text: string, message: string, now = Date.now()): CodeDiagnostic[] {
+  if (!text.trim()) return []
+  try {
+    parseShell(text, { now })
+    return []
+  } catch (error) {
+    if (!(error instanceof ShellParseError)) throw error
+    const from = Math.min(error.offset, Math.max(0, text.length - 1))
+    return [{ from, to: from + 1, message }]
+  }
+}
+
+/** The pipeline as text: an array of stages marks where it stops parsing; an aggregate statement
+ *  where its brackets stop matching, and once they match, where its pipeline stops parsing. */
+export function pipelineDiagnostics(text: string, message: string, now = Date.now()): CodeDiagnostic[] {
+  if (!isShellStatement(text)) return valueDiagnostics(text, message, now)
+  const brackets = statementDiagnostics(text, message)
+  const arg = brackets.length ? undefined : pipelineArgument(text)
+  if (!arg) return brackets
+  return valueDiagnostics(text.slice(arg.from, arg.to), message, now).map((d) => ({ ...d, from: d.from + arg.from, to: d.to + arg.from }))
+}
+
+/** Where an aggregate statement's first argument, its pipeline, sits in the text. */
+function pipelineArgument(text: string): { from: number; to: number } | undefined {
+  const tokens = tokenize(text)
+  let end = tokens.length - 1
+  while (end >= 0 && tokens[end]!.type === 'punct' && tokens[end]!.value === ';') end--
+  const parts = end >= 0 ? chainBefore(tokens, end) : undefined
+  const call = (parts && chainTarget(parts, tokens))?.methods[0]
+  if (!call?.call || call.name !== 'aggregate' || !call.args) return undefined
+  const [open, close] = call.args
+  let depth = 0
+  for (let j = open + 1; j < close; j++) {
+    const t = tokens[j]!
+    if (t.type !== 'punct') continue
+    if ('([{'.includes(t.value)) depth++
+    else if (')]}'.includes(t.value)) depth--
+    else if (t.value === ',' && depth === 0) return { from: tokens[open]!.end, to: t.start }
+  }
+  return { from: tokens[open]!.end, to: tokens[close]!.start }
 }

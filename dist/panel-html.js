@@ -26407,9 +26407,9 @@ var gatherCompletions = {
   __proto__: null
 };
 function getScope(doc3, node2) {
-  let cached = cache.get(node2);
-  if (cached)
-    return cached;
+  let cached2 = cache.get(node2);
+  if (cached2)
+    return cached2;
   let completions = [], top3 = true;
   function def(node3, type) {
     let name2 = doc3.sliceString(node3.from, node3.to);
@@ -28584,13 +28584,14 @@ function CodeInput(props) {
       if (!items2.length) return null;
       const before = context.state.doc.sliceString(Math.max(0, context.pos - 200), context.pos);
       const word = wordPattern(p3.wordChars ?? "_$.").exec(before)?.[0] ?? "";
-      if (!context.explicit && (!word || insideString(context.state.doc.toString(), context.pos, p3.quotes ?? ""))) return null;
-      const options4 = items2.map((c4) => ({
-        label: c4.label,
-        ...c4.detail ? { detail: c4.detail } : {},
-        ...c4.insert ? { apply: c4.insert } : {},
-        type: KIND_TYPE[c4.kind ?? "keyword"]
-      }));
+      if (!context.explicit && !word) return null;
+      const inString = insideString(context.state.doc.toString(), context.pos, p3.quotes ?? "");
+      const offered = inString && !context.explicit ? items2.filter((c4) => c4.quoted !== void 0) : items2;
+      if (!offered.length) return null;
+      const options4 = offered.map((c4) => {
+        const apply = inString && c4.quoted !== void 0 ? c4.quoted : c4.insert;
+        return { label: c4.label, ...c4.detail ? { detail: c4.detail } : {}, ...apply ? { apply } : {}, type: KIND_TYPE[c4.kind ?? "keyword"] };
+      });
       return { from: context.pos - word.length, options: options4, validFor: wordPattern(p3.wordChars ?? "_$.") };
     };
     const extensions = [
@@ -31084,8 +31085,8 @@ function newItem() {
   return { nodes: [], leading: [], trailing: [], after: [] };
 }
 function items(children2) {
-  const cached = itemCache.get(children2);
-  if (cached) return cached;
+  const cached2 = itemCache.get(children2);
+  if (cached2) return cached2;
   const out = [];
   let cur2 = newItem();
   let afterComma;
@@ -31159,8 +31160,8 @@ function inline(nodes) {
 }
 var inlineCache = /* @__PURE__ */ new WeakMap();
 function inlineGroup(g3) {
-  const cached = inlineCache.get(g3);
-  if (cached !== void 0) return cached;
+  const cached2 = inlineCache.get(g3);
+  if (cached2 !== void 0) return cached2;
   const body = items(g3.children).map((it) => inline([...it.leading, ...it.nodes, ...it.trailing, ...it.after])).join(", ");
   const out = !body ? g3.open + g3.close : g3.open === "{" ? `{ ${body} }` : g3.open + body + g3.close;
   inlineCache.set(g3, out);
@@ -32713,7 +32714,7 @@ function change(id2, fn) {
     if (!t4) return prev;
     const next = fn(t4);
     const out = "id" in next && next.id === t4.id ? next : { ...t4, ...next };
-    return { ...prev, [id2]: withShell(t4, out.page && out.page !== t4.page ? withSeenFields(out, out.page.docs) : out) };
+    return { ...prev, [id2]: withShell(t4, out.page && out.page !== t4.page && !out.agg ? withSeenFields(out, out.page.docs) : out) };
   });
 }
 function withSeenFields(t4, docs2) {
@@ -33177,8 +33178,8 @@ function pageOrder(t4) {
   if (!sort) return docs2.map((_3, i4) => i4);
   const collation = resultCollation(t4);
   const key2 = JSON.stringify([sort.field, sort.sub ?? null, sort.direction, collation ?? null]);
-  const cached = orders.get(docs2);
-  if (cached?.key === key2) return cached.order;
+  const cached2 = orders.get(docs2);
+  if (cached2?.key === key2) return cached2.order;
   const order = sortedOrder(docs2.map((d3) => columnValue(d3, sort)), sort.direction, collation);
   orders.set(docs2, { key: key2, order });
   return order;
@@ -33205,7 +33206,10 @@ function selectedDocs(t4) {
 }
 var MAX_FIELDS = 400;
 function sampledFields(t4) {
-  const sorted = [...t4.seenFields].sort((a3, b2) => a3 === "_id" ? -1 : b2 === "_id" ? 1 : a3.localeCompare(b2));
+  return fieldList(t4.seenFields);
+}
+function fieldList(fields) {
+  const sorted = [...fields].sort((a3, b2) => a3 === "_id" ? -1 : b2 === "_id" ? 1 : a3.localeCompare(b2));
   return sorted.slice(0, MAX_FIELDS);
 }
 function say2(id2, tone, text, at = "top") {
@@ -35611,6 +35615,44 @@ function fieldCompletion(label) {
   if (/^[A-Za-z_$][\w$]*$/.test(label)) return { label, detail: "field", kind: "field" };
   return { label, detail: "field", kind: "field", insert: `'${label.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'` };
 }
+function unique(items2) {
+  const seen = /* @__PURE__ */ new Set();
+  return items2.filter((i4) => !seen.has(i4.label) && Boolean(seen.add(i4.label)));
+}
+var STAGE = operators(STAGES, "aggregation stage");
+var ACCUMULATING = unique([...operators(ACCUMULATORS, "accumulator"), ...operators(EXPRESSION_OPERATORS, "expression operator")]);
+var EXPRESSION = operators(EXPRESSION_OPERATORS, "expression operator");
+var IN_STAGES = unique([...STAGE, ...QUERY, ...ACCUMULATING]).slice(STAGE.length);
+function fieldPaths2(fields) {
+  return fields.map((f4) => ({ label: `$${f4}`, detail: "field path", kind: "field", insert: `'$${f4.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`, quoted: `$${f4}` }));
+}
+function stageCompletions(op, fields) {
+  const names = fields.map((label) => ({ label, detail: "field", kind: "field" }));
+  switch (op) {
+    case "$match":
+      return queryCompletions("filter", fields);
+    case "$sort":
+      return names;
+    case "$limit":
+    case "$skip":
+      return [];
+    case "$unwind":
+    case "$sortByCount":
+      return fieldPaths2(fields);
+    case "$group":
+    case "$bucket":
+    case "$bucketAuto":
+      return [...fieldPaths2(fields), ...ACCUMULATING, ...HELPERS, ...LITERALS];
+    case "$setWindowFields":
+      return [...names, ...fieldPaths2(fields), ...ACCUMULATING, ...HELPERS, ...LITERALS];
+    default:
+      return [...names, ...fieldPaths2(fields), ...EXPRESSION, ...HELPERS, ...LITERALS];
+  }
+}
+function pipelineCompletions(fields) {
+  const names = fields.map((label) => ({ label, detail: "field", kind: "field" }));
+  return [...STAGE, ...names, ...fieldPaths2(fields), ...IN_STAGES, ...HELPERS, ...LITERALS];
+}
 function queryDiagnostics(what, text, message, now = Date.now()) {
   if (!text.trim()) return [];
   const problem = shellProblem(text, what, { now });
@@ -35624,16 +35666,55 @@ function statementDiagnostics(text, message) {
   const from = Math.min(problem.offset, Math.max(0, text.length - 1));
   return [{ from, to: from + 1, message }];
 }
+function valueDiagnostics(text, message, now = Date.now()) {
+  if (!text.trim()) return [];
+  try {
+    parseShell(text, { now });
+    return [];
+  } catch (error) {
+    if (!(error instanceof ShellParseError)) throw error;
+    const from = Math.min(error.offset, Math.max(0, text.length - 1));
+    return [{ from, to: from + 1, message }];
+  }
+}
+function pipelineDiagnostics(text, message, now = Date.now()) {
+  if (!isShellStatement(text)) return valueDiagnostics(text, message, now);
+  const brackets = statementDiagnostics(text, message);
+  const arg = brackets.length ? void 0 : pipelineArgument(text);
+  if (!arg) return brackets;
+  return valueDiagnostics(text.slice(arg.from, arg.to), message, now).map((d3) => ({ ...d3, from: d3.from + arg.from, to: d3.to + arg.from }));
+}
+function pipelineArgument(text) {
+  const tokens = tokenize(text);
+  let end = tokens.length - 1;
+  while (end >= 0 && tokens[end].type === "punct" && tokens[end].value === ";") end--;
+  const parts = end >= 0 ? chainBefore(tokens, end) : void 0;
+  const call = (parts && chainTarget(parts, tokens))?.methods[0];
+  if (!call?.call || call.name !== "aggregate" || !call.args) return void 0;
+  const [open, close] = call.args;
+  let depth = 0;
+  for (let j3 = open + 1; j3 < close; j3++) {
+    const t4 = tokens[j3];
+    if (t4.type !== "punct") continue;
+    if ("([{".includes(t4.value)) depth++;
+    else if (")]}".includes(t4.value)) depth--;
+    else if (t4.value === "," && depth === 0) return { from: tokens[open].end, to: t4.start };
+  }
+  return { from: tokens[open].end, to: tokens[close].start };
+}
 
 // src/panel/code-input.tsx
+var MAX_KEYS = 64;
 var cache2 = /* @__PURE__ */ new Map();
-function completionsFor(kind, fields) {
-  const hit = cache2.get(kind);
+function cached(key2, fields, build) {
+  const hit = cache2.get(key2);
   if (hit && hit.fields.length === fields.length && hit.fields.every((f4, i4) => f4 === fields[i4])) return hit.items;
-  const items2 = queryCompletions(kind, fields);
-  cache2.set(kind, { fields: [...fields], items: items2 });
+  const items2 = build();
+  if (!hit && cache2.size >= MAX_KEYS) cache2.clear();
+  cache2.set(key2, { fields: [...fields], items: items2 });
   return items2;
 }
+var completionsFor = (kind, fields) => cached(kind, fields, () => queryCompletions(kind, fields));
 function QueryCodeInput({ box, kind, multi, fields = [], error }) {
   const { onSubmit, ...rest } = box;
   return /* @__PURE__ */ u3(
@@ -35647,6 +35728,24 @@ function QueryCodeInput({ box, kind, multi, fields = [], error }) {
       ...kind === "statement" ? { wordChars: "_$" } : {},
       quotes: `'"\``,
       diagnostics: !error ? [] : kind === "statement" ? statementDiagnostics(box.value, error) : queryDiagnostics(kind, box.value, error),
+      ...onSubmit ? { onSubmit: () => onSubmit() } : {}
+    }
+  );
+}
+function PipelineCodeInput({ box, stage, fields = [], error }) {
+  const { onSubmit, ...rest } = box;
+  const whole2 = stage === void 0;
+  return /* @__PURE__ */ u3(
+    CodeInput,
+    {
+      ...rest,
+      language: "javascript",
+      rows: whole2 ? 8 : 3,
+      maxRows: whole2 ? 32 : 16,
+      ...whole2 ? { lineNumbers: true, fold: true } : {},
+      completions: whole2 ? cached("pipeline", fields, () => pipelineCompletions(fields)) : cached(`stage ${stage}`, fields, () => stageCompletions(stage, fields)),
+      quotes: `'"\``,
+      diagnostics: !error ? [] : whole2 ? pipelineDiagnostics(box.value, error) : valueDiagnostics(box.value, error),
       ...onSubmit ? { onSubmit: () => onSubmit() } : {}
     }
   );
@@ -38047,7 +38146,19 @@ async function openAggregation(ns, kind, stages, from, source3) {
   update(collTabs, (prev) => ({ ...prev, [id2]: t4 }));
   update(tabOrder, (prev) => [...prev, id2]);
   set(view, id2);
+  void sampleTabFields(id2);
   await Promise.all([refreshPreview(id2), loadSavedPipelines(id2)]);
+}
+function aggregationFields(t4, stageId2) {
+  const query = queryTabFor(t4.ns);
+  const collection = /* @__PURE__ */ new Set([...t4.seenFields, ...query ? tab(query)?.seenFields ?? [] : []]);
+  const a3 = t4.agg;
+  if (!a3 || stageId2 === void 0) return fieldList(collection);
+  const input = a3.preview?.stageId === stageId2 ? a3.preview.result?.input.docs : void 0;
+  const first = a3.stages.find((s3) => s3.enabled)?.id === stageId2;
+  const seen = first || !input ? collection : /* @__PURE__ */ new Set();
+  for (const d3 of input ?? []) fieldPaths(d3, "", seen);
+  return fieldList(seen);
 }
 async function openAggregationForNode(nodeKey2) {
   const target = nodeTarget(nodeKey2);
@@ -40715,7 +40826,16 @@ function StageEditor({ t: t4, a: a3 }) {
   return /* @__PURE__ */ u3(Card, { title: `Stage ${at + 1}: ${s3.op}`, ...s3.enabled ? {} : { description: "Off: the pipeline runs without it." }, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(Select, { label: "Stage", value: s3.op, options: options4, onChange: (op) => setStageOp(t4.id, s3.id, op) }),
     info ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: info }) : null,
-    /* @__PURE__ */ u3(Textarea, { label: "Value", rows: 8, value: s3.body, invalid: Boolean(error), placeholder: "{ field: 'value' }", onChange: (v3) => setStageBody(t4.id, s3.id, v3), onSubmit: () => void guard(t4.id, () => refreshPreview(t4.id))() }),
+    /* @__PURE__ */ u3(
+      PipelineCodeInput,
+      {
+        stage: s3.op,
+        fields: aggregationFields(t4, s3.id),
+        error,
+        box: { label: "Value", value: s3.body, invalid: Boolean(error), placeholder: "{ field: 'value' }", onChange: (v3) => setStageBody(t4.id, s3.id, v3), onSubmit: () => void guard(t4.id, () => refreshPreview(t4.id))() }
+      },
+      s3.id
+    ),
     error ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: error }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Shell syntax. Ctrl+Enter updates the preview." }),
     /* @__PURE__ */ u3(Row, { gap: "xs", children: /* @__PURE__ */ u3(Button, { size: "sm", icon: "refresh", onPress: guard(t4.id, () => refreshPreview(t4.id)), children: "Update preview" }) }),
     /* @__PURE__ */ u3(Preview2, { t: t4, a: a3 })
@@ -40725,7 +40845,14 @@ function TextEditor({ t: t4, a: a3 }) {
   const off = a3.stages.filter((s3) => !s3.enabled).length;
   return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
     /* @__PURE__ */ u3(Box, { gap: GAP.tight, children: [
-      /* @__PURE__ */ u3(Textarea, { label: "Pipeline", rows: 16, value: a3.text, invalid: Boolean(a3.textError), onChange: (v3) => setPipelineText(t4.id, v3), onSubmit: () => void guard(t4.id, () => applyText(t4.id))() }),
+      /* @__PURE__ */ u3(
+        PipelineCodeInput,
+        {
+          fields: aggregationFields(t4),
+          error: a3.textError,
+          box: { label: "Pipeline", value: a3.text, invalid: Boolean(a3.textError), onChange: (v3) => setPipelineText(t4.id, v3), onSubmit: () => void guard(t4.id, () => applyText(t4.id))() }
+        }
+      ),
       a3.textError ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: a3.textError }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "An array of stages in shell syntax, or a db.collection.aggregate([…]) statement. Ctrl+Enter applies it." }),
       off ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "warning", children: `${off} stage${off === 1 ? " is" : "s are"} off and left out of the text; applying it removes ${off === 1 ? "it" : "them"}.` }) : null
     ] }),
@@ -41972,7 +42099,7 @@ function restoreColl(t4, open) {
   if (t4.type === "document") return loadFocus(t4.id);
   const { pipeline } = pipelineOf(tab2.agg.stages);
   const rerun = t4.ran && pipeline !== void 0 && !hasWriteStage(pipeline);
-  return Promise.all([rerun ? runPipeline(t4.id) : refreshPreview(t4.id), loadSavedPipelines(t4.id)]);
+  return Promise.all([rerun ? runPipeline(t4.id) : refreshPreview(t4.id), loadSavedPipelines(t4.id), void sampleTabFields(t4.id)]);
 }
 function restoreAdmin(t4) {
   switch (t4.type) {

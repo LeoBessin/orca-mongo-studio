@@ -298,7 +298,9 @@ export type TreeProps = Leaf & {
 
 /** Read-only code, highlighted, with arrays and objects that fold. */
 export type CodeViewProps = Leaf & { code: string; language?: string; label?: string; lineNumbers?: boolean; wrap?: boolean; maxHeight?: MaxHeight }
-export type CodeCompletion = { label: string; detail?: string; insert?: string; kind?: 'field' | 'operator' | 'function' | 'keyword' | 'value' }
+/** `quoted` is what the completion inserts inside a string (`$total` where `'$total'` is its
+ *  `insert`); with one, it is offered there too, where `quotes` hides the others. */
+export type CodeCompletion = { label: string; detail?: string; insert?: string; quoted?: string; kind?: 'field' | 'operator' | 'function' | 'keyword' | 'value' }
 export type CodeDiagnostic = { from: number; to: number; message: string; tone?: 'danger' | 'warning' }
 /** An editable code field: highlighting, suggestions, diagnostics underlined. One row submits on
  *  Enter; more rows on Cmd/Ctrl+Enter. */
@@ -316,7 +318,8 @@ export type CodeInputProps = Leaf & {
   completions?: readonly CodeCompletion[]
   /** Characters a suggested word may hold besides letters and digits; default `_$.`. */
   wordChars?: string
-  /** Quotes that start a string, inside which nothing is suggested. */
+  /** Quotes that start a string, inside which only completions with a `quoted` text are suggested
+   *  as you type (any, with Ctrl+Space). */
   quotes?: string
   diagnostics?: readonly CodeDiagnostic[]
   /** Line numbers in a gutter, for a field long enough that a problem names its line. */
