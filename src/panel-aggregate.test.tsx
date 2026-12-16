@@ -8,6 +8,8 @@ import { summarizeExplain } from './shared/explain'
 import * as panel from './panel'
 import { aggTabId } from './panel/aggregate-state'
 import { tabIdFor } from './panel/collection-state'
+import { resultTreeMenu } from './panel/results-menu'
+import { item, onNode } from './test-menus'
 
 const state: ConnectionsState = {
   connections: [{ id: 'c1', name: 'Local dev', group: '', subtitle: 'localhost', topology: 'replicaSet', connected: true, readOnly: false }],
@@ -113,8 +115,7 @@ async function openAggregation(host: ReturnType<typeof setup>['host']) {
   const tree = { type: 'Tree', label: 'Connections' }
   await view.expand(tree, 'conn:c1')
   await view.expand(tree, 'conn:c1/db:shop')
-  await view.selectItem(tree, 'conn:c1/db:shop/coll:orders')
-  await view.press({ text: 'Aggregate' })
+  await onNode(view, 'conn:c1/db:shop/coll:orders', 'Aggregate')
   return view
 }
 
@@ -122,7 +123,7 @@ const stages = { type: 'Table', label: 'Stages' }
 const value = { type: 'Textarea', label: 'Value' }
 
 describe('aggregation notices', () => {
-  test('Add to query on a pipeline result shows its notice at the top: the tab has no Query Builder', async () => {
+  test('on a pipeline result, Add to the Query Builder is greyed out: the tab has no Query Builder', async () => {
     const { host } = setup()
     const view = await openAggregation(host)
     await view.press({ text: 'Run' })
@@ -130,8 +131,7 @@ describe('aggregation notices', () => {
     const tree = { type: 'Tree', label: 'Documents' }
     await view.expand(tree, 'r0')
     await view.selectItem(tree, 'r0/status')
-    await view.press({ text: 'Add to query' })
-    assert.ok(view.find({ text: /^Added status to the Query Builder/ }))
+    assert.match(String(item(resultTreeMenu(AGG, 'r0/status'), 'Add to the Query Builder').disabled), /these results come from a script or a pipeline/)
   })
 })
 

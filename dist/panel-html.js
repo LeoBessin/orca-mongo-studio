@@ -33521,9 +33521,6 @@ function parseTreeKey(key2) {
 function setBuilder(id2, builder) {
   patch(id2, { builder, builderProblems: [] });
 }
-function addToQuery(id2, path, value) {
-  addValuesToQuery(id2, builderField(path), value === void 0 ? [] : [value]);
-}
 function builderField(path) {
   return path.filter((p3) => typeof p3 === "string").join(".");
 }
@@ -35632,12 +35629,12 @@ function treeItems(report2, parent, expanded2) {
   return report2.fields.filter((f4) => f4.parent === parent).map((f4) => {
     const key2 = fieldKey(f4.path);
     const isArray = f4.types.some((t4) => t4.type === "array");
-    const isObject3 = f4.types.some((t4) => t4.type === "object");
+    const isObject2 = f4.types.some((t4) => t4.type === "object");
     const item = {
       key: key2,
       label: f4.name === ELEMENT ? "elements" : f4.name,
       description: `${typeSummary(f4)} · ${f4.name === ELEMENT ? `${numberText2(f4.count)} in ${numberText2(f4.parentCount)} arrays` : `${percent(Math.min(f4.count, f4.parentCount), f4.parentCount)}%`}`,
-      icon: isArray ? "layers" : isObject3 ? "folder" : f4.types[0]?.type === "date" ? "calendar" : "file-text"
+      icon: isArray ? "layers" : isObject2 ? "folder" : f4.types[0]?.type === "date" ? "calendar" : "file-text"
     };
     const kids = report2.fields.some((x2) => x2.parent === f4.path);
     if (kids) {
@@ -38959,7 +38956,15 @@ function cellItems(t4, rows, column) {
   const projected = projectionKeeps(t4.spec?.projection, column.name) ? void 0 : `The projection changes ${name2}, so the value shown is not the one stored.`;
   const named = column.name !== "" && !column.field.startsWith("$") && !column.field.includes(".") && !(column.sub ?? "").includes(".");
   const built = projected ? { error: projected } : named ? filterFromRows(rows, [column]) : { error: `${name2} can't be named in a filter.` };
-  return [copy, ...filterItems(t4, built, named ? column.name : "", values, n3)].filter((e3) => e3 !== null);
+  return [editCellItem(t4, rows, column), "separator", copy, ...filterItems(t4, built, named ? column.name : "", values, n3)].filter((e3) => e3 !== null);
+}
+function editCellItem(t4, rows, column) {
+  const doc3 = rows.length === 1 ? rows[0] : void 0;
+  if (!doc3) return null;
+  const path = column.sub === void 0 ? [column.field] : [column.field, column.sub];
+  const name2 = column.name || "(empty name)";
+  const why = writeBlock(t4) ?? (!("_id" in doc3) ? "Documents without an _id (from a projection or a view) can't be edited here." : column.field === "_id" ? "A document's _id can't be changed." : path.some((p3) => p3 === "" || p3.length > 1e3) ? `${name2} can't be edited here: edit the whole document.` : columnValue(doc3, column) === void 0 ? `This document has no ${name2}: Add field adds one.` : void 0);
+  return { label: "Edit field", icon: "edit", ...why ? { disabled: why } : {}, run: guard2(t4.id, () => editField(t4.id, doc3._id, path)) };
 }
 function rowItems(t4, docs2) {
   const one = docs2.length === 1 ? docs2[0] : void 0;
@@ -38981,7 +38986,8 @@ function rowItems(t4, docs2) {
     one ? { label: "Edit document", icon: "edit", ...block2 ? { disabled: block2 } : {}, run: guard2(t4.id, () => editDocument(t4.id, one._id)) } : null,
     one ? { label: "Add field", icon: "add", ...block2 ? { disabled: block2 } : {}, run: () => addField(t4.id, one._id) } : null,
     one ? { label: "Clone", icon: "copy", ...block2 ? { disabled: block2 } : {}, run: guard2(t4.id, () => cloneDocument(t4.id, one._id)) } : null,
-    !one && canUpdateMany(t4) && hasId ? { label: `Update ${docs2.length}`, icon: "edit", run: () => openUpdateMany(t4.id, "selection") } : null,
+    // The tab itself doesn't know its connection is read only (the view marks it when drawing).
+    !one && canUpdateMany(t4) && hasId ? { label: `Update ${docs2.length}`, icon: "edit", ...block2 ? { disabled: block2 } : {}, run: () => openUpdateMany(t4.id, "selection") } : null,
     {
       label: one ? "Delete document" : `Delete ${plural(docs2.length, "document")}`,
       icon: "delete",
@@ -39006,14 +39012,14 @@ function headerMenu(t4, column) {
   const sort = activeHeaderSort(t4);
   const sorted = sort && sort.field === column.field && sort.sub === column.sub ? sort.direction : void 0;
   const docs2 = t4.page?.docs ?? [];
-  const isObject3 = column.sub === void 0 && docs2.some((d3) => d3[column.field] !== void 0 && bsonType(d3[column.field]) === "object");
+  const isObject2 = column.sub === void 0 && docs2.some((d3) => d3[column.field] !== void 0 && bsonType(d3[column.field]) === "object");
   const name2 = column.name || "(empty name)";
   return tidy([
     { label: "Sort ascending", icon: "collapse", ...sorted === "asc" ? { disabled: `Already sorted by ${name2}, ascending.` } : {}, run: () => sortBy(t4.id, column, "asc") },
     { label: "Sort descending", icon: "expand", ...sorted === "desc" ? { disabled: `Already sorted by ${name2}, descending.` } : {}, run: () => sortBy(t4.id, column, "desc") },
     sort ? { label: "Result order", icon: "refresh", run: () => clearHeaderSort(t4.id) } : null,
     "separator",
-    isObject3 && !t4.flattened.includes(column.field) && column.field !== "" && column.field.length <= 1e3 ? { label: `Show ${name2} as columns`, icon: "layers", run: () => change(t4.id, (x2) => ({ flattened: [...x2.flattened, column.field] })) } : null,
+    isObject2 && !t4.flattened.includes(column.field) && column.field !== "" && column.field.length <= 1e3 ? { label: `Show ${name2} as columns`, icon: "layers", run: () => change(t4.id, (x2) => ({ flattened: [...x2.flattened, column.field] })) } : null,
     t4.flattened.includes(column.field) ? { label: `Show ${column.field || "(empty name)"} as one column`, icon: "layers", run: () => change(t4.id, (x2) => ({ flattened: x2.flattened.filter((f4) => f4 !== column.field) })) } : null,
     copyItem(t4, "Copy the field name", column.name, void 0, `Copied ${name2}.`)
   ]);
@@ -39172,51 +39178,37 @@ function ResultTable({ t: t4, cols }) {
     });
     return { key: keys[i4], cells };
   });
-  const objectColumns = topKeys(docs2).filter((k3) => k3 !== "" && k3.length <= 1e3 && docs2.some((d3) => d3[k3] !== void 0 && bsonType(d3[k3]) === "object"));
-  const hint = selectedDocs(t4).length ? void 0 : selectionHint(t4);
-  return /* @__PURE__ */ jsxs(Box2, { gap: GAP.group, children: [
-    /* @__PURE__ */ jsxs(Box2, { gap: GAP.tight, children: [
-      /* @__PURE__ */ jsx2(
-        Table2,
-        {
-          label: "Documents",
-          columns,
-          rows,
-          ...sort ? { sort } : {},
-          selectionMode: canFilterBySelection(t4) ? "multiple" : "single",
-          selected: t4.selectedRows,
-          loading: t4.loading,
-          emptyText: "No documents match.",
-          maxHeight: "lg",
-          ...menuProp("Table", (target) => tableMenu(t4.id, target, { columns: shown, keys: colKeys })),
-          onSortChange: ({ column, direction }) => {
-            const c4 = shown[colKeys.indexOf(column)];
-            if (c4) sortBy(t4.id, c4, direction);
-          },
-          onSelectionChange: ({ keys: sel }) => change(t4.id, (x2) => ({ ...dropBulkPreview(x2), selectedRows: sel, confirmDelete: void 0 })),
-          onRowAction: ({ key: key2 }) => {
-            const i4 = keys.indexOf(key2);
-            const d3 = docs2[i4];
-            if (!d3 || !("_id" in d3)) return;
-            if (!t4.readOnly) void guard3(t4.id, () => editDocument(t4.id, d3._id))();
-            else if (canOpenDocuments(t4)) void guard3(t4.id, () => openDocument(t4.id, d3._id))();
-            else setResultView(t4.id, "tree", { treeExpanded: [`r${i4}`], treeSelected: `r${i4}` });
-          }
-        }
-      ),
-      total > shown.length ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: `Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.` }) : null,
-      hint ? /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: hint }) : null
-    ] }),
-    objectColumns.length ? /* @__PURE__ */ jsx2(
-      Select2,
+  return /* @__PURE__ */ jsxs(Box2, { gap: GAP.tight, children: [
+    /* @__PURE__ */ jsx2(
+      Table2,
       {
-        label: "Show a sub-document as columns",
-        value: "",
-        placeholder: t4.flattened.length ? `Showing ${t4.flattened.join(", ")} as columns` : "Show a sub-document as columns…",
-        options: objectColumns.map((k3) => ({ value: k3, label: t4.flattened.includes(k3) ? `${k3} (back to one column)` : k3 })),
-        onChange: (k3) => change(t4.id, (x2) => ({ flattened: x2.flattened.includes(k3) ? x2.flattened.filter((f4) => f4 !== k3) : [...x2.flattened, k3] }))
+        label: "Documents",
+        columns,
+        rows,
+        ...sort ? { sort } : {},
+        selectionMode: canFilterBySelection(t4) ? "multiple" : "single",
+        selected: t4.selectedRows,
+        loading: t4.loading,
+        emptyText: "No documents match.",
+        maxHeight: "lg",
+        ...menuProp("Table", (target) => tableMenu(t4.id, target, { columns: shown, keys: colKeys })),
+        onSortChange: ({ column, direction }) => {
+          const c4 = shown[colKeys.indexOf(column)];
+          if (c4) sortBy(t4.id, c4, direction);
+        },
+        onSelectionChange: ({ keys: sel }) => change(t4.id, (x2) => ({ ...dropBulkPreview(x2), selectedRows: sel, confirmDelete: void 0 })),
+        onRowAction: ({ key: key2 }) => {
+          const i4 = keys.indexOf(key2);
+          const d3 = docs2[i4];
+          if (!d3 || !("_id" in d3)) return;
+          if (!t4.readOnly) void guard3(t4.id, () => editDocument(t4.id, d3._id))();
+          else if (canOpenDocuments(t4)) void guard3(t4.id, () => openDocument(t4.id, d3._id))();
+          else setResultView(t4.id, "tree", { treeExpanded: [`r${i4}`], treeSelected: `r${i4}` });
+        }
       }
-    ) : null
+    ),
+    total > shown.length ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: `Showing ${shown.length} of ${total} columns, as many as Orca draws. Tree, JSON and Open show every field.` }) : null,
+    /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: selectionHint(t4) })
   ] });
 }
 function childEntries(v3) {
@@ -39285,61 +39277,9 @@ function ResultJson({ t: t4 }) {
     /* @__PURE__ */ jsx2(LongValues, { count: short.count, full: Boolean(t4.fullValues), onChange: (fullValues) => change(t4.id, () => ({ fullValues })) })
   ] });
 }
-function OpenButtons({ t: t4, doc: doc3 }) {
-  if (!doc3 || !("_id" in doc3) || !canOpenDocuments(t4)) return null;
-  return /* @__PURE__ */ jsxs(S, { children: [
-    /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "expand", variant: "ghost", onPress: guard3(t4.id, () => openDocument(t4.id, doc3._id)), children: "Open" }),
-    /* @__PURE__ */ jsx2(IconButton2, { icon: "file-text", label: "Open in a tab", size: "sm", variant: "ghost", onPress: guard3(t4.id, () => openDocumentTab(t4.id, doc3._id)) })
-  ] });
-}
 function selectionHint(t4) {
-  if (!t4.readOnly) return "Select rows to open, edit, clone, delete or filter by. Enter on a row edits it.";
-  return canFilterBySelection(t4) ? "Select a row to open it, or rows to filter by. Enter on a row opens it." : "Select a row to look at it in the Tree view.";
-}
-function TableActions({ t: t4, cols }) {
-  const docs2 = selectedDocs(t4);
-  if (docs2.length === 0) return null;
-  const one = docs2.length === 1 ? docs2[0] : void 0;
-  const hasId = docs2.every((d3) => "_id" in d3);
-  const copyJson = /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", onPress: guard3(t4.id, () => copyAsJson(t4.id, docs2)), children: "Copy as JSON" });
-  const copy = hasId && !t4.shell ? /* @__PURE__ */ jsx2(IconButton2, { icon: "copy", label: `Copy ${docs2.length === 1 ? "this document" : `these ${docs2.length} documents`}, to paste into another collection`, size: "sm", variant: "ghost", onPress: () => {
-    copyToClipboard({ kind: "documents", ns: t4.ns, ids: docs2.map((d3) => d3._id) });
-    say2(t4.id, "neutral", `Copied ${docs2.length} document${docs2.length === 1 ? "" : "s"}. Select a collection or database in the tree and press Paste.`, "results");
-  } }) : null;
-  if (t4.readOnly) {
-    return /* @__PURE__ */ jsxs(Box2, { gap: GAP.section, children: [
-      /* @__PURE__ */ jsxs(Toolbar2, { label: "Row actions", gap: "xs", children: [
-        /* @__PURE__ */ jsx2(OpenButtons, { t: t4, doc: one }),
-        one ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "search", variant: "ghost", onPress: () => {
-          const key2 = treeKey(t4.page.docs.indexOf(one), []);
-          setResultView(t4.id, "tree", { treeExpanded: [key2], treeSelected: key2 });
-        }, children: "Show in Tree" }) : null,
-        copyJson,
-        copy
-      ] }),
-      /* @__PURE__ */ jsx2(FilterBySelection, { t: t4, docs: docs2, cols })
-    ] });
-  }
-  const fields = one ? Object.keys(one).filter((k3) => k3 !== "_id" && k3 !== "" && k3.length <= 1e3) : [];
-  return /* @__PURE__ */ jsxs(Box2, { gap: GAP.section, children: [
-    /* @__PURE__ */ jsxs(Box2, { gap: GAP.tight, children: [
-      /* @__PURE__ */ jsxs(Toolbar2, { label: "Row actions", gap: "xs", children: [
-        one && hasId ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", onPress: guard3(t4.id, () => editDocument(t4.id, one._id)), children: "Edit document" }) : null,
-        /* @__PURE__ */ jsx2(OpenButtons, { t: t4, doc: one }),
-        one && hasId ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", onPress: guard3(t4.id, () => cloneDocument(t4.id, one._id)), children: "Clone" }) : null,
-        hasId && docs2.length > 1 && canUpdateMany(t4) ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", variant: "ghost", onPress: () => openUpdateMany(t4.id, "selection"), children: `Update ${docs2.length}` }) : null,
-        hasId ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: guard3(t4.id, () => askDelete(t4.id)), children: docs2.length === 1 ? "Delete" : `Delete ${docs2.length}` }) : null,
-        copyJson,
-        copy
-      ] }),
-      !hasId ? /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: "Documents without an _id (from a projection or a view) can't be edited here." }) : null
-    ] }),
-    one && hasId ? /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "end", wrap: true, children: [
-      /* @__PURE__ */ jsx2(Select2, { label: "Edit a field", value: "", placeholder: "Choose a field to edit…", options: fields.map((f4) => ({ value: f4, label: f4 })), onChange: (f4) => void guard3(t4.id, () => editField(t4.id, one._id, [f4]))() }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t4.id, one._id), children: "Add field" })
-    ] }) : null,
-    /* @__PURE__ */ jsx2(FilterBySelection, { t: t4, docs: docs2, cols })
-  ] });
+  if (!t4.readOnly) return "Right-click a row or a cell to open, edit, clone, delete or filter by it; with rows selected, it acts on all of them. Enter on a row edits it.";
+  return canFilterBySelection(t4) ? "Right-click a row to open it, or a cell to filter by its value. Enter on a row opens it." : "Right-click a row to copy it or look at it in the Tree view.";
 }
 var FILTER_PREVIEW_MAX = 300;
 function FilterBySelection({ t: t4, docs: docs2, cols }) {
@@ -39374,22 +39314,9 @@ function FilterBySelection({ t: t4, docs: docs2, cols }) {
     error ? /* @__PURE__ */ jsx2(Text3, { size: "xs", tone: "danger", children: error }) : filter2 ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: text.length > FILTER_PREVIEW_MAX ? `${text.slice(0, FILTER_PREVIEW_MAX - 1)}…` : text }) : /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: "Choose columns: their values in the selected rows become the filter." })
   ] });
 }
-function TreeActions({ t: t4 }) {
-  if (!t4.treeSelected) return /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: t4.readOnly ? "Select a field to add it to the Query Builder." : "Select a field to edit it or add it to the query. Enter edits." });
-  const { row, path } = parseTreeKey(t4.treeSelected);
-  const doc3 = t4.page?.docs[row];
-  if (!doc3) return null;
-  const value = path.length ? valueAt(doc3, path) : void 0;
-  const canEdit = !t4.readOnly && "_id" in doc3;
-  return /* @__PURE__ */ jsxs(Toolbar2, { label: "Field actions", gap: "xs", children: [
-    canEdit && path.length && path[0] !== "_id" ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", onPress: guard3(t4.id, () => editField(t4.id, doc3._id, path)), children: "Edit field" }) : null,
-    canEdit && !path.length ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", onPress: guard3(t4.id, () => editDocument(t4.id, doc3._id)), children: "Edit document" }) : null,
-    canEdit && !path.length ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "add", variant: "ghost", onPress: () => addField(t4.id, doc3._id), children: "Add field" }) : null,
-    !path.length ? /* @__PURE__ */ jsx2(OpenButtons, { t: t4, doc: doc3 }) : null,
-    !path.length ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", onPress: guard3(t4.id, () => copyAsJson(t4.id, [doc3])), children: "Copy as JSON" }) : null,
-    path.length && !path.some((p3) => typeof p3 === "number") ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "filter", variant: "ghost", onPress: () => addToQuery(t4.id, path, value), children: "Add to query" }) : null,
-    value !== void 0 ? /* @__PURE__ */ jsx2(Badge2, { children: BSON_TYPE_LABELS[bsonType(value)] }) : null
-  ] });
+function TreeHint({ t: t4 }) {
+  const text = t4.readOnly ? canFilterBySelection(t4) ? "Right-click a field to copy it, filter by it or add it to the Query Builder, or a document to open it." : "Right-click a field or a document to copy it." : "Right-click a field to edit, copy or filter by it, or add it to the Query Builder; a document to open, edit, clone or delete it. Enter edits.";
+  return /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: text });
 }
 function HeaderSortNote({ t: t4 }) {
   const sort = activeHeaderSort(t4);
@@ -39418,8 +39345,8 @@ function Results2({ t: t4 }) {
     p3.stoppedForSize ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: "This page holds fewer documents than the page size, to stay under the size Orca lets a panel receive. Next page goes on from here." }) : null,
     p3.truncated.length ? /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: `${p3.truncated.length} document${p3.truncated.length === 1 ? " has" : "s have"} long values cut short here. Editing loads the whole document.` }) : null,
     p3.docs.length === 0 && !t4.loading ? /* @__PURE__ */ jsx2(EmptyState2, { icon: "search", title: "No documents", description: p3.offset > 0 ? "There are no more results." : "Nothing matches this query." }) : cols ? /* @__PURE__ */ jsx2(ResultTable, { t: t4, cols }) : t4.resultView === "tree" ? /* @__PURE__ */ jsx2(ResultTree, { t: t4 }) : /* @__PURE__ */ jsx2(ResultJson, { t: t4 }),
-    p3.docs.length && cols ? /* @__PURE__ */ jsx2(TableActions, { t: t4, cols }) : null,
-    p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ jsx2(TreeActions, { t: t4 }) : null
+    p3.docs.length && cols && selectedDocs(t4).length ? /* @__PURE__ */ jsx2(FilterBySelection, { t: t4, docs: selectedDocs(t4), cols }) : null,
+    p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ jsx2(TreeHint, { t: t4 }) : null
   ] });
 }
 
@@ -40893,12 +40820,13 @@ function fieldItem2(path, v3, expanded2) {
   }
   return item;
 }
+function fieldHint(t4) {
+  const filter2 = t4.docTab ? "" : ", filter by it or add it to the Query Builder";
+  return t4.readOnly ? `Right-click a field to copy its value or path${filter2}.` : `Right-click a field to edit or copy it${filter2}. Enter edits.`;
+}
 function DocTree({ t: t4, f: f4, doc: doc3 }) {
   const expanded2 = new Set(f4.expanded);
   const items2 = Object.entries(doc3).map(([k3, v3]) => fieldItem2([k3], v3, expanded2));
-  const selected2 = f4.selected ? parseTreeKey(f4.selected).path : void 0;
-  const value = selected2?.length ? valueAt(doc3, selected2) : void 0;
-  const canEdit = !t4.readOnly && selected2?.length && selected2[0] !== "_id";
   return /* @__PURE__ */ jsxs(Box2, { gap: GAP.group, children: [
     /* @__PURE__ */ jsx2(
       Tree3,
@@ -40917,10 +40845,7 @@ function DocTree({ t: t4, f: f4, doc: doc3 }) {
         }
       }
     ),
-    selected2?.length ? /* @__PURE__ */ jsxs(Toolbar2, { label: "Field actions", gap: "xs", children: [
-      canEdit ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", onPress: guard(t4.id, () => editField(t4.id, f4.id, selected2)), children: "Edit field" }) : null,
-      value !== void 0 ? /* @__PURE__ */ jsx2(Badge2, { children: BSON_TYPE_LABELS[bsonType(value)] }) : null
-    ] }) : /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: t4.readOnly ? "Select a field to see its type." : "Select a field to edit it. Enter edits." })
+    /* @__PURE__ */ jsx2(Text3, { size: "xs", muted: true, children: fieldHint(t4) })
   ] });
 }
 function DocBody({ t: t4, f: f4, doc: doc3 }) {
@@ -42368,105 +42293,13 @@ function treeItems2() {
   items2.push(...state.connections.filter((c4) => !grouped.has(c4.id)).map(connectionItem));
   return filterItems2(items2, read(filter).trim());
 }
-function pasteButton(at) {
-  const clip3 = read(clipboard);
-  if (!clip3 || !pasteFits(clip3, at)) return null;
-  return /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "copy", variant: "ghost", tone: "accent", onPress: act(async () => paste(clip3, at)), children: "Paste" });
-}
-function actionBar(key2) {
-  const state = read(connections);
-  if (key2.startsWith(GROUP_PREFIX)) {
-    const group = decodeURIComponent(key2.slice(GROUP_PREFIX.length));
-    const renaming = read(renamingGroup);
-    if (renaming) {
-      return /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "end", children: [
-        /* @__PURE__ */ jsx2(Input2, { label: "Group name", value: renaming.to, onChange: (to) => set(renamingGroup, { from: group, to }), onSubmit: (to) => act(() => renameGroup(group, to))() }),
-        /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "accent", onPress: act(() => renameGroup(group, renaming.to)), children: "Rename" }),
-        /* @__PURE__ */ jsx2(Button2, { variant: "ghost", onPress: () => set(renamingGroup, null), children: "Cancel" })
-      ] });
-    }
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: "Group actions", gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "add", onPress: () => openNewConnection(group), children: "New connection here" }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "edit", variant: "ghost", onPress: () => set(renamingGroup, { from: group, to: group }), children: "Rename group" }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "remove", variant: "ghost", onPress: act(() => renameGroup(group, "")), children: "Ungroup" })
-    ] });
-  }
-  const real = realKey(key2);
-  const meta2 = read(nodeIndex)[real];
-  const id2 = connectionIdOf(real);
-  if (!meta2 || !id2) return null;
-  const isFavourite = state?.favourites.some((f4) => f4.key === real) ?? false;
-  const favourite = meta2.kind === "conn" || meta2.kind === "message" ? null : /* @__PURE__ */ jsx2(IconButton2, { icon: "star", label: isFavourite ? "Remove from favourites" : "Add to favourites", variant: isFavourite ? "solid" : "ghost", tone: isFavourite ? "accent" : "neutral", size: "sm", onPress: act(() => toggleFavourite(real)) });
-  const refresh = /* @__PURE__ */ jsx2(IconButton2, { icon: "refresh", label: "Refresh", variant: "ghost", size: "sm", onPress: act(() => refreshNode(real)) });
-  if (meta2.kind === "conn") {
-    const summary2 = state?.connections.find((c4) => c4.id === id2);
-    const connected = summary2?.connected ?? false;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: "Connection actions", gap: "xs", children: [
-      connected ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "stop", onPress: act(() => disconnect(id2)), children: "Disconnect" }) : /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "play", variant: "solid", tone: "accent", disabled: read(busy) === real, onPress: act(() => connect(id2)), children: read(busy) === real ? "Connecting…" : "Connect" }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "edit", label: "Edit connection", variant: "ghost", size: "sm", onPress: act(() => openEditConnection(id2)) }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "copy", label: "Clone connection", variant: "ghost", size: "sm", onPress: act(() => cloneConnection(id2)) }),
-      connected ? refresh : null,
-      connected ? /* @__PURE__ */ jsx2(IconButton2, { icon: "gauge", label: "Server status and operations", variant: "ghost", size: "sm", onPress: act(() => openServer(id2)) }) : null,
-      connected ? /* @__PURE__ */ jsx2(IconButton2, { icon: "add", label: "New database", variant: "ghost", size: "sm", onPress: act(async () => openNewDatabase(id2)) }) : null,
-      connected ? pasteButton({ connectionId: id2 }) : null,
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "delete", label: "Delete connection", variant: "ghost", tone: "danger", size: "sm", onPress: () => set(confirmDelete, { id: id2, name: summary2?.name ?? "" }) })
-    ] });
-  }
-  const openable = meta2.kind === "coll" || meta2.kind === "view" || meta2.kind === "timeseries";
-  const target = nodeNamespace(real);
-  const ns = target.ns;
-  const collKind = () => parseNodeKey(real).find((s3) => s3.kind === "coll" || s3.kind === "timeseries")?.kind ?? "coll";
-  if (meta2.kind === "db" && target.db) {
-    const db = target.db;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "settings", variant: "solid", tone: "accent", onPress: act(() => openDatabase(id2, db)), children: "Manage" }),
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "agent", variant: "ghost", onPress: act(() => openUsers(id2, db)), children: "Users" }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "download", label: "Import into this database: a file, pasted documents or a mongodump folder", variant: "ghost", size: "sm", onPress: () => openImport({ connectionId: id2, db }) }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "upload", label: "Export or copy the whole database", variant: "ghost", size: "sm", onPress: () => openExport({ kind: "database", connectionId: id2, db }) }),
-      /* @__PURE__ */ jsx2(IconButton2, { icon: "copy", label: "Copy the database, to paste on a connection", variant: "ghost", size: "sm", onPress: () => copied({ kind: "database", connectionId: id2, db }) }),
-      pasteButton({ connectionId: id2, db }),
-      refresh,
-      favourite
-    ] });
-  }
-  if ((meta2.kind === "indexes" || meta2.kind === "index") && ns) {
-    const index = meta2.kind === "index" ? meta2.label : void 0;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "settings", variant: "solid", tone: "accent", onPress: act(() => openManage(ns, collKind(), { section: "indexes", ...index ? { index } : {} })), children: "Manage indexes" }),
-      refresh,
-      favourite
-    ] });
-  }
-  if (meta2.kind === "bucket" && ns) {
-    const db = ns.db;
-    const bucket = ns.collection;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "package", variant: "solid", tone: "accent", onPress: act(() => openGridfs(id2, db, bucket)), children: "Browse files" }),
-      refresh,
-      favourite
-    ] });
-  }
-  if ((meta2.kind === "users" || meta2.kind === "user" || meta2.kind === "roles" || meta2.kind === "role") && target.db) {
-    const db = target.db;
-    const focus = meta2.kind === "user" ? { user: meta2.label } : meta2.kind === "role" ? { role: meta2.label } : void 0;
-    return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-      /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "agent", variant: "solid", tone: "accent", onPress: act(() => openUsers(id2, db, focus)), children: "Manage users and roles" }),
-      refresh,
-      favourite
-    ] });
-  }
-  return /* @__PURE__ */ jsxs(Toolbar2, { label: `${meta2.label} actions`, gap: "xs", children: [
-    openable ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "open-external", variant: "solid", tone: "accent", onPress: act(() => openCollection(real)), children: meta2.kind === "view" ? "Open view" : "Open" }) : null,
-    openable ? /* @__PURE__ */ jsx2(Button2, { size: "sm", icon: "layers", variant: "ghost", onPress: act(() => openAggregationForNode(real)), children: "Aggregate" }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "settings", label: meta2.kind === "view" ? "Manage the view" : "Manage the collection: indexes, validation, rename, drop", variant: "ghost", size: "sm", onPress: act(() => openManage(ns, meta2.kind)) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "bar-chart-3", label: "Schema: sample the fields and their types", variant: "ghost", size: "sm", onPress: act(() => openSchema(ns, meta2.kind)) }) : null,
-    openable && ns && meta2.kind !== "view" ? /* @__PURE__ */ jsx2(IconButton2, { icon: "download", label: "Import into this collection", variant: "ghost", size: "sm", onPress: () => openImport(ns) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "upload", label: "Export: JSON, CSV, BSON or another collection", variant: "ghost", size: "sm", onPress: () => openExport({ kind: "query", ns, collKind: meta2.kind }) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "branch", label: "Compare with another collection", variant: "ghost", size: "sm", onPress: () => openCompare(ns, meta2.kind) }) : null,
-    openable && ns ? /* @__PURE__ */ jsx2(IconButton2, { icon: "copy", label: "Copy, to paste into another database or connection", variant: "ghost", size: "sm", onPress: () => copied({ kind: "collection", ns, collKind: meta2.kind }) }) : null,
-    openable && ns && meta2.kind !== "view" ? pasteButton({ connectionId: ns.connectionId, db: ns.db, collection: ns.collection }) : null,
-    refresh,
-    favourite
+function renameRow() {
+  const renaming = read(renamingGroup);
+  if (!renaming) return null;
+  return /* @__PURE__ */ jsxs(Row2, { gap: "xs", align: "end", children: [
+    /* @__PURE__ */ jsx2(Input2, { label: "Group name", value: renaming.to, onChange: (to) => set(renamingGroup, { from: renaming.from, to }), onSubmit: (to) => act(() => renameGroup(renaming.from, to))() }),
+    /* @__PURE__ */ jsx2(Button2, { variant: "solid", tone: "accent", onPress: act(() => renameGroup(renaming.from, renaming.to)), children: "Rename" }),
+    /* @__PURE__ */ jsx2(Button2, { variant: "ghost", onPress: () => set(renamingGroup, null), children: "Cancel" })
   ] });
 }
 function isOpenable(key2) {
@@ -42552,7 +42385,7 @@ function TreeView() {
         )
       ] }),
       /* @__PURE__ */ jsx2(Separator2, {}),
-      sel ? actionBar(sel) : /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: "Select a connection or collection to see its actions and details. Enter connects, or opens a collection." }),
+      renameRow() ?? /* @__PURE__ */ jsx2(Text3, { muted: true, size: "xs", children: "Right-click a connection, database or collection for its actions, or select it and press Shift+F10. Enter connects, or opens a collection." }),
       noticeView,
       pending ? /* @__PURE__ */ jsx2(Callout2, { tone: "danger", icon: "warning", title: `Delete "${pending.name}"?`, children: /* @__PURE__ */ jsxs(Box2, { gap: "sm", children: [
         /* @__PURE__ */ jsx2(Text3, { children: "The connection, its saved passwords and keys, and the saved tasks that use it are removed. Your databases are not touched." }),

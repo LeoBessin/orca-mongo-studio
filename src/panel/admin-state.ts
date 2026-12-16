@@ -302,7 +302,7 @@ export function backToTree(tone: TabNotice['tone'], text: string): void {
   set(notice, { tone, text })
 }
 
-/** What a tree node points at, for the tree's action bar. */
+/** What a tree node points at, for the tree's menus. */
 export function nodeNamespace(nodeKey: string): { ns?: Namespace; db?: string; connectionId?: string; kind: NodeKind } {
   const t = nodeTarget(nodeKey)
   const kind = read(nodeIndex)[nodeKey]?.kind ?? t.kind

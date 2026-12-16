@@ -1,7 +1,6 @@
-// Connections tab: the tree, its filter and favourites, and the actions and details for the
-// selected node. Orca's components have no context menu, so a node's actions sit in a bar under
-// the tree, and every connection-level action is also in the command palette. Where the HTML
-// runtime draws menus, a node's right-click menu (tree-menu.ts) lists them too.
+// Connections tab: the tree, its filter and favourites, and the details of the selected node. A
+// node's actions are in its right-click menu (tree-menu.ts); every connection-level action is also
+// in the command palette.
 import {
   Box,
   Button,
@@ -26,47 +25,33 @@ import {
   type TreeItem
 } from 'orca'
 import type { ConnectionSummary, TreeNode } from '../protocol'
-import { parseNodeKey, type NodeKind } from '../shared/nodes'
-import { closeAdminTabsFor, nodeNamespace } from './admin-state'
-import { openAggregationForNode } from './aggregate-state'
-import { openDatabase, openNewDatabase } from './database-state'
-import { openManage } from './manage-state'
-import { openSchema } from './schema-state'
-import { openServer } from './server-state'
-import { openUsers } from './users-state'
-import { openCompare } from './compare-state'
+import type { NodeKind } from '../shared/nodes'
+import { closeAdminTabsFor } from './admin-state'
 import { clipboard, clipText } from './data-state'
-import { openExport, paste, type PasteTarget } from './export-state'
-import { openGridfs } from './gridfs-state'
-import { openImport } from './import-state'
 import { openTasks } from './tasks-state'
 import { NoticeCallout } from './notice-view'
 import { openSettings } from './settings-state'
 import { StudioTabButton, studioButtonInTabs } from './studio-tab'
 import { closeTabsFor, openCollection } from './collection-state'
 import { menuProp } from './menu'
-import { act, connectionIdOf, copied, nodeMenu, pasteFits } from './tree-menu'
+import { act, connectionIdOf, nodeMenu } from './tree-menu'
 import {
-  busy,
   children,
   savedGroups,
   collapsedRoots,
   FAV_PREFIX,
   GROUP_PREFIX,
   realKey,
-  cloneConnection,
   confirmDelete,
   connect,
   connections,
   deleteConnection,
   details,
-  disconnect,
   expanded,
   filter,
   nodeIndex,
   notice,
   oidc,
-  openEditConnection,
   openNewConnection,
   refreshNode,
   refreshState,
@@ -74,7 +59,6 @@ import {
   renamingGroup,
   selected,
   selectNode,
-  toggleFavourite,
   toggleNode,
   view
 } from './state'
@@ -164,143 +148,16 @@ function treeItems(): TreeItem[] {
 }
 
 
-/** A Paste button for what the clipboard holds, when it can land on this node. */
-function pasteButton(at: PasteTarget): OrcaNode {
-  const clip = read(clipboard)
-  if (!clip || !pasteFits(clip, at)) return null
+/** Renaming a group, opened from its menu: the name is typed here, under the tree. */
+function renameRow(): OrcaNode {
+  const renaming = read(renamingGroup)
+  if (!renaming) return null
   return (
-    <Button size="sm" icon="copy" variant="ghost" tone="accent" onPress={act(async () => paste(clip, at))}>
-      Paste
-    </Button>
-  )
-}
-
-function actionBar(key: string): OrcaNode {
-  const state = read(connections)
-  if (key.startsWith(GROUP_PREFIX)) {
-    const group = decodeURIComponent(key.slice(GROUP_PREFIX.length))
-    const renaming = read(renamingGroup)
-    if (renaming) {
-      return (
-        <Row gap="xs" align="end">
-          <Input label="Group name" value={renaming.to} onChange={(to) => set(renamingGroup, { from: group, to })} onSubmit={(to) => act(() => renameGroup(group, to))()} />
-          <Button variant="solid" tone="accent" onPress={act(() => renameGroup(group, renaming.to))}>Rename</Button>
-          <Button variant="ghost" onPress={() => set(renamingGroup, null)}>Cancel</Button>
-        </Row>
-      )
-    }
-    return (
-      <Toolbar label="Group actions" gap="xs">
-        <Button size="sm" icon="add" onPress={() => openNewConnection(group)}>New connection here</Button>
-        <Button size="sm" icon="edit" variant="ghost" onPress={() => set(renamingGroup, { from: group, to: group })}>Rename group</Button>
-        <Button size="sm" icon="remove" variant="ghost" onPress={act(() => renameGroup(group, ''))}>Ungroup</Button>
-      </Toolbar>
-    )
-  }
-  const real = realKey(key)
-  const meta = read(nodeIndex)[real]
-  const id = connectionIdOf(real)
-  if (!meta || !id) return null
-  const isFavourite = state?.favourites.some((f) => f.key === real) ?? false
-  const favourite = meta.kind === 'conn' || meta.kind === 'message' ? null : (
-    <IconButton icon="star" label={isFavourite ? 'Remove from favourites' : 'Add to favourites'} variant={isFavourite ? 'solid' : 'ghost'} tone={isFavourite ? 'accent' : 'neutral'} size="sm" onPress={act(() => toggleFavourite(real))} />
-  )
-  const refresh = <IconButton icon="refresh" label="Refresh" variant="ghost" size="sm" onPress={act(() => refreshNode(real))} />
-  if (meta.kind === 'conn') {
-    const summary = state?.connections.find((c) => c.id === id)
-    const connected = summary?.connected ?? false
-    return (
-      <Toolbar label="Connection actions" gap="xs">
-        {connected ? (
-          <Button size="sm" icon="stop" onPress={act(() => disconnect(id))}>Disconnect</Button>
-        ) : (
-          <Button size="sm" icon="play" variant="solid" tone="accent" disabled={read(busy) === real} onPress={act(() => connect(id))}>
-            {read(busy) === real ? 'Connecting…' : 'Connect'}
-          </Button>
-        )}
-        <IconButton icon="edit" label="Edit connection" variant="ghost" size="sm" onPress={act(() => openEditConnection(id))} />
-        <IconButton icon="copy" label="Clone connection" variant="ghost" size="sm" onPress={act(() => cloneConnection(id))} />
-        {connected ? refresh : null}
-        {connected ? <IconButton icon="gauge" label="Server status and operations" variant="ghost" size="sm" onPress={act(() => openServer(id))} /> : null}
-        {connected ? <IconButton icon="add" label="New database" variant="ghost" size="sm" onPress={act(async () => openNewDatabase(id))} /> : null}
-        {connected ? pasteButton({ connectionId: id }) : null}
-        <IconButton icon="delete" label="Delete connection" variant="ghost" tone="danger" size="sm" onPress={() => set(confirmDelete, { id, name: summary?.name ?? '' })} />
-      </Toolbar>
-    )
-  }
-  const openable = meta.kind === 'coll' || meta.kind === 'view' || meta.kind === 'timeseries'
-  const target = nodeNamespace(real)
-  const ns = target.ns
-  const collKind = (): NodeKind => parseNodeKey(real).find((s) => s.kind === 'coll' || s.kind === 'timeseries')?.kind ?? 'coll'
-  if (meta.kind === 'db' && target.db) {
-    const db = target.db
-    return (
-      <Toolbar label={`${meta.label} actions`} gap="xs">
-        <Button size="sm" icon="settings" variant="solid" tone="accent" onPress={act(() => openDatabase(id, db))}>Manage</Button>
-        <Button size="sm" icon="agent" variant="ghost" onPress={act(() => openUsers(id, db))}>Users</Button>
-        <IconButton icon="download" label="Import into this database: a file, pasted documents or a mongodump folder" variant="ghost" size="sm" onPress={() => openImport({ connectionId: id, db })} />
-        <IconButton icon="upload" label="Export or copy the whole database" variant="ghost" size="sm" onPress={() => openExport({ kind: 'database', connectionId: id, db })} />
-        <IconButton icon="copy" label="Copy the database, to paste on a connection" variant="ghost" size="sm" onPress={() => copied({ kind: 'database', connectionId: id, db })} />
-        {pasteButton({ connectionId: id, db })}
-        {refresh}
-        {favourite}
-      </Toolbar>
-    )
-  }
-  if ((meta.kind === 'indexes' || meta.kind === 'index') && ns) {
-    const index = meta.kind === 'index' ? meta.label : undefined
-    return (
-      <Toolbar label={`${meta.label} actions`} gap="xs">
-        <Button size="sm" icon="settings" variant="solid" tone="accent" onPress={act(() => openManage(ns, collKind(), { section: 'indexes', ...(index ? { index } : {}) }))}>Manage indexes</Button>
-        {refresh}
-        {favourite}
-      </Toolbar>
-    )
-  }
-  if (meta.kind === 'bucket' && ns) {
-    const db = ns.db
-    const bucket = ns.collection
-    return (
-      <Toolbar label={`${meta.label} actions`} gap="xs">
-        <Button size="sm" icon="package" variant="solid" tone="accent" onPress={act(() => openGridfs(id, db, bucket))}>Browse files</Button>
-        {refresh}
-        {favourite}
-      </Toolbar>
-    )
-  }
-  if ((meta.kind === 'users' || meta.kind === 'user' || meta.kind === 'roles' || meta.kind === 'role') && target.db) {
-    const db = target.db
-    const focus = meta.kind === 'user' ? { user: meta.label } : meta.kind === 'role' ? { role: meta.label } : undefined
-    return (
-      <Toolbar label={`${meta.label} actions`} gap="xs">
-        <Button size="sm" icon="agent" variant="solid" tone="accent" onPress={act(() => openUsers(id, db, focus))}>Manage users and roles</Button>
-        {refresh}
-        {favourite}
-      </Toolbar>
-    )
-  }
-  return (
-    <Toolbar label={`${meta.label} actions`} gap="xs">
-      {openable ? (
-        <Button size="sm" icon="open-external" variant="solid" tone="accent" onPress={act(() => openCollection(real))}>
-          {meta.kind === 'view' ? 'Open view' : 'Open'}
-        </Button>
-      ) : null}
-      {openable ? (
-        <Button size="sm" icon="layers" variant="ghost" onPress={act(() => openAggregationForNode(real))}>
-          Aggregate
-        </Button>
-      ) : null}
-      {openable && ns ? <IconButton icon="settings" label={meta.kind === 'view' ? 'Manage the view' : 'Manage the collection: indexes, validation, rename, drop'} variant="ghost" size="sm" onPress={act(() => openManage(ns, meta.kind))} /> : null}
-      {openable && ns ? <IconButton icon="bar-chart-3" label="Schema: sample the fields and their types" variant="ghost" size="sm" onPress={act(() => openSchema(ns, meta.kind))} /> : null}
-      {openable && ns && meta.kind !== 'view' ? <IconButton icon="download" label="Import into this collection" variant="ghost" size="sm" onPress={() => openImport(ns)} /> : null}
-      {openable && ns ? <IconButton icon="upload" label="Export: JSON, CSV, BSON or another collection" variant="ghost" size="sm" onPress={() => openExport({ kind: 'query', ns, collKind: meta.kind })} /> : null}
-      {openable && ns ? <IconButton icon="branch" label="Compare with another collection" variant="ghost" size="sm" onPress={() => openCompare(ns, meta.kind)} /> : null}
-      {openable && ns ? <IconButton icon="copy" label="Copy, to paste into another database or connection" variant="ghost" size="sm" onPress={() => copied({ kind: 'collection', ns, collKind: meta.kind })} /> : null}
-      {openable && ns && meta.kind !== 'view' ? pasteButton({ connectionId: ns.connectionId, db: ns.db, collection: ns.collection }) : null}
-      {refresh}
-      {favourite}
-    </Toolbar>
+    <Row gap="xs" align="end">
+      <Input label="Group name" value={renaming.to} onChange={(to) => set(renamingGroup, { from: renaming.from, to })} onSubmit={(to) => act(() => renameGroup(renaming.from, to))()} />
+      <Button variant="solid" tone="accent" onPress={act(() => renameGroup(renaming.from, renaming.to))}>Rename</Button>
+      <Button variant="ghost" onPress={() => set(renamingGroup, null)}>Cancel</Button>
+    </Row>
   )
 }
 
@@ -336,8 +193,8 @@ export function TreeView(): OrcaNode {
   const sign = read(oidc)
   const n = read(notice)
   const clip = read(clipboard)
-  // A notice is about the last action, pressed in the action bar under the tree: it shows there.
-  // With no connections (or none loaded yet) there is no action bar, and it shows at the top.
+  // A notice is about the last action, run from a node's menu: it shows under the tree. With no
+  // connections (or none loaded yet) there is no tree, and it shows at the top.
   const noticeView = n ? <NoticeCallout notice={n} onDismiss={() => set(notice, null)} /> : null
   return (
     <Box gap="md">
@@ -405,7 +262,7 @@ export function TreeView(): OrcaNode {
           />
           </Box>
           <Separator />
-          {sel ? actionBar(sel) : <Text muted size="xs">Select a connection or collection to see its actions and details. Enter connects, or opens a collection.</Text>}
+          {renameRow() ?? <Text muted size="xs">Right-click a connection, database or collection for its actions, or select it and press Shift+F10. Enter connects, or opens a collection.</Text>}
           {noticeView}
           {pending ? (
             <Callout tone="danger" icon="warning" title={`Delete "${pending.name}"?`}>

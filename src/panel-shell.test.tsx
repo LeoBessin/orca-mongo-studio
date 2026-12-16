@@ -5,6 +5,8 @@ import type { ConnectionsState, QueryPage, QuerySpec, ShellRunSummary } from './
 import type { JsonObject, JsonValue } from './shared/ejson-view'
 import * as panel from './panel'
 import { tabIdFor } from './panel/collection-state'
+import { SHELL_TAB } from './panel/shell-state'
+import { onRow } from './test-menus'
 
 const state: ConnectionsState = {
   connections: [{ id: 'c1', name: 'Local dev', group: '', subtitle: 'localhost', topology: 'replicaSet', connected: true, readOnly: false }],
@@ -75,8 +77,7 @@ describe('the Shell tab', () => {
     const table = { type: 'Table', label: 'Documents' }
     assert.equal(view.find(table), null, 'the first result shows as JSON')
     await view.press({ text: 'Table' })
-    await view.selectRows(table, ['{"$numberInt":"0"}'])
-    await view.press({ text: 'Show in Tree' })
+    await onRow(view, SHELL_TAB, { row: '{"$numberInt":"0"}' }, 'Show in Tree')
     assert.ok(view.find({ type: 'Tree', label: 'Documents' }))
     assert.equal(host.data().storage['mongo-studio.resultView'], 'json')
     assert.deepEqual(view.errors, [])

@@ -69,14 +69,14 @@ Open **Mongo Studio** from Orca's right sidebar and add your first connection.
 - Results as a **Table**, a **Tree** with BSON types, or **JSON** (relaxed or canonical Extended
   JSON). Results page through the open cursor, and the total is counted separately so the first
   page never waits for it.
-- **Filter by** what you see: select rows in the Table, pick columns, and their values become the
-  filter (one value an equality, several an `$in`, types kept), replacing the filter or added to it
-  as typed.
-- **Right-click menus** on the tree, the tabs, a Table cell, row or column header, and a field or
-  document in the Tree views, also opened with the Menu key or Shift+F10 and used from the keyboard.
-  Each lists what that item's buttons do, acts on every selected row, and asks before a write as
-  its button does; what a read-only connection can't do shows greyed out. On a value: copy it or
-  its path, filter by it, or add it to the Query Builder.
+- **Right-click** anything for what you can do with it: a connection, database or collection in the
+  tree, a tab, a Table cell, row or column header, a field or document in the Tree views. The Menu
+  key or Shift+F10 opens the same menu, and it works from the keyboard. A row's menu acts on every
+  selected row, a write asks first, and what a read-only connection can't do shows greyed out.
+- **Filter by** what you see: right-click a value to filter by it, or add it to the Query Builder;
+  with rows selected, by their values (one value an equality, several an `$in`, types kept),
+  replacing the filter or added to it as typed. Pick several columns under the Table to filter by
+  all of them at once.
 - **Open** a document to see it whole, as a tree, Extended JSON or shell syntax, over the results;
   **Back to results** returns to them as they were. **Open in a tab** keeps it in a tab of its own
   next to its collection.

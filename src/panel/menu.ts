@@ -1,9 +1,10 @@
 // Right-click menus: what a menu lists, and how a view asks for one. Orca's components have no
 // context menu, so this is the HTML runtime's addition to its Tree, Table and Tabs (src/html/
-// menu.tsx draws it), asked for with `ui.has(component, 'menu')`. Each menu only lists actions the
-// panel already has elsewhere, so nothing is lost where menus are not drawn. The builders live by
-// their feature (tree-menu.ts, results-menu.ts, tabs-menu.ts) and read the state when the menu
-// opens, so they are tested by calling them.
+// menu.tsx draws it). A tree node's, a row's, a cell's and a field's actions are only there, with
+// a hint under each view saying so. Views ask with `ui.has(component, 'menu')` because the panel
+// tests mount them on Orca's own runtime, which has no menus and would drop the prop. The builders
+// live by their feature (tree-menu.ts, results-menu.ts, tabs-menu.ts) and read the state when the
+// menu opens, so tests open a menu by calling its builder and run its items.
 import { plugin, ui, type IconName } from 'orca'
 
 export type MenuItem = {

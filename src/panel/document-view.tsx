@@ -2,7 +2,7 @@
 // with its edit, clone and delete actions. It covers a collection tab's results when opened from
 // them ("Open"), and is the whole of a document tab ("Open in a tab").
 import { Badge, Box, Button, Callout, CodeView, EmptyState, IconButton, Row, Skeleton, Switch, Text, Toolbar, Tree, type OrcaNode, type TreeItem } from 'orca'
-import { BSON_TYPE_LABELS, bsonType, isContainer, toJsonText, toShell, toShellInline, valueAt, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
+import { BSON_TYPE_LABELS, bsonType, isContainer, toJsonText, toShell, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import {
   addField,
   askDeleteFocused,
@@ -55,12 +55,15 @@ function fieldItem(path: Path, v: JsonValue, expanded: Set<string>): TreeItem {
   return item
 }
 
+/** What a field's menu offers here: a document tab has no query to filter. */
+function fieldHint(t: CollTab): string {
+  const filter = t.docTab ? '' : ', filter by it or add it to the Query Builder'
+  return t.readOnly ? `Right-click a field to copy its value or path${filter}.` : `Right-click a field to edit or copy it${filter}. Enter edits.`
+}
+
 function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): OrcaNode {
   const expanded = new Set(f.expanded)
   const items = Object.entries(doc).map(([k, v]) => fieldItem([k], v, expanded))
-  const selected = f.selected ? parseTreeKey(f.selected).path : undefined
-  const value = selected?.length ? valueAt(doc, selected) : undefined
-  const canEdit = !t.readOnly && selected?.length && selected[0] !== '_id'
   return (
     <Box gap={GAP.group}>
       <Tree
@@ -77,14 +80,7 @@ function DocTree({ t, f, doc }: { t: CollTab; f: DocFocus; doc: JsonObject }): O
           if (!t.readOnly && path.length && path[0] !== '_id') void guard(t.id, () => editField(t.id, f.id, path))()
         }}
       />
-      {selected?.length ? (
-        <Toolbar label="Field actions" gap="xs">
-          {canEdit ? <Button size="sm" icon="edit" onPress={guard(t.id, () => editField(t.id, f.id, selected))}>Edit field</Button> : null}
-          {value !== undefined ? <Badge>{BSON_TYPE_LABELS[bsonType(value)]}</Badge> : null}
-        </Toolbar>
-      ) : (
-        <Text size="xs" muted>{t.readOnly ? 'Select a field to see its type.' : 'Select a field to edit it. Enter edits.'}</Text>
-      )}
+      <Text size="xs" muted>{fieldHint(t)}</Text>
     </Box>
   )
 }

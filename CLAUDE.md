@@ -9,9 +9,9 @@ features, `CONTRIBUTING.md` the human workflow; this file is what an agent needs
 |---|---|---|
 | `src/worker.ts`, `src/worker/` | Connections, secrets, the driver, SSH tunnels, jobs, the shell | Orca's plugin worker (Node), bundled to `dist/worker.mjs` |
 | `src/worker/shell-thread.mjs` | The shell's script thread, with its own `bson` | Bundled to `dist/shell-thread.mjs` via `dev/shell-thread-entry.mjs` |
-| `src/panel.tsx`, `src/panel/` | The sidebar panel's views, written for an Orca components panel (`*-state.ts` + `*-view.tsx` per feature) | Bundled with `src/html/` to `dist/panel-html.js` |
+| `src/panel.tsx`, `src/panel/` | The sidebar panel's views, written against the `orca` module of a components panel (`*-state.ts` + `*-view.tsx` per feature, `*-menu.ts` for right-click menus) | Bundled with `src/html/` to `dist/panel-html.js` |
 | `src/editor/` | The Mongo Shell custom editor (CodeMirror) | Loaded **as source**, one request per module |
-| `src/html/` | Runs those views as an HTML panel (`"ui": "html"`), and full size in the "studio" editor tab `src/worker/studio-tab.ts` opens: the `orca` module re-implemented over Preact, with CodeMirror for `CodeInput`/`CodeView`. Stands in until Orca ships `CodeInput` (stablyai/orca#47702), a folding `CodeView` and the `Table` header fix (stablyai/orca#45304); then the manifest's panel goes back to `"ui": "components"` | `dist/panel-html.js`, loaded by `dist/panel.html` (sidebar) and `dist/studio.html` (tab) |
+| `src/html/` | Runs those views as an HTML panel (`"ui": "html"`), and full size in the "studio" editor tab `src/worker/studio-tab.ts` opens: the `orca` module re-implemented over Preact, with CodeMirror for `CodeInput`/`CodeView`, and right-click menus (`menu.tsx`) on `Tree`, `Table` and `Tabs`. It is the panel for good; the runtime's additions to Orca's catalog are asked for with `ui.has(component, prop)` | `dist/panel-html.js`, loaded by `dist/panel.html` (sidebar) and `dist/studio.html` (tab) |
 | `src/shared/` | Pure code: model, URI/shell parsers, Extended JSON, codegen, SQL→MQL | Bundled into the worker and panel; the editor loads the modules it imports **unbundled** |
 | `src/protocol.ts` | The typed contract: every `plugin.request` method and every pushed event | The only coupling between panel and worker |
 
@@ -88,10 +88,14 @@ Skills: `/dev-plugin` (load, reload, inspect, screenshot), `/test` (which tests,
   new fingerprint; don't pass `--approve` yourself.
 - **Screenshots on niri:** `orca plugin shot --act`, `--scenario` and `--theme` are refused (Orca's
   window can't be hidden), so `dev/shots.sh` doesn't run here. Plain and `--editor` shots work;
-  drive the panel into a view from the worker instead (see `/dev-plugin`). While the panel is an
-  HTML panel, `--act` and `--scenario` don't apply to it anywhere (they drive components panels).
+  drive the panel into a view from the worker instead (see `/dev-plugin`). The panel is an HTML
+  panel, so `--act` and `--scenario` don't apply to it anywhere (they drive components panels).
 
 ## Conventions
+
+- An item's actions (a tree node, a result row, cell or field, a tab) go in its right-click menu
+  (`*-menu.ts`, see `src/panel/menu.ts`), not in a bar of buttons under it. Actions on a whole
+  tab or view stay visible as buttons.
 
 - TypeScript, ESM, no semicolons, single quotes, 2-space indent. Match the surrounding file.
 - Comments explain *why*, in full sentences; file headers say what the file is and how to run it.

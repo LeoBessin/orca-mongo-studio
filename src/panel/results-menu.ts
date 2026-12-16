@@ -148,7 +148,28 @@ function cellItems(t: CollTab, rows: JsonObject[], column: ResultColumn): MenuEn
   const projected = projectionKeeps(t.spec?.projection, column.name) ? undefined : `The projection changes ${name}, so the value shown is not the one stored.`
   const named = column.name !== '' && !column.field.startsWith('$') && !column.field.includes('.') && !(column.sub ?? '').includes('.')
   const built = projected ? { error: projected } : named ? filterFromRows(rows, [column]) : { error: `${name} can't be named in a filter.` }
-  return [copy, ...filterItems(t, built, named ? column.name : '', values, n)].filter((e): e is MenuEntry => e !== null)
+  return [editCellItem(t, rows, column), 'separator', copy, ...filterItems(t, built, named ? column.name : '', values, n)].filter((e): e is MenuEntry => e !== null)
+}
+
+/** Edit field, for the field a cell shows in one row: the whole document is read first, so a
+ *  value cut short here is edited whole. */
+function editCellItem(t: CollTab, rows: JsonObject[], column: ResultColumn): MenuEntry | null {
+  const doc = rows.length === 1 ? rows[0]! : undefined
+  if (!doc) return null
+  const path = column.sub === undefined ? [column.field] : [column.field, column.sub]
+  const name = column.name || '(empty name)'
+  const why =
+    writeBlock(t) ??
+    (!('_id' in doc)
+      ? "Documents without an _id (from a projection or a view) can't be edited here."
+      : column.field === '_id'
+        ? "A document's _id can't be changed."
+        : path.some((p) => p === '' || p.length > 1000)
+          ? `${name} can't be edited here: edit the whole document.`
+          : columnValue(doc, column) === undefined
+            ? `This document has no ${name}: Add field adds one.`
+            : undefined)
+  return { label: 'Edit field', icon: 'edit', ...(why ? { disabled: why } : {}), run: guard(t.id, () => editField(t.id, doc._id!, path)) }
 }
 
 function rowItems(t: CollTab, docs: JsonObject[]): MenuEntry[] {
@@ -173,7 +194,8 @@ function rowItems(t: CollTab, docs: JsonObject[]): MenuEntry[] {
     one ? { label: 'Edit document', icon: 'edit', ...(block ? { disabled: block } : {}), run: guard(t.id, () => editDocument(t.id, one._id!)) } : null,
     one ? { label: 'Add field', icon: 'add', ...(block ? { disabled: block } : {}), run: () => addField(t.id, one._id!) } : null,
     one ? { label: 'Clone', icon: 'copy', ...(block ? { disabled: block } : {}), run: guard(t.id, () => cloneDocument(t.id, one._id!)) } : null,
-    !one && canUpdateMany(t) && hasId ? { label: `Update ${docs.length}`, icon: 'edit', run: () => openUpdateMany(t.id, 'selection') } : null,
+    // The tab itself doesn't know its connection is read only (the view marks it when drawing).
+    !one && canUpdateMany(t) && hasId ? { label: `Update ${docs.length}`, icon: 'edit', ...(block ? { disabled: block } : {}), run: () => openUpdateMany(t.id, 'selection') } : null,
     {
       label: one ? 'Delete document' : `Delete ${plural(docs.length, 'document')}`,
       icon: 'delete',

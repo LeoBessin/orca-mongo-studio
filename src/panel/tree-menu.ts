@@ -1,7 +1,7 @@
 // The Connections tree's right-click menus (see menu.ts): for a group, a connection, a database,
 // a collection, view or time-series collection, its indexes, a GridFS bucket, and users and roles.
-// Each lists the actions of the bar under the tree (tree-view.tsx) and of the tabs it opens; drops
-// open the tab where the drop is, and ask there exactly as its button does.
+// They are where a node's actions are, besides Enter (connect, or open) and the tabs they open;
+// drops open the tab where the drop is, and ask there exactly as its button does.
 import { read, set } from 'orca'
 import { parseNodeKey, type NodeKind } from '../shared/nodes'
 import { aguard, isReadOnly, nodeNamespace } from './admin-state'

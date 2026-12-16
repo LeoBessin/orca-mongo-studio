@@ -3,6 +3,7 @@ import { assert, describe, mockHost, mount, test } from 'orca/testing'
 import type { ConnectionsState, TestReport } from './protocol'
 import { emptyConnection, type ConnectionDef, type SecretDraft } from './shared/model'
 import * as panel from './panel'
+import { onNode, onSelected } from './test-menus'
 import { itemNamed } from './panel/menu'
 import { openSettings } from './panel/settings-state'
 import { nodeMenu } from './panel/tree-menu'
@@ -116,7 +117,7 @@ describe('connection form', () => {
     })
     const view = await mount(panel, { host })
     await view.selectItem({ type: 'Tree' }, 'conn:a')
-    await view.press({ label: 'Edit connection' })
+    await onSelected(view, 'Edit connection')
     await view.type({ label: 'Group' }, 'Cli', { replace: true })
     assert.deepEqual(offered(view), ['Clients'])
   })
@@ -201,7 +202,7 @@ describe('connection form', () => {
     })
     const view = await mount(panel, { host })
     await view.selectItem({ type: 'Tree' }, 'conn:c1')
-    await view.press({ label: 'Edit connection' })
+    await onSelected(view, 'Edit connection')
     assert.equal(view.valueOf({ label: 'Password' }), '')
     assert.equal(view.find({ label: 'Password' })?.props.placeholder, 'Saved. Type to replace it.')
     await view.press({ text: 'Forget saved password' })
@@ -239,11 +240,11 @@ describe('connections tree', () => {
     assert.deepEqual(view.expandedOf(tree).filter((k) => k.startsWith('conn')), ['conn:c1', 'conn:c1/db:shop'])
     await view.selectItem(tree, 'conn:c1/db:shop')
     assert.ok(view.find({ type: 'KeyValue', label: 'shop details' }))
-    assert.ok(view.find({ label: 'Add to favourites' }))
+    assert.ok(itemNamed(nodeMenu('conn:c1/db:shop'), 'Add to favourites'))
 
     await view.selectItem(tree, 'conn:c1')
-    assert.ok(view.find({ text: 'Connect' }))
-    await view.press({ label: 'Delete connection' })
+    assert.ok(itemNamed(nodeMenu('conn:c1'), 'Connect'))
+    await onSelected(view, 'Delete connection…')
     assert.ok(view.find({ type: 'Callout', label: 'Delete "Local dev"?' }))
     assert.equal(deleted, '', 'nothing is deleted before confirming')
     await view.press({ text: 'Delete connection' })
@@ -455,5 +456,26 @@ describe("a connection's right-click menu", () => {
     assert.equal(deleted, '', 'nothing is deleted before confirming')
     await view.press({ text: 'Delete connection' })
     assert.equal(deleted, 'c1')
+  })
+})
+
+describe("a group's right-click menu", () => {
+  test('Rename group… opens the name under the tree, and Rename sends it', async () => {
+    const renames: { from: string; to: string }[] = []
+    const host = mockHost({
+      requests: {
+        'connections.state': { ...oneConn, connections: [grouped('a', 'Clients'), grouped('b', '')] },
+        'connections.renameGroup': (input) => ((renames.push(input), null)),
+        'tree.details': { title: 'x', subtitle: 'Connection', items: [] }
+      }
+    })
+    const view = await mount(panel, { host })
+    assert.ok(view.find({ text: /^Right-click a connection, database or collection for its actions/ }))
+    await onNode(view, 'group:Clients', 'Rename group…')
+    assert.equal(view.valueOf({ label: 'Group name' }), 'Clients')
+    await view.type({ label: 'Group name' }, 'Customers', { replace: true })
+    await view.press({ text: 'Rename' })
+    assert.deepEqual(renames, [{ from: 'Clients', to: 'Customers' }])
+    assert.equal(view.find({ label: 'Group name' }), null)
   })
 })
