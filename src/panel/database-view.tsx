@@ -6,6 +6,8 @@ import {
   Callout,
   CodeView,
   Collapsible,
+  DangerAction,
+  DangerZone,
   IconButton,
   Input,
   KeyHints,
@@ -40,6 +42,7 @@ import { openUsers } from './users-state'
 import { PlaceLine } from './place-view'
 import { settings } from './settings-state'
 import { GAP } from './layout'
+import { Statistics } from './stat-tiles'
 
 const KINDS = [
   { value: 'plain', label: 'Collection', description: 'Documents of any shape' },
@@ -64,7 +67,7 @@ function Overview({ t }: { t: DatabaseTab }): UiNode {
     <Collapsible title="Overview" description={info ? `${numberText(info.collections.length)} collections and views` : 'Statistics and collections'} open={t.open.overview} onChange={(open) => toggleDbSection(t.id, 'overview', open)}>
       {info ? (
         <Box gap="sm">
-          <KeyValue label="Statistics" items={info.stats} />
+          <Statistics items={info.stats} />
           <Table
             label="Collections"
             columns={[
@@ -251,21 +254,30 @@ function Drop({ t }: { t: DatabaseTab }): UiNode {
   const system = ['admin', 'local', 'config'].includes(t.db)
   const byName = settings().confirmByName
   return (
-    <Collapsible title="Drop the database" description={system ? 'System databases are never dropped here' : 'Remove it with everything in it'} open={t.open.drop} onChange={(open) => toggleDbSection(t.id, 'drop', open)}>
-      {system ? (
-        <Text size="sm" muted>{`${t.db} is a system database. Mongo Studio does not drop it.`}</Text>
-      ) : (
-        <Callout tone="danger" icon="warning" title={`Drop ${t.db}?`}>
-          <Box gap="sm">
-            <Text>{`Every collection${t.info ? ` (${numberText(t.info.collections.length)})` : ''}, document${typeof t.info?.documents === 'number' ? ` (${numberText(t.info.documents)})` : ''}, index and user of ${t.db} on ${connectionName(t.connectionId)} is deleted. This can't be undone.${byName ? " Type the database's name to confirm." : ''}`}</Text>
-            {byName ? <Input label="Database name" placeholder={t.db} value={t.dropName} onChange={(dropName) => changeAdmin(t.id, 'database', () => ({ dropName }))} /> : null}
-            <Row gap="xs">
-              <Button variant="solid" tone="danger" icon="delete" disabled={byName && t.dropName !== t.db} onPress={aguard(t.id, () => dropDatabase(t.id))}>Drop database</Button>
-            </Row>
-          </Box>
-        </Callout>
-      )}
-    </Collapsible>
+    <DangerZone>
+      <DangerAction
+        title="Drop the database"
+        description={system ? `${t.db} is a system database. Mongo Studio does not drop it.` : 'Removes it with every collection, document, index and user in it.'}
+        action={
+          <Button size="sm" icon="delete" tone="danger" disabled={system || t.open.drop} onPress={() => toggleDbSection(t.id, 'drop', true)}>
+            Drop database…
+          </Button>
+        }
+      >
+        {t.open.drop && !system ? (
+          <Callout tone="danger" icon="warning" title={`Drop ${t.db}?`}>
+            <Box gap="sm">
+              <Text>{`Every collection${t.info ? ` (${numberText(t.info.collections.length)})` : ''}, document${typeof t.info?.documents === 'number' ? ` (${numberText(t.info.documents)})` : ''}, index and user of ${t.db} on ${connectionName(t.connectionId)} is deleted. This can't be undone.${byName ? " Type the database's name to confirm." : ''}`}</Text>
+              {byName ? <Input label="Database name" placeholder={t.db} value={t.dropName} onChange={(dropName) => changeAdmin(t.id, 'database', () => ({ dropName }))} /> : null}
+              <Row gap="xs">
+                <Button variant="solid" tone="danger" icon="delete" disabled={byName && t.dropName !== t.db} onPress={aguard(t.id, () => dropDatabase(t.id))}>Drop database</Button>
+                <Button variant="ghost" onPress={() => toggleDbSection(t.id, 'drop', false)}>Cancel</Button>
+              </Row>
+            </Box>
+          </Callout>
+        ) : null}
+      </DangerAction>
+    </DangerZone>
   )
 }
 

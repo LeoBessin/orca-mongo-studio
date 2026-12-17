@@ -1,6 +1,7 @@
 // The Explain plan section of a collection or aggregation tab: a summary with warnings, the plan's
 // stages as a tree (select one for its details), and the server's raw answer.
-import { Box, Button, Callout, CodeView, Collapsible, KeyValue, Row, Segmented, Select, Skeleton, Text, Toolbar, Tree, type KeyValueItem, type UiNode, type TreeItem } from '../ui'
+import { Box, Button, Callout, CodeView, Collapsible, KeyValue, Row, Segmented, Select, Skeleton, StatGrid, Text, Toolbar, Tree, type KeyValueItem, type UiNode, type TreeItem } from '../ui'
+import { statTiles } from './stat-tiles'
 import { findNode, nodeLabel, nodeStats, VERBOSITY_OPTIONS, type ExplainSummary, type ExplainVerbosity, type PlanNode } from '../shared/explain'
 import type { CollTab } from './collection-state'
 import { changeExplain, explainOf, runExplain, setVerbosity, toggleNode } from './explain-state'
@@ -27,6 +28,20 @@ export function summaryItems(s: ExplainSummary): KeyValueItem[] {
   if (s.namespace) items.push({ label: 'Namespace', value: s.namespace, code: true })
   if (s.serverVersion) items.push({ label: 'Server', value: s.serverVersion })
   return items
+}
+
+/** What a plan read and returned, and its time, as tiles; how it ran, as a list under them. */
+const FIGURES = new Set(['Returned', 'Index keys examined', 'Documents examined', 'Time on the server'])
+
+function ExplainFigures({ s }: { s: ExplainSummary }): UiNode {
+  const items = summaryItems(s)
+  const { tiles } = statTiles(items.filter((i) => FIGURES.has(i.label)))
+  return (
+    <Box gap="sm">
+      {tiles.length ? <StatGrid label="Explain figures" items={tiles} /> : null}
+      <KeyValue label="Explain summary" items={items.filter((i) => !FIGURES.has(i.label))} />
+    </Box>
+  )
 }
 
 function treeItem(n: PlanNode, expanded: Set<string>): TreeItem {
@@ -67,7 +82,7 @@ function Visual({ t }: { t: CollTab }): UiNode {
         <Callout key={`w${i}`} tone="warning" icon="warning">{w}</Callout>
       ))}
       {!s.hasStats ? <Text size="xs" muted>Plan only: the server chose a plan without running it. Explain with executionStats to see what each stage returned and examined.</Text> : null}
-      <KeyValue label="Explain summary" items={summaryItems(s)} />
+      <ExplainFigures s={s} />
       {s.stages.length ? (
         <Tree
           label="Plan stages"

@@ -444,7 +444,9 @@ describe('explain', () => {
     await view.press({ label: 'Explain the query' })
     assert.deepEqual(calls.explains, [{ kind: 'find', input: { ns, spec: { filter: { status: 'shipped' }, skip: 0, limit: 0 }, verbosity: 'executionStats' } }])
     const kv = view.find({ type: 'KeyValue', label: 'Explain summary' })!.props.items as { label: string; value: unknown }[]
-    assert.deepEqual(kv.slice(0, 4).map((i) => [i.label, i.value]), [['Plan', 'Collection scan'], ['Returned', '10'], ['Index keys examined', '0'], ['Documents examined', '20,000']])
+    assert.deepEqual(kv[0], { label: 'Plan', value: 'Collection scan', tone: 'warning' })
+    const tiles = view.find({ type: 'StatGrid', label: 'Explain figures' })!.props.items as { label: string; value: string }[]
+    assert.deepEqual(tiles.slice(0, 3).map((i) => [i.label, i.value]), [['Returned', '10'], ['Index keys examined', '0'], ['Documents examined', '20,000']])
     assert.ok(view.find({ type: 'Callout', text: /A collection scan reads every document/ }))
     assert.ok(view.find({ type: 'Callout', text: /examined 20,000 documents to return 10/ }))
     const plan = { type: 'Tree', label: 'Plan stages' }

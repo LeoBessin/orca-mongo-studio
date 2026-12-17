@@ -29,8 +29,14 @@ export async function openServer(connectionId: string): Promise<void> {
   if (showOrAdd(tab)) await Promise.all([loadStatus(tab.id), loadOps(tab.id)])
 }
 
+/** Readings whose rates the tiles' trends draw: two minutes of live refresh. */
+export const HISTORY_LENGTH = 24
+
 function setStatus(id: string, status: ServerStatus): void {
-  changeAdmin(id, 'server', (t) => ({ previous: t.status, status, statusError: undefined }))
+  changeAdmin(id, 'server', (t) => {
+    const r = rates({ ...t, previous: t.status, status })
+    return { previous: t.status, status, statusError: undefined, history: r ? [...(t.history ?? []), r].slice(-HISTORY_LENGTH) : t.history }
+  })
 }
 
 export async function loadStatus(id: string): Promise<void> {

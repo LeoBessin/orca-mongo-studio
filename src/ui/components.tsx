@@ -6,10 +6,10 @@ import type { ComponentChildren, JSX } from 'preact'
 import { Component } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type {
-  BadgeProps, BoxProps, ButtonGroupProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, CollapsibleProps, EmptyStateProps, FieldProps,
+  BadgeProps, BoxProps, ButtonGroupProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, DangerActionProps, DangerZoneProps, CollapsibleProps, EmptyStateProps, FieldProps,
   GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyHintsProps, KeysProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
-  MarkdownProps, PageHeaderProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
-  SectionProps, SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatusDotProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
+  MarkdownProps, MeterProps, PageHeaderProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
+  SectionProps, SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatGridProps, StatusDotProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
   TextProps, TipProps, ToolbarProps, TreeItem, TreeProps, ValueCell
 } from './types'
 import { Icon } from './icons'
@@ -314,6 +314,82 @@ export function Section({ label, title, count, actions, footer, children }: Sect
 export function ButtonGroup({ label, children }: ButtonGroupProps & Kids) {
   if (!flatten(children).length) return null
   return <div class="ms-btn-group" role="group" aria-label={label}>{children}</div>
+}
+
+/** A trend as a line across a tile's foot, scaled to its own range. */
+function Trend({ values }: { values: readonly number[] }) {
+  if (values.length < 2) return null
+  const lo = Math.min(...values)
+  const span = Math.max(...values) - lo || 1
+  const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${22 - ((v - lo) / span) * 20}`).join(' ')
+  return (
+    <svg class="ms-trend" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={points} fill="none" vector-effect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+export function StatGrid({ label, items }: StatGridProps) {
+  return (
+    <div class="ms-stats" role="list" aria-label={label}>
+      {items.map((s) => (
+        <div key={s.label} class="ms-stat-tile" role="listitem" data-tone={s.tone}>
+          <span class="ms-stat-label">{s.label}</span>
+          <span class="ms-stat-value">
+            {s.value}
+            {s.unit ? <small>{s.unit}</small> : null}
+          </span>
+          {s.detail ? <span class="ms-stat-detail">{s.detail}</span> : null}
+          {s.trend ? <Trend values={s.trend} /> : null}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const pct = (part: number, whole: number): number => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0)
+
+export function Meter({ label, segments, total }: MeterProps) {
+  const whole = total ?? segments.reduce((n, s) => n + s.value, 0)
+  const words = segments.map((s) => `${s.label} ${pct(s.value, whole)}%`).join(', ')
+  return (
+    <div class="ms-meter-box">
+      <div class="ms-meter" role="img" aria-label={`${label}: ${words}`}>
+        {segments.map((s) => <span key={s.label} data-kind={s.kind} style={{ width: `${pct(s.value, whole)}%` }} />)}
+      </div>
+      <ul class="ms-legend" aria-hidden="true">
+        {segments.map((s) => (
+          <li key={s.label} data-kind={s.kind}>{`${s.label} ${pct(s.value, whole)}%`}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Drawn only when it holds an action. */
+export function DangerZone({ label, children }: DangerZoneProps & Kids) {
+  if (!flatten(children).length) return null
+  return (
+    <section class="ms-danger" aria-label={label ?? 'Danger zone'}>
+      <div class="ms-danger-head"><Icon name="warning" />Danger zone</div>
+      {children}
+    </section>
+  )
+}
+
+export function DangerAction({ title, description, action, children }: DangerActionProps & Kids) {
+  return (
+    <div class="ms-danger-item">
+      <div class="ms-danger-row">
+        <div class="ms-danger-text">
+          <span class="ms-danger-title">{title}</span>
+          <span class="ms-danger-desc">{description}</span>
+        </div>
+        <div class="ms-danger-action">{action}</div>
+      </div>
+      {flatten(children).length ? <div class="ms-danger-confirm">{children}</div> : null}
+    </div>
+  )
 }
 
 export function StatusDot({ on, label }: StatusDotProps) {

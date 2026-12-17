@@ -1896,6 +1896,55 @@ function ButtonGroup({ label, children: children2 }) {
   if (!flatten(children2).length) return null;
   return /* @__PURE__ */ u3("div", { class: "ms-btn-group", role: "group", "aria-label": label, children: children2 });
 }
+function Trend({ values }) {
+  if (values.length < 2) return null;
+  const lo = Math.min(...values);
+  const span = Math.max(...values) - lo || 1;
+  const points = values.map((v3, i4) => `${i4 / (values.length - 1) * 100},${22 - (v3 - lo) / span * 20}`).join(" ");
+  return /* @__PURE__ */ u3("svg", { class: "ms-trend", viewBox: "0 0 100 24", preserveAspectRatio: "none", "aria-hidden": "true", children: /* @__PURE__ */ u3("polyline", { points, fill: "none", "vector-effect": "non-scaling-stroke" }) });
+}
+function StatGrid({ label, items: items2 }) {
+  return /* @__PURE__ */ u3("div", { class: "ms-stats", role: "list", "aria-label": label, children: items2.map((s3) => /* @__PURE__ */ u3("div", { class: "ms-stat-tile", role: "listitem", "data-tone": s3.tone, children: [
+    /* @__PURE__ */ u3("span", { class: "ms-stat-label", children: s3.label }),
+    /* @__PURE__ */ u3("span", { class: "ms-stat-value", children: [
+      s3.value,
+      s3.unit ? /* @__PURE__ */ u3("small", { children: s3.unit }) : null
+    ] }),
+    s3.detail ? /* @__PURE__ */ u3("span", { class: "ms-stat-detail", children: s3.detail }) : null,
+    s3.trend ? /* @__PURE__ */ u3(Trend, { values: s3.trend }) : null
+  ] }, s3.label)) });
+}
+var pct = (part, whole2) => whole2 > 0 ? Math.round(part / whole2 * 1e3) / 10 : 0;
+function Meter({ label, segments, total }) {
+  const whole2 = total ?? segments.reduce((n3, s3) => n3 + s3.value, 0);
+  const words3 = segments.map((s3) => `${s3.label} ${pct(s3.value, whole2)}%`).join(", ");
+  return /* @__PURE__ */ u3("div", { class: "ms-meter-box", children: [
+    /* @__PURE__ */ u3("div", { class: "ms-meter", role: "img", "aria-label": `${label}: ${words3}`, children: segments.map((s3) => /* @__PURE__ */ u3("span", { "data-kind": s3.kind, style: { width: `${pct(s3.value, whole2)}%` } }, s3.label)) }),
+    /* @__PURE__ */ u3("ul", { class: "ms-legend", "aria-hidden": "true", children: segments.map((s3) => /* @__PURE__ */ u3("li", { "data-kind": s3.kind, children: `${s3.label} ${pct(s3.value, whole2)}%` }, s3.label)) })
+  ] });
+}
+function DangerZone({ label, children: children2 }) {
+  if (!flatten(children2).length) return null;
+  return /* @__PURE__ */ u3("section", { class: "ms-danger", "aria-label": label ?? "Danger zone", children: [
+    /* @__PURE__ */ u3("div", { class: "ms-danger-head", children: [
+      /* @__PURE__ */ u3(Icon, { name: "warning" }),
+      "Danger zone"
+    ] }),
+    children2
+  ] });
+}
+function DangerAction({ title, description, action, children: children2 }) {
+  return /* @__PURE__ */ u3("div", { class: "ms-danger-item", children: [
+    /* @__PURE__ */ u3("div", { class: "ms-danger-row", children: [
+      /* @__PURE__ */ u3("div", { class: "ms-danger-text", children: [
+        /* @__PURE__ */ u3("span", { class: "ms-danger-title", children: title }),
+        /* @__PURE__ */ u3("span", { class: "ms-danger-desc", children: description })
+      ] }),
+      /* @__PURE__ */ u3("div", { class: "ms-danger-action", children: action })
+    ] }),
+    flatten(children2).length ? /* @__PURE__ */ u3("div", { class: "ms-danger-confirm", children: children2 }) : null
+  ] });
+}
 function StatusDot({ on, label }) {
   return /* @__PURE__ */ u3("span", { class: "ms-status-dot", "data-on": on, role: "img", "aria-label": label, title: label });
 }
@@ -28460,7 +28509,7 @@ textarea.sql {
 }
 ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--orca-muted-foreground); }
 `;
-var mix = (a3, pct, b2 = "var(--orca-foreground)") => `color-mix(in srgb, ${a3} ${pct}%, ${b2})`;
+var mix = (a3, pct2, b2 = "var(--orca-foreground)") => `color-mix(in srgb, ${a3} ${pct2}%, ${b2})`;
 function editorTheme() {
   const theme2 = EditorView.theme({
     "&": { color: "var(--orca-foreground)", backgroundColor: "var(--orca-background)", fontSize: "var(--ms-font-size, 13px)" },
@@ -34335,6 +34384,31 @@ var GAP = {
   tight: "xs"
 };
 
+// src/panel/stat-tiles.tsx
+var FIGURE = /^(~?\d[\d.,]*)(?:\s+(\S{1,5}))?$/;
+function statTiles(items2) {
+  const tiles = [];
+  const rest = [];
+  for (const i4 of items2) {
+    const text = typeof i4.value === "number" ? i4.value.toLocaleString("en-US") : typeof i4.value === "string" ? i4.value : "";
+    const m4 = FIGURE.exec(text);
+    if (!m4 || i4.code) {
+      rest.push(i4);
+      continue;
+    }
+    const tone = i4.tone === "success" || i4.tone === "warning" || i4.tone === "danger" ? i4.tone : void 0;
+    tiles.push({ label: i4.label, value: m4[1], ...m4[2] ? { unit: m4[2] } : {}, ...tone ? { tone } : {} });
+  }
+  return { tiles, rest };
+}
+function Statistics({ items: items2 }) {
+  const { tiles, rest } = statTiles(items2);
+  return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+    tiles.length ? /* @__PURE__ */ u3(StatGrid, { label: "Statistics", items: tiles }) : null,
+    rest.length ? /* @__PURE__ */ u3(KeyValue, { label: tiles.length ? "More statistics" : "Statistics", items: rest }) : null
+  ] });
+}
+
 // src/panel/database-view.tsx
 var KINDS = [
   { value: "plain", label: "Collection", description: "Documents of any shape" },
@@ -34355,7 +34429,7 @@ var LEVEL_TEXT = ["Off", "Slow operations", "Every operation"];
 function Overview({ t: t4 }) {
   const info = t4.info;
   return /* @__PURE__ */ u3(Collapsible, { title: "Overview", description: info ? `${numberText2(info.collections.length)} collections and views` : "Statistics and collections", open: t4.open.overview, onChange: (open) => toggleDbSection(t4.id, "overview", open), children: info ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(KeyValue, { label: "Statistics", items: info.stats }),
+    /* @__PURE__ */ u3(Statistics, { items: info.stats }),
     /* @__PURE__ */ u3(
       Table,
       {
@@ -34524,11 +34598,22 @@ function Profiler({ t: t4 }) {
 function Drop({ t: t4 }) {
   const system = ["admin", "local", "config"].includes(t4.db);
   const byName = settings2().confirmByName;
-  return /* @__PURE__ */ u3(Collapsible, { title: "Drop the database", description: system ? "System databases are never dropped here" : "Remove it with everything in it", open: t4.open.drop, onChange: (open) => toggleDbSection(t4.id, "drop", open), children: system ? /* @__PURE__ */ u3(Text, { size: "sm", muted: true, children: `${t4.db} is a system database. Mongo Studio does not drop it.` }) : /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "warning", title: `Drop ${t4.db}?`, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Text, { children: `Every collection${t4.info ? ` (${numberText2(t4.info.collections.length)})` : ""}, document${typeof t4.info?.documents === "number" ? ` (${numberText2(t4.info.documents)})` : ""}, index and user of ${t4.db} on ${connectionName(t4.connectionId)} is deleted. This can't be undone.${byName ? " Type the database's name to confirm." : ""}` }),
-    byName ? /* @__PURE__ */ u3(Input, { label: "Database name", placeholder: t4.db, value: t4.dropName, onChange: (dropName) => changeAdmin(t4.id, "database", () => ({ dropName })) }) : null,
-    /* @__PURE__ */ u3(Row, { gap: "xs", children: /* @__PURE__ */ u3(Button, { variant: "solid", tone: "danger", icon: "delete", disabled: byName && t4.dropName !== t4.db, onPress: aguard(t4.id, () => dropDatabase(t4.id)), children: "Drop database" }) })
-  ] }) }) });
+  return /* @__PURE__ */ u3(DangerZone, { children: /* @__PURE__ */ u3(
+    DangerAction,
+    {
+      title: "Drop the database",
+      description: system ? `${t4.db} is a system database. Mongo Studio does not drop it.` : "Removes it with every collection, document, index and user in it.",
+      action: /* @__PURE__ */ u3(Button, { size: "sm", icon: "delete", tone: "danger", disabled: system || t4.open.drop, onPress: () => toggleDbSection(t4.id, "drop", true), children: "Drop database…" }),
+      children: t4.open.drop && !system ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "warning", title: `Drop ${t4.db}?`, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+        /* @__PURE__ */ u3(Text, { children: `Every collection${t4.info ? ` (${numberText2(t4.info.collections.length)})` : ""}, document${typeof t4.info?.documents === "number" ? ` (${numberText2(t4.info.documents)})` : ""}, index and user of ${t4.db} on ${connectionName(t4.connectionId)} is deleted. This can't be undone.${byName ? " Type the database's name to confirm." : ""}` }),
+        byName ? /* @__PURE__ */ u3(Input, { label: "Database name", placeholder: t4.db, value: t4.dropName, onChange: (dropName) => changeAdmin(t4.id, "database", () => ({ dropName })) }) : null,
+        /* @__PURE__ */ u3(Row, { gap: "xs", children: [
+          /* @__PURE__ */ u3(Button, { variant: "solid", tone: "danger", icon: "delete", disabled: byName && t4.dropName !== t4.db, onPress: aguard(t4.id, () => dropDatabase(t4.id)), children: "Drop database" }),
+          /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => toggleDbSection(t4.id, "drop", false), children: "Cancel" })
+        ] })
+      ] }) }) : null
+    }
+  ) });
 }
 function DatabaseTabView({ id: id2 }) {
   const t4 = read(adminTabs)[id2];
@@ -35333,8 +35418,9 @@ function Validation({ t: t4 }) {
 }
 function Operations({ t: t4 }) {
   const view2 = t4.collKind === "view" || t4.info?.kind === "view";
+  if (view2) return null;
   const what = `${t4.ns.db}.${t4.ns.collection}`;
-  return /* @__PURE__ */ u3(Collapsible, { title: view2 ? "Drop" : "Rename, clear and drop", description: view2 ? "Remove the view" : "Change the name or remove the data", open: t4.open.operations, onChange: (open) => toggleSection(t4.id, "operations", open), children: /* @__PURE__ */ u3(Box, { gap: GAP.section, children: [
+  return /* @__PURE__ */ u3(Collapsible, { title: "Rename and convert", description: "Change the name, or make it capped", open: t4.open.operations, onChange: (open) => toggleSection(t4.id, "operations", open), children: /* @__PURE__ */ u3(Box, { gap: GAP.section, children: [
     view2 ? null : /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
       /* @__PURE__ */ u3(Row, { gap: "xs", align: "end", children: [
         /* @__PURE__ */ u3(Input, { label: "New name", placeholder: t4.ns.collection, value: t4.rename.to, onChange: (to) => setRename(t4.id, { to }) }),
@@ -35355,19 +35441,39 @@ function Operations({ t: t4 }) {
     view2 || t4.info?.capped || isTimeseries(t4) ? null : /* @__PURE__ */ u3(Row, { gap: "xs", align: "end", children: [
       /* @__PURE__ */ u3(Input, { label: "Make capped at (bytes)", placeholder: "1048576", value: t4.cappedSize, onChange: (v3) => changeAdmin(t4.id, "manage", () => ({ cappedSize: v3 })) }),
       /* @__PURE__ */ u3(Button, { size: "sm", disabled: !t4.cappedSize.trim(), onPress: aguard(t4.id, () => convertToCapped(t4.id)), children: "Make capped" })
-    ] }),
-    /* @__PURE__ */ u3(Toolbar, { label: "Remove", gap: "xs", children: [
-      view2 || t4.info?.capped ? null : /* @__PURE__ */ u3(Button, { size: "sm", icon: "remove", variant: "ghost", tone: "danger", onPress: aguard(t4.id, () => askConfirm(t4.id, "clear")), children: "Delete all documents" }),
-      /* @__PURE__ */ u3(Button, { size: "sm", icon: "delete", variant: "ghost", tone: "danger", onPress: aguard(t4.id, () => askConfirm(t4.id, "drop")), children: view2 ? "Drop view" : "Drop collection" })
-    ] }),
-    t4.confirm ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "warning", title: t4.confirm === "clear" ? `Delete every document in ${what}?` : `Drop ${what}?`, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-      /* @__PURE__ */ u3(Text, { children: t4.confirm === "clear" ? `${countText(t4)} are deleted. The collection, its indexes and its rules stay.` : view2 ? "The view is removed. Its source collection is not touched." : `The collection is removed with ${countText(t4)} and its ${t4.indexes ? `${t4.indexes.indexes.length} index${t4.indexes.indexes.length === 1 ? "" : "es"}` : "indexes"}. This can't be undone.` }),
-      /* @__PURE__ */ u3(Row, { gap: "xs", children: [
-        /* @__PURE__ */ u3(Button, { variant: "solid", tone: "danger", onPress: aguard(t4.id, () => confirmed(t4.id)), children: t4.confirm === "clear" ? "Delete documents" : view2 ? "Drop view" : "Drop collection" }),
-        /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => void askConfirm(t4.id, void 0), children: "Cancel" })
-      ] })
-    ] }) }) : null
+    ] })
   ] }) });
+}
+function Danger({ t: t4 }) {
+  const view2 = t4.collKind === "view" || t4.info?.kind === "view";
+  const what = `${t4.ns.db}.${t4.ns.collection}`;
+  const confirmation = (kind) => t4.confirm === kind ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "warning", title: t4.confirm === "clear" ? `Delete every document in ${what}?` : `Drop ${what}?`, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+    /* @__PURE__ */ u3(Text, { children: t4.confirm === "clear" ? `${countText(t4)} are deleted. The collection, its indexes and its rules stay.` : view2 ? "The view is removed. Its source collection is not touched." : `The collection is removed with ${countText(t4)} and its ${t4.indexes ? `${t4.indexes.indexes.length} index${t4.indexes.indexes.length === 1 ? "" : "es"}` : "indexes"}. This can't be undone.` }),
+    /* @__PURE__ */ u3(Row, { gap: "xs", children: [
+      /* @__PURE__ */ u3(Button, { variant: "solid", tone: "danger", onPress: aguard(t4.id, () => confirmed(t4.id)), children: t4.confirm === "clear" ? "Delete documents" : view2 ? "Drop view" : "Drop collection" }),
+      /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => void askConfirm(t4.id, void 0), children: "Cancel" })
+    ] })
+  ] }) }) : null;
+  return /* @__PURE__ */ u3(DangerZone, { children: [
+    view2 || t4.info?.capped ? null : /* @__PURE__ */ u3(
+      DangerAction,
+      {
+        title: "Delete all documents",
+        description: "Empties it; its indexes and rules stay.",
+        action: /* @__PURE__ */ u3(Button, { size: "sm", icon: "remove", tone: "danger", onPress: aguard(t4.id, () => askConfirm(t4.id, "clear")), children: "Delete all documents" }),
+        children: confirmation("clear")
+      }
+    ),
+    /* @__PURE__ */ u3(
+      DangerAction,
+      {
+        title: view2 ? "Drop the view" : "Drop the collection",
+        description: view2 ? "Removes the view; its source is not touched." : "Removes it with its documents and indexes.",
+        action: /* @__PURE__ */ u3(Button, { size: "sm", icon: "delete", tone: "danger", onPress: aguard(t4.id, () => askConfirm(t4.id, "drop")), children: view2 ? "Drop view" : "Drop collection" }),
+        children: confirmation("drop")
+      }
+    )
+  ] });
 }
 function ManageTabView({ id: id2 }) {
   const t4 = read(adminTabs)[id2];
@@ -35396,13 +35502,61 @@ function ManageTabView({ id: id2 }) {
     /* @__PURE__ */ u3(NoticeBar, { id: t4.id, notice: t4.notice }),
     t4.infoError ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the collection", children: t4.infoError }) : null,
     /* @__PURE__ */ u3(Collapsible, { title: "Overview", description: "Statistics and options", open: t4.open.overview, onChange: (open) => toggleSection(t4.id, "overview", open), children: info ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-      /* @__PURE__ */ u3(KeyValue, { label: "Statistics", items: info.stats }),
+      /* @__PURE__ */ u3(Statistics, { items: info.stats }),
       Object.keys(info.options).length ? /* @__PURE__ */ u3(CodeView, { label: "Options", code: toShell(info.options), language: "javascript", maxHeight: "sm" }) : null
     ] }) : /* @__PURE__ */ u3(Skeleton, { lines: 4, label: "Loading the statistics" }) }),
     noIndexes ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: noIndexes }) : /* @__PURE__ */ u3(Indexes, { t: t4 }),
     noIndexes || isTimeseries(t4) ? null : /* @__PURE__ */ u3(Validation, { t: t4 }),
-    isReadOnly(t4.connectionId) ? null : /* @__PURE__ */ u3(Operations, { t: t4 })
+    isReadOnly(t4.connectionId) ? null : /* @__PURE__ */ u3(Operations, { t: t4 }),
+    isReadOnly(t4.connectionId) ? null : /* @__PURE__ */ u3(Danger, { t: t4 })
   ] });
+}
+
+// src/panel/values.ts
+var KINDS2 = {
+  double: "number",
+  int: "number",
+  long: "number",
+  decimal: "number",
+  string: "string",
+  symbol: "string",
+  objectId: "id",
+  uuid: "id",
+  date: "date",
+  timestamp: "date",
+  bool: "bool",
+  null: "null",
+  undefined: "null",
+  array: "array",
+  object: "object",
+  binData: "binary",
+  regex: "other",
+  javascript: "other",
+  minKey: "other",
+  maxKey: "other",
+  dbPointer: "other",
+  truncated: "other"
+};
+function kindOfType(t4) {
+  return KINDS2[t4];
+}
+function valueKind(v3) {
+  const t4 = bsonType(v3);
+  if (t4 !== "truncated") return KINDS2[t4];
+  const kind = v3.$msTruncated.kind;
+  return kind === "binary" ? "binary" : kind;
+}
+function valueCell(v3, max) {
+  const text = valueText(v3, max);
+  const inner = valueKind(v3) === "id" ? /^(?:ObjectId|UUID)\((.*)\)$/.exec(text)?.[1] : void 0;
+  return inner === void 0 ? { type: "value", text, kind: valueKind(v3) } : { type: "value", text: inner, kind: "id", title: text };
+}
+function fieldOf(name2, v3, max) {
+  return { name: typeof name2 === "number" ? `[${name2}]` : name2, value: valueCell(v3, max), tag: BSON_TYPE_LABELS[bsonType(v3)] };
+}
+function allNumbers(values) {
+  const present = values.filter((v3) => v3 !== void 0);
+  return present.length > 0 && present.every((v3) => valueKind(v3) === "number");
 }
 
 // src/shared/shell-vocab.ts
@@ -35967,7 +36121,7 @@ function FieldDetails({ f: f4 }) {
   const buckets2 = f4.numbers?.buckets ?? f4.dates?.buckets;
   return /* @__PURE__ */ u3(Card, { title: f4.name === ELEMENT ? `${f4.parent} elements` : f4.name, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(KeyValue, { label: `${f4.path} details`, items: items2 }),
-    /* @__PURE__ */ u3(Box, { gap: "xs", children: f4.types.map((t4) => /* @__PURE__ */ u3(Progress, { label: `${BSON_TYPE_LABELS[t4.type]}: ${numberText2(t4.count)} (${percent(t4.count, f4.count)}%)`, value: percent(t4.count, f4.count) }, t4.type)) }),
+    /* @__PURE__ */ u3(Meter, { label: `${f4.path} types`, segments: f4.types.map((t4) => ({ label: BSON_TYPE_LABELS[t4.type], value: t4.count, kind: kindOfType(t4.type) })), total: f4.count }),
     buckets2 && buckets2.length > 1 ? /* @__PURE__ */ u3(Table, { label: f4.dates ? "Dates" : "Values", columns: BAR_COLUMNS, rows: bucketRows(buckets2, "b"), maxHeight: "sm" }) : null,
     f4.strings && f4.strings.top.length ? /* @__PURE__ */ u3(
       Table,
@@ -36079,8 +36233,12 @@ async function openServer(connectionId) {
   };
   if (showOrAdd(tab2)) await Promise.all([loadStatus(tab2.id), loadOps(tab2.id)]);
 }
+var HISTORY_LENGTH = 24;
 function setStatus(id2, status) {
-  changeAdmin(id2, "server", (t4) => ({ previous: t4.status, status, statusError: void 0 }));
+  changeAdmin(id2, "server", (t4) => {
+    const r3 = rates({ ...t4, previous: t4.status, status });
+    return { previous: t4.status, status, statusError: void 0, history: r3 ? [...t4.history ?? [], r3].slice(-HISTORY_LENGTH) : t4.history };
+  });
 }
 async function loadStatus(id2) {
   const t4 = tabOf(id2, "server");
@@ -36158,6 +36316,27 @@ async function killConfirmed(id2) {
 // src/panel/server-view.tsx
 function rateText(n3) {
   return n3 >= 100 ? numberText2(Math.round(n3)) : String(Math.round(n3 * 10) / 10);
+}
+var OPS2 = ["insert", "query", "update", "delete", "getmore", "command"];
+var opsPerSec = (r3) => OPS2.reduce((n3, k3) => n3 + (r3[`op.${k3}`] ?? 0), 0);
+var itemOf = (s3, section, label) => s3.sections.find((x2) => x2.title === section)?.items.find((i4) => i4.label === label)?.value;
+function ServerTiles({ t: t4, s: s3 }) {
+  const r3 = rates(t4);
+  const h3 = t4.history ?? [];
+  const tiles = [];
+  if (r3) {
+    tiles.push({ label: "Operations / s", value: rateText(opsPerSec(r3)), trend: h3.map(opsPerSec) });
+    if (r3["net.in"] !== void 0) {
+      const [value, unit] = formatBytes(r3["net.in"]).split(" ");
+      tiles.push({ label: "Received / s", value, ...unit ? { unit } : {}, detail: `sent ${formatBytes(r3["net.out"] ?? 0)}/s`, trend: h3.map((x2) => x2["net.in"] ?? 0) });
+    }
+  }
+  const open = itemOf(s3, "Connections", "Open");
+  const available = itemOf(s3, "Connections", "Available");
+  if (open !== void 0) tiles.push({ label: "Connections", value: String(open), ...available !== void 0 ? { detail: `${String(available)} available` } : {} });
+  const up = itemOf(s3, "Server", "Up for");
+  if (up !== void 0) tiles.push({ label: "Up for", value: String(up) });
+  return tiles.length ? /* @__PURE__ */ u3(StatGrid, { label: "Server figures", items: tiles }) : null;
 }
 function Rates({ t: t4 }) {
   const r3 = rates(t4);
@@ -36260,6 +36439,7 @@ function ServerTabView({ id: id2 }) {
     t4.statusError ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the server status", children: t4.statusError }) : null,
     !s3 && !t4.statusError ? /* @__PURE__ */ u3(Skeleton, { lines: 6, label: "Reading the server status" }) : null,
     s3 ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+      /* @__PURE__ */ u3(ServerTiles, { t: t4, s: s3 }),
       /* @__PURE__ */ u3(Rates, { t: t4 }),
       /* @__PURE__ */ u3(Grid, { minItemWidth: "md", gap: "sm", children: s3.sections.map((sec) => /* @__PURE__ */ u3(Box, { gap: "xs", padding: "sm", border: true, radius: "md", children: [
         /* @__PURE__ */ u3(Text, { weight: "semibold", size: "sm", children: sec.title }),
@@ -36704,10 +36884,10 @@ function JobProgress({ box, what, onCancel, onSave }) {
   if (!box) return null;
   const s3 = box.state;
   const d3 = box.download;
-  const pct = s3 ? progressPercent(s3) : void 0;
+  const pct2 = s3 ? progressPercent(s3) : void 0;
   return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
     s3 && s3.status === "running" ? /* @__PURE__ */ u3(Box, { gap: "xs", children: [
-      /* @__PURE__ */ u3(Progress, { label: `${s3.phase} · ${progressText(s3)}`, ...pct !== void 0 ? { value: pct } : {} }),
+      /* @__PURE__ */ u3(Progress, { label: `${s3.phase} · ${progressText(s3)}`, ...pct2 !== void 0 ? { value: pct2 } : {} }),
       /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
         /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `${Math.round(s3.ms / 1e3)} s` }),
         /* @__PURE__ */ u3(Button, { size: "sm", icon: "stop", variant: "ghost", tone: "danger", onPress: onCancel, children: "Cancel" })
@@ -37464,50 +37644,6 @@ function TaskSaver({ tabId, task, taskName, placeholder: placeholder2, kinds }) 
       /* @__PURE__ */ u3(Button, { size: "sm", icon: "rocket", variant: "ghost", onPress: () => openTasks(task?.id), children: "Saved tasks" })
     ] })
   ] }) });
-}
-
-// src/panel/values.ts
-var KINDS2 = {
-  double: "number",
-  int: "number",
-  long: "number",
-  decimal: "number",
-  string: "string",
-  symbol: "string",
-  objectId: "id",
-  uuid: "id",
-  date: "date",
-  timestamp: "date",
-  bool: "bool",
-  null: "null",
-  undefined: "null",
-  array: "array",
-  object: "object",
-  binData: "binary",
-  regex: "other",
-  javascript: "other",
-  minKey: "other",
-  maxKey: "other",
-  dbPointer: "other",
-  truncated: "other"
-};
-function valueKind(v3) {
-  const t4 = bsonType(v3);
-  if (t4 !== "truncated") return KINDS2[t4];
-  const kind = v3.$msTruncated.kind;
-  return kind === "binary" ? "binary" : kind;
-}
-function valueCell(v3, max) {
-  const text = valueText(v3, max);
-  const inner = valueKind(v3) === "id" ? /^(?:ObjectId|UUID)\((.*)\)$/.exec(text)?.[1] : void 0;
-  return inner === void 0 ? { type: "value", text, kind: valueKind(v3) } : { type: "value", text: inner, kind: "id", title: text };
-}
-function fieldOf(name2, v3, max) {
-  return { name: typeof name2 === "number" ? `[${name2}]` : name2, value: valueCell(v3, max), tag: BSON_TYPE_LABELS[bsonType(v3)] };
-}
-function allNumbers(values) {
-  const present = values.filter((v3) => v3 !== void 0);
-  return present.length > 0 && present.every((v3) => valueKind(v3) === "number");
 }
 
 // src/panel/compare-view.tsx
@@ -38808,6 +38944,15 @@ function summaryItems(s3) {
   if (s3.serverVersion) items2.push({ label: "Server", value: s3.serverVersion });
   return items2;
 }
+var FIGURES = /* @__PURE__ */ new Set(["Returned", "Index keys examined", "Documents examined", "Time on the server"]);
+function ExplainFigures({ s: s3 }) {
+  const items2 = summaryItems(s3);
+  const { tiles } = statTiles(items2.filter((i4) => FIGURES.has(i4.label)));
+  return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+    tiles.length ? /* @__PURE__ */ u3(StatGrid, { label: "Explain figures", items: tiles }) : null,
+    /* @__PURE__ */ u3(KeyValue, { label: "Explain summary", items: items2.filter((i4) => !FIGURES.has(i4.label)) })
+  ] });
+}
 function treeItem(n3, expanded2) {
   const item = { key: n3.key, label: nodeLabel(n3), icon: n3.warning ? "warning" : n3.stage.startsWith("$") ? "layers" : n3.stage.startsWith("Shard") ? "database" : "blocks" };
   const stats = nodeStats(n3);
@@ -38839,7 +38984,7 @@ function Visual({ t: t4 }) {
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     s3.warnings.map((w3, i4) => /* @__PURE__ */ u3(Callout, { tone: "warning", icon: "warning", children: w3 }, `w${i4}`)),
     !s3.hasStats ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Plan only: the server chose a plan without running it. Explain with executionStats to see what each stage returned and examined." }) : null,
-    /* @__PURE__ */ u3(KeyValue, { label: "Explain summary", items: summaryItems(s3) }),
+    /* @__PURE__ */ u3(ExplainFigures, { s: s3 }),
     s3.stages.length ? /* @__PURE__ */ u3(
       Tree,
       {
@@ -42684,7 +42829,7 @@ function nodeMenu(key2) {
       danger: true,
       ...readOnly2 ? { disabled: READ_ONLY } : {},
       run: act(async () => {
-        await openManage(ns, kind, { section: "operations" });
+        await openManage(ns, kind);
         await aguard(manageTabId(ns), () => askConfirm(manageTabId(ns), "drop"))();
       })
     }
@@ -43397,6 +43542,53 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-btn-group { display: inline-flex; align-items: center; gap: 1px; padding: 2px; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 2px); background: var(--ms-sunken); }
 .ms-btn-group > .ms-btn { height: 26px; }
 .ms-btn-group > .ms-btn[data-icon-only] { width: 26px; }
+
+/* Stat tiles: a label in small capitals, the figure large with its unit small, a detail under it,
+   and a trend along the foot in the accent. A tone colours the figure. */
+.ms-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; min-width: 0; }
+.ms-stat-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 2px); background: var(--ms-surface); }
+.ms-stat-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ms-muted-text); }
+.ms-stat-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--orca-foreground); }
+.ms-stat-value small { margin-left: 3px; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--ms-muted-text); }
+.ms-stat-tile[data-tone=success] .ms-stat-value { color: var(--ms-success-text); }
+.ms-stat-tile[data-tone=warning] .ms-stat-value { color: var(--ms-warning-text); }
+.ms-stat-tile[data-tone=danger] .ms-stat-value { color: var(--ms-danger-text); }
+.ms-stat-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
+.ms-trend { width: 100%; height: 22px; margin-top: 2px; }
+.ms-trend polyline { stroke: var(--ms-brand); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+
+/* Meter: parts of a whole in one bar, each in its kind's colour, with a legend of dots. */
+.ms-meter-box { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ms-meter { display: flex; height: 8px; overflow: hidden; border-radius: 9999px; background: var(--ms-sunken); }
+.ms-meter > span { display: block; height: 100%; min-width: 2px; background: var(--ms-muted-text); }
+.ms-meter > span + span { box-shadow: inset 1px 0 0 var(--orca-background); }
+.ms-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
+.ms-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.ms-legend li::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--ms-muted-text); }
+.ms-meter > [data-kind=string], .ms-legend [data-kind=string]::before { background: var(--ms-syn-string); }
+.ms-meter > [data-kind=number], .ms-legend [data-kind=number]::before { background: var(--ms-syn-number); }
+.ms-meter > [data-kind=id], .ms-legend [data-kind=id]::before { background: var(--ms-syn-keyword); }
+.ms-meter > [data-kind=date], .ms-legend [data-kind=date]::before { background: var(--ms-syn-function); }
+.ms-meter > [data-kind=bool], .ms-legend [data-kind=bool]::before { background: var(--ms-syn-property); }
+.ms-meter > [data-kind=binary], .ms-legend [data-kind=binary]::before { background: var(--ms-syn-type); }
+.ms-meter > [data-kind=array], .ms-legend [data-kind=array]::before { background: var(--ms-brand-violet); }
+.ms-meter > [data-kind=object], .ms-legend [data-kind=object]::before { background: var(--ms-brand); }
+
+/* Danger zone: a red edge and a tinted head, one row per action with its button on the right and
+   its confirmation under it. */
+.ms-danger { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ms-danger) 45%, var(--orca-border)); border-radius: calc(var(--ms-radius) + 4px); }
+.ms-danger-head {
+  display: flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--ms-danger-text); background: var(--ms-danger-bg); border-bottom: 1px solid color-mix(in srgb, var(--ms-danger) 30%, var(--orca-border));
+}
+.ms-danger-head .ms-icon { width: 14px; height: 14px; }
+.ms-danger-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; }
+.ms-danger-item + .ms-danger-item { border-top: 1px solid var(--orca-border); }
+.ms-danger-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ms-danger-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ms-danger-title { font-size: 13px; font-weight: 600; }
+.ms-danger-desc { font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
+.ms-danger-action { flex: none; }
 
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }

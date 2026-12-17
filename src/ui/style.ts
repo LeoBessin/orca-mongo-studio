@@ -339,6 +339,53 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-btn-group > .ms-btn { height: 26px; }
 .ms-btn-group > .ms-btn[data-icon-only] { width: 26px; }
 
+/* Stat tiles: a label in small capitals, the figure large with its unit small, a detail under it,
+   and a trend along the foot in the accent. A tone colours the figure. */
+.ms-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; min-width: 0; }
+.ms-stat-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 2px); background: var(--ms-surface); }
+.ms-stat-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ms-muted-text); }
+.ms-stat-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--orca-foreground); }
+.ms-stat-value small { margin-left: 3px; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--ms-muted-text); }
+.ms-stat-tile[data-tone=success] .ms-stat-value { color: var(--ms-success-text); }
+.ms-stat-tile[data-tone=warning] .ms-stat-value { color: var(--ms-warning-text); }
+.ms-stat-tile[data-tone=danger] .ms-stat-value { color: var(--ms-danger-text); }
+.ms-stat-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
+.ms-trend { width: 100%; height: 22px; margin-top: 2px; }
+.ms-trend polyline { stroke: var(--ms-brand); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+
+/* Meter: parts of a whole in one bar, each in its kind's colour, with a legend of dots. */
+.ms-meter-box { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ms-meter { display: flex; height: 8px; overflow: hidden; border-radius: 9999px; background: var(--ms-sunken); }
+.ms-meter > span { display: block; height: 100%; min-width: 2px; background: var(--ms-muted-text); }
+.ms-meter > span + span { box-shadow: inset 1px 0 0 var(--orca-background); }
+.ms-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
+.ms-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.ms-legend li::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--ms-muted-text); }
+.ms-meter > [data-kind=string], .ms-legend [data-kind=string]::before { background: var(--ms-syn-string); }
+.ms-meter > [data-kind=number], .ms-legend [data-kind=number]::before { background: var(--ms-syn-number); }
+.ms-meter > [data-kind=id], .ms-legend [data-kind=id]::before { background: var(--ms-syn-keyword); }
+.ms-meter > [data-kind=date], .ms-legend [data-kind=date]::before { background: var(--ms-syn-function); }
+.ms-meter > [data-kind=bool], .ms-legend [data-kind=bool]::before { background: var(--ms-syn-property); }
+.ms-meter > [data-kind=binary], .ms-legend [data-kind=binary]::before { background: var(--ms-syn-type); }
+.ms-meter > [data-kind=array], .ms-legend [data-kind=array]::before { background: var(--ms-brand-violet); }
+.ms-meter > [data-kind=object], .ms-legend [data-kind=object]::before { background: var(--ms-brand); }
+
+/* Danger zone: a red edge and a tinted head, one row per action with its button on the right and
+   its confirmation under it. */
+.ms-danger { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ms-danger) 45%, var(--orca-border)); border-radius: calc(var(--ms-radius) + 4px); }
+.ms-danger-head {
+  display: flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--ms-danger-text); background: var(--ms-danger-bg); border-bottom: 1px solid color-mix(in srgb, var(--ms-danger) 30%, var(--orca-border));
+}
+.ms-danger-head .ms-icon { width: 14px; height: 14px; }
+.ms-danger-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; }
+.ms-danger-item + .ms-danger-item { border-top: 1px solid var(--orca-border); }
+.ms-danger-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ms-danger-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ms-danger-title { font-size: 13px; font-weight: 600; }
+.ms-danger-desc { font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
+.ms-danger-action { flex: none; }
+
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }
 .ms-card-title { font-size: 14px; font-weight: 600; }

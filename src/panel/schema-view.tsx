@@ -1,5 +1,5 @@
-// The Schema Explorer tab. Orca has no charts, so distributions are Progress bars (types) and
-// tables with text bars (histograms and common values).
+// The Schema Explorer tab. A field's types share one bar (a Meter, in the values' colours); value
+// distributions are tables with text bars (histograms and common values).
 import {
   Box,
   Button,
@@ -11,8 +11,8 @@ import {
   files,
   IconButton,
   KeyValue,
+  Meter,
   PageHeader,
-  Progress,
   RadioGroup,
   read,
   Row,
@@ -26,6 +26,7 @@ import {
   type UiNode,
   type TreeItem
 } from '../ui'
+import { kindOfType } from './values'
 import { BSON_TYPE_LABELS } from '../shared/ejson-view'
 import { bar, ELEMENT, percent, presenceText, rangeText, typeSummary, type Bucket, type SchemaField, type SchemaReport } from '../shared/schema'
 import { adminTabs, aguard, changeAdmin, closeAdmin, numberText, type SchemaTab } from './admin-state'
@@ -83,11 +84,7 @@ function FieldDetails({ f }: { f: SchemaField }): UiNode {
     <Card title={f.name === ELEMENT ? `${f.parent} elements` : f.name}>
       <Box gap="sm">
         <KeyValue label={`${f.path} details`} items={items} />
-        <Box gap="xs">
-          {f.types.map((t) => (
-            <Progress key={t.type} label={`${BSON_TYPE_LABELS[t.type]}: ${numberText(t.count)} (${percent(t.count, f.count)}%)`} value={percent(t.count, f.count)} />
-          ))}
-        </Box>
+        <Meter label={`${f.path} types`} segments={f.types.map((t) => ({ label: BSON_TYPE_LABELS[t.type], value: t.count, kind: kindOfType(t.type) }))} total={f.count} />
         {buckets && buckets.length > 1 ? <Table label={f.dates ? 'Dates' : 'Values'} columns={BAR_COLUMNS} rows={bucketRows(buckets, 'b')} maxHeight="sm" /> : null}
         {f.strings && f.strings.top.length ? (
           <Table

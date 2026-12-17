@@ -179,7 +179,8 @@ export function nodeMenu(key: string): Menu {
       danger: true,
       ...(readOnly ? { disabled: READ_ONLY } : {}),
       run: act(async () => {
-        await openManage(ns, kind, { section: 'operations' })
+        // The confirmation shows in the tab's danger zone, which is always open.
+        await openManage(ns, kind)
         await aguard(manageTabId(ns), () => askConfirm(manageTabId(ns), 'drop'))()
       })
     }

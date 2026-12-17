@@ -140,6 +140,20 @@ export type KeyHintsProps = Leaf & { hints: readonly KeyHint[]; note?: string }
 export type SectionProps = WithChildren & { label: string; title?: string; count?: string; actions?: UiNode; footer?: UiNode }
 /** Buttons that belong together, drawn as one strip; `label` names the group. */
 export type ButtonGroupProps = WithChildren & { label: string }
+/** One figure of a StatGrid: `value` drawn large with its `unit` beside it, a `detail` line under
+ *  it, and `trend`, its last readings oldest first, as a line along its foot. */
+export type StatTile = { label: string; value: string; unit?: string; detail?: string; tone?: 'success' | 'warning' | 'danger'; trend?: readonly number[] }
+/** A tab's main figures as tiles, as many to a row as fit. */
+export type StatGridProps = Leaf & { label: string; items: readonly StatTile[] }
+/** One part of a Meter, coloured as values of its kind are. */
+export type MeterSegment = { label: string; value: number; kind: ValueKind }
+/** Parts of a whole as one bar, each part's share in a legend under it. `total` is the whole
+ *  when the parts don't add up to it (a field missing from some documents). */
+export type MeterProps = Leaf & { label: string; segments: readonly MeterSegment[]; total?: number }
+/** What can't be undone (clear, drop), in a red-edged card at the bottom of a tab. */
+export type DangerZoneProps = WithChildren & { label?: string }
+/** One action of a DangerZone: what it does, its button, and its confirmation (children) under it. */
+export type DangerActionProps = WithChildren & { title: string; description: string; action: UiNode }
 /** A figure in a PageHeader: `20,000` `docs`; a label alone (`capped`) is a fact without one. */
 export type PageStat = { value?: string; label: string }
 /**

@@ -28,6 +28,11 @@ const KINDS: Record<BsonType, ValueKind> = {
   truncated: 'other'
 }
 
+/** The kind values of a BSON type are drawn as (a schema's type shares, say). */
+export function kindOfType(t: BsonType): ValueKind {
+  return KINDS[t]
+}
+
 /** A value's kind; a value cut for the page takes the kind of what it was. */
 export function valueKind(v: JsonValue): ValueKind {
   const t = bsonType(v)

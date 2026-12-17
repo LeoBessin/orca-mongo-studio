@@ -10,6 +10,8 @@ import {
   Checkbox,
   CodeView,
   Collapsible,
+  DangerAction,
+  DangerZone,
   IconButton,
   Input,
   KeyValue,
@@ -61,6 +63,7 @@ import { openSchema } from './schema-state'
 import { NoticeBar } from './admin-notice'
 import { PlaceLine } from './place-view'
 import { GAP } from './layout'
+import { Statistics } from './stat-tiles'
 
 const LEVELS = [
   { value: 'strict', label: 'Strict: every insert and update' },
@@ -292,11 +295,13 @@ function Validation({ t }: { t: ManageTab }): UiNode {
 
 // ---- Rename, clear and drop ----
 
+/** Rename, and make capped: changes that keep the data. A view has neither. */
 function Operations({ t }: { t: ManageTab }): UiNode {
   const view = t.collKind === 'view' || t.info?.kind === 'view'
+  if (view) return null
   const what = `${t.ns.db}.${t.ns.collection}`
   return (
-    <Collapsible title={view ? 'Drop' : 'Rename, clear and drop'} description={view ? 'Remove the view' : 'Change the name or remove the data'} open={t.open.operations} onChange={(open) => toggleSection(t.id, 'operations', open)}>
+    <Collapsible title="Rename and convert" description="Change the name, or make it capped" open={t.open.operations} onChange={(open) => toggleSection(t.id, 'operations', open)}>
       <Box gap={GAP.section}>
         {view ? null : (
           <Box gap={GAP.group}>
@@ -327,31 +332,53 @@ function Operations({ t }: { t: ManageTab }): UiNode {
             <Button size="sm" disabled={!t.cappedSize.trim()} onPress={aguard(t.id, () => convertToCapped(t.id))}>Make capped</Button>
           </Row>
         )}
-        <Toolbar label="Remove" gap="xs">
-          {view || t.info?.capped ? null : (
-            <Button size="sm" icon="remove" variant="ghost" tone="danger" onPress={aguard(t.id, () => askConfirm(t.id, 'clear'))}>Delete all documents</Button>
-          )}
-          <Button size="sm" icon="delete" variant="ghost" tone="danger" onPress={aguard(t.id, () => askConfirm(t.id, 'drop'))}>{view ? 'Drop view' : 'Drop collection'}</Button>
-        </Toolbar>
-        {t.confirm ? (
-          <Callout tone="danger" icon="warning" title={t.confirm === 'clear' ? `Delete every document in ${what}?` : `Drop ${what}?`}>
-            <Box gap="sm">
-              <Text>
-                {t.confirm === 'clear'
-                  ? `${countText(t)} are deleted. The collection, its indexes and its rules stay.`
-                  : view
-                    ? 'The view is removed. Its source collection is not touched.'
-                    : `The collection is removed with ${countText(t)} and its ${t.indexes ? `${t.indexes.indexes.length} index${t.indexes.indexes.length === 1 ? '' : 'es'}` : 'indexes'}. This can't be undone.`}
-              </Text>
-              <Row gap="xs">
-                <Button variant="solid" tone="danger" onPress={aguard(t.id, () => confirmed(t.id))}>{t.confirm === 'clear' ? 'Delete documents' : view ? 'Drop view' : 'Drop collection'}</Button>
-                <Button variant="ghost" onPress={() => void askConfirm(t.id, undefined)}>Cancel</Button>
-              </Row>
-            </Box>
-          </Callout>
-        ) : null}
       </Box>
     </Collapsible>
+  )
+}
+
+/** What removes data, at the bottom of the tab: each action asks first (askConfirm) unless the
+ *  setting turns that off, and its confirmation shows under its row. */
+function Danger({ t }: { t: ManageTab }): UiNode {
+  const view = t.collKind === 'view' || t.info?.kind === 'view'
+  const what = `${t.ns.db}.${t.ns.collection}`
+  const confirmation = (kind: 'clear' | 'drop') =>
+    t.confirm === kind ? (
+      <Callout tone="danger" icon="warning" title={t.confirm === 'clear' ? `Delete every document in ${what}?` : `Drop ${what}?`}>
+        <Box gap="sm">
+          <Text>
+            {t.confirm === 'clear'
+              ? `${countText(t)} are deleted. The collection, its indexes and its rules stay.`
+              : view
+                ? 'The view is removed. Its source collection is not touched.'
+                : `The collection is removed with ${countText(t)} and its ${t.indexes ? `${t.indexes.indexes.length} index${t.indexes.indexes.length === 1 ? '' : 'es'}` : 'indexes'}. This can't be undone.`}
+          </Text>
+          <Row gap="xs">
+            <Button variant="solid" tone="danger" onPress={aguard(t.id, () => confirmed(t.id))}>{t.confirm === 'clear' ? 'Delete documents' : view ? 'Drop view' : 'Drop collection'}</Button>
+            <Button variant="ghost" onPress={() => void askConfirm(t.id, undefined)}>Cancel</Button>
+          </Row>
+        </Box>
+      </Callout>
+    ) : null
+  return (
+    <DangerZone>
+      {view || t.info?.capped ? null : (
+        <DangerAction
+          title="Delete all documents"
+          description="Empties it; its indexes and rules stay."
+          action={<Button size="sm" icon="remove" tone="danger" onPress={aguard(t.id, () => askConfirm(t.id, 'clear'))}>Delete all documents</Button>}
+        >
+          {confirmation('clear')}
+        </DangerAction>
+      )}
+      <DangerAction
+        title={view ? 'Drop the view' : 'Drop the collection'}
+        description={view ? 'Removes the view; its source is not touched.' : 'Removes it with its documents and indexes.'}
+        action={<Button size="sm" icon="delete" tone="danger" onPress={aguard(t.id, () => askConfirm(t.id, 'drop'))}>{view ? 'Drop view' : 'Drop collection'}</Button>}
+      >
+        {confirmation('drop')}
+      </DangerAction>
+    </DangerZone>
   )
 }
 
@@ -383,7 +410,7 @@ export function ManageTabView({ id }: { id: string }): UiNode {
       <Collapsible title="Overview" description="Statistics and options" open={t.open.overview} onChange={(open) => toggleSection(t.id, 'overview', open)}>
         {info ? (
           <Box gap="sm">
-            <KeyValue label="Statistics" items={info.stats} />
+            <Statistics items={info.stats} />
             {Object.keys(info.options).length ? <CodeView label="Options" code={toShell(info.options)} language="javascript" maxHeight="sm" /> : null}
           </Box>
         ) : (
@@ -393,6 +420,7 @@ export function ManageTabView({ id }: { id: string }): UiNode {
       {noIndexes ? <Text size="xs" muted>{noIndexes}</Text> : <Indexes t={t} />}
       {noIndexes || isTimeseries(t) ? null : <Validation t={t} />}
       {isReadOnly(t.connectionId) ? null : <Operations t={t} />}
+      {isReadOnly(t.connectionId) ? null : <Danger t={t} />}
     </Box>
   )
 }

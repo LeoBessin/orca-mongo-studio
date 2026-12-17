@@ -140,6 +140,9 @@ export type ServerTab = Base & {
   kind: 'server'
   status?: ServerStatus
   previous?: ServerStatus
+  /** Rates between each reading and the one before, oldest first (HISTORY_LENGTH at most), for
+   *  the tiles' trends. */
+  history?: Record<string, number>[]
   statusError?: string
   loading: boolean
   live: boolean

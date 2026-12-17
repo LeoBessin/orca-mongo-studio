@@ -4,7 +4,7 @@
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
 import { acceptCompletion, currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
-import { ButtonGroup, Field, KeyHints, PageHeader, Section, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
+import { ButtonGroup, DangerAction, DangerZone, Field, Meter, StatGrid, KeyHints, PageHeader, Section, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
 
@@ -262,6 +262,32 @@ describe('values coloured by kind', () => {
     )
     assert.equal(field.querySelector('.ms-type-tag')?.getAttribute('data-kind'), 'string')
     assert.ok(view.find({ type: 'Table', text: /6542f1a2b3c4d5e6f7a8b900/ }), 'found by its text')
+  })
+})
+
+describe('StatGrid, Meter and DangerZone', () => {
+  test('tiles with units, tones and a trend; a meter of shares with its legend; a danger zone only with actions', async () => {
+    await page(() => (
+      <>
+        <StatGrid label="Figures" items={[{ label: 'Documents', value: '20,000' }, { label: 'Data size', value: '9.6', unit: 'MB', tone: 'warning', trend: [1, 3, 2] }]} />
+        <Meter label="total types" segments={[{ label: 'Decimal128', value: 46, kind: 'number' }, { label: 'Null', value: 4, kind: 'null' }]} total={100} />
+        <DangerZone>
+          <DangerAction title="Drop the collection" description="Removes it." action={<button type="button">Drop</button>}>
+            <span class="confirm">Sure?</span>
+          </DangerAction>
+        </DangerZone>
+        <DangerZone label="Empty">{null}</DangerZone>
+      </>
+    ))
+    const tiles = [...document.querySelectorAll<HTMLElement>('.ms-stat-tile')]
+    assert.deepEqual(tiles.map((t) => [t.querySelector('.ms-stat-label')?.textContent, t.querySelector('.ms-stat-value')?.textContent, t.getAttribute('data-tone')]), [['Documents', '20,000', null], ['Data size', '9.6MB', 'warning']])
+    assert.ok(tiles[1]!.querySelector('svg.ms-trend polyline'), 'a trend line')
+    assert.equal(tiles[0]!.querySelector('svg'), null, 'no trend without readings')
+    const meter = document.querySelector<HTMLElement>('.ms-meter')!
+    assert.equal(meter.getAttribute('aria-label'), 'total types: Decimal128 46%, Null 4%', 'shares of the whole, the rest missing')
+    assert.deepEqual([...meter.children].map((s) => (s as HTMLElement).style.width), ['46%', '4%'])
+    assert.deepEqual([...document.querySelectorAll('.ms-danger')].map((z) => z.getAttribute('aria-label')), ['Danger zone'], 'an empty zone is left out')
+    assert.equal(document.querySelector('.ms-danger-confirm')?.textContent, 'Sure?')
   })
 })
 

@@ -95,7 +95,7 @@ describe('colour contrast', () => {
       const failures: string[] = []
       for (const [status, colour] of Object.entries({ ...STATUS[scheme], danger: t.destructive })) {
         const text = mix(colour, STATUS_TEXT_PCT, t.foreground)
-        const surfaces = { background: t.background, card: t.card, muted: t.muted, tint: mix(colour, STATUS_TINT_PCT, t.background) }
+        const surfaces = { background: t.background, card: t.card, muted: t.muted, 'a section or a stat tile': mix(t.foreground, SURFACE_PCT, t.background), tint: mix(colour, STATUS_TINT_PCT, t.background) }
         for (const [surface, bg] of Object.entries(surfaces)) {
           const ratio = contrast(text, bg)
           if (ratio < 4.5) failures.push(`${status} text ${text} on ${surface} ${bg}: ${ratio.toFixed(2)}`)
