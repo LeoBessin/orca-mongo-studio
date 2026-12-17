@@ -4,7 +4,7 @@
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
 import { acceptCompletion, currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
-import { Field, KeyHints, PageHeader, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
+import { ButtonGroup, Field, KeyHints, PageHeader, Section, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
 
@@ -262,6 +262,26 @@ describe('values coloured by kind', () => {
     )
     assert.equal(field.querySelector('.ms-type-tag')?.getAttribute('data-kind'), 'string')
     assert.ok(view.find({ type: 'Table', text: /6542f1a2b3c4d5e6f7a8b900/ }), 'found by its text')
+  })
+})
+
+describe('Section and ButtonGroup', () => {
+  test('a card with a titled head, a count, actions and a footer; a group draws only when it holds a button', async () => {
+    await page(() => (
+      <>
+        <Section label="Results" title="Results" count="3,378" actions={<span>Table</span>} footer={<span>1–50</span>}>
+          <span>rows</span>
+        </Section>
+        <ButtonGroup label="Read"><button type="button">Explain</button></ButtonGroup>
+        <ButtonGroup label="Write">{null}{false}</ButtonGroup>
+      </>
+    ))
+    const s = document.querySelector<HTMLElement>('section.ms-section[aria-label=Results]')!
+    assert.deepEqual(
+      ['.ms-section-title', '.ms-section-count', '.ms-section-actions', '.ms-section-body', '.ms-section-foot'].map((q) => s.querySelector(q)?.textContent),
+      ['Results', '3,378', 'Table', 'rows', '1–50']
+    )
+    assert.deepEqual([...document.querySelectorAll('.ms-btn-group')].map((g) => g.getAttribute('aria-label')), ['Read'], 'an empty group is left out')
   })
 })
 

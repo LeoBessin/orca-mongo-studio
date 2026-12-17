@@ -1881,6 +1881,21 @@ function PageHeader({ icon, title, place, stats, actions, children: children2 })
     actions ? /* @__PURE__ */ u3("div", { class: "ms-page-actions", children: actions }) : null
   ] });
 }
+function Section({ label, title, count: count3, actions, footer, children: children2 }) {
+  return /* @__PURE__ */ u3("section", { class: "ms-section", "aria-label": label, children: [
+    title || count3 || actions ? /* @__PURE__ */ u3("div", { class: "ms-section-head", children: [
+      title ? /* @__PURE__ */ u3("h2", { class: "ms-section-title", children: title }) : null,
+      count3 ? /* @__PURE__ */ u3("span", { class: "ms-section-count", children: count3 }) : null,
+      actions ? /* @__PURE__ */ u3("div", { class: "ms-section-actions", children: actions }) : null
+    ] }) : null,
+    /* @__PURE__ */ u3("div", { class: "ms-section-body", children: children2 }),
+    footer ? /* @__PURE__ */ u3("div", { class: "ms-section-foot", children: footer }) : null
+  ] });
+}
+function ButtonGroup({ label, children: children2 }) {
+  if (!flatten(children2).length) return null;
+  return /* @__PURE__ */ u3("div", { class: "ms-btn-group", role: "group", "aria-label": label, children: children2 });
+}
 function StatusDot({ on, label }) {
   return /* @__PURE__ */ u3("span", { class: "ms-status-dot", "data-on": on, role: "img", "aria-label": label, title: label });
 }
@@ -39718,23 +39733,35 @@ function HeaderSortNote({ t: t4 }) {
 }
 var VIEWS = Object.entries(RESULT_VIEWS).map(([value, label]) => ({ value, label }));
 function Results2({ t: t4 }) {
-  if (!t4.page && t4.loading) return /* @__PURE__ */ u3(Skeleton, { lines: 6, label: "Running the query" });
+  if (!t4.page && t4.loading) {
+    return /* @__PURE__ */ u3(Section, { label: "Results", title: "Results", children: /* @__PURE__ */ u3(Skeleton, { lines: 6, label: "Running the query" }) });
+  }
   if (!t4.page) return null;
   const p3 = t4.page;
   const cols = t4.resultView === "table" ? tableColumns(t4) : void 0;
-  return /* @__PURE__ */ u3(Box, { gap: GAP.section, children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-      /* @__PURE__ */ u3(Segmented, { label: "Show results as", value: t4.resultView, options: VIEWS, onChange: (v3) => setResultView(t4.id, v3) }),
-      /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `${p3.ms.toLocaleString("en-US")} ms` })
-    ] }),
-    /* @__PURE__ */ u3(Pager, { t: t4 }),
-    /* @__PURE__ */ u3(HeaderSortNote, { t: t4 }),
-    p3.stoppedForSize ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "This page holds fewer documents than the page size, to stay under the size Orca lets a panel receive. Next page goes on from here." }) : null,
-    p3.truncated.length ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `${p3.truncated.length} document${p3.truncated.length === 1 ? " has" : "s have"} long values cut short here. Editing loads the whole document.` }) : null,
-    p3.docs.length === 0 && !t4.loading ? /* @__PURE__ */ u3(EmptyState, { icon: "search", title: "No documents", description: p3.offset > 0 ? "There are no more results." : "Nothing matches this query." }) : cols ? /* @__PURE__ */ u3(ResultTable, { t: t4, cols }) : t4.resultView === "tree" ? /* @__PURE__ */ u3(ResultTree, { t: t4 }) : /* @__PURE__ */ u3(ResultJson, { t: t4 }),
-    p3.docs.length && cols && selectedDocs(t4).length ? /* @__PURE__ */ u3(FilterBySelection, { t: t4, docs: selectedDocs(t4), cols }) : null,
-    p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ u3(ResultsTreeTip, { writable: !t4.readOnly, filterable: canFilterBySelection(t4) }) : null
-  ] });
+  const c4 = t4.count;
+  const total = c4 && c4 !== "counting" && c4.count !== null ? `${c4.approximate ? "~" : ""}${c4.count.toLocaleString("en-US")}` : void 0;
+  return /* @__PURE__ */ u3(
+    Section,
+    {
+      label: "Results",
+      title: "Results",
+      ...total ? { count: total } : {},
+      actions: /* @__PURE__ */ u3(S, { children: [
+        /* @__PURE__ */ u3(Segmented, { label: "Show results as", value: t4.resultView, options: VIEWS, onChange: (v3) => setResultView(t4.id, v3) }),
+        /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `${p3.ms.toLocaleString("en-US")} ms` })
+      ] }),
+      footer: /* @__PURE__ */ u3(Pager, { t: t4 }),
+      children: [
+        /* @__PURE__ */ u3(HeaderSortNote, { t: t4 }),
+        p3.stoppedForSize ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "This page holds fewer documents than the page size, to stay under the size Orca lets a panel receive. Next page goes on from here." }) : null,
+        p3.truncated.length ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `${p3.truncated.length} document${p3.truncated.length === 1 ? " has" : "s have"} long values cut short here. Editing loads the whole document.` }) : null,
+        p3.docs.length === 0 && !t4.loading ? /* @__PURE__ */ u3(EmptyState, { icon: "search", title: "No documents", description: p3.offset > 0 ? "There are no more results." : "Nothing matches this query." }) : cols ? /* @__PURE__ */ u3(ResultTable, { t: t4, cols }) : t4.resultView === "tree" ? /* @__PURE__ */ u3(ResultTree, { t: t4 }) : /* @__PURE__ */ u3(ResultJson, { t: t4 }),
+        p3.docs.length && cols && selectedDocs(t4).length ? /* @__PURE__ */ u3(FilterBySelection, { t: t4, docs: selectedDocs(t4), cols }) : null,
+        p3.docs.length && t4.resultView === "tree" ? /* @__PURE__ */ u3(ResultsTreeTip, { writable: !t4.readOnly, filterable: canFilterBySelection(t4) }) : null
+      ]
+    }
+  );
 }
 
 // src/shared/operation.ts
@@ -41188,12 +41215,8 @@ function AggregationTab({ id: id2 }) {
       /* @__PURE__ */ u3(StageList, { t: t4, a: a3 }),
       /* @__PURE__ */ u3(StageEditor, { t: t4, a: a3 })
     ] }),
-    t4.page || t4.loading ? /* @__PURE__ */ u3(Separator, {}) : null,
     /* @__PURE__ */ u3(Box, { gap: GAP.section, children: [
-      /* @__PURE__ */ u3(Box, { gap: GAP.tight, children: [
-        t4.page || t4.loading ? /* @__PURE__ */ u3(Text, { weight: "semibold", children: "Results" }) : null,
-        /* @__PURE__ */ u3(Results2, { t: t4 })
-      ] }),
+      /* @__PURE__ */ u3(Results2, { t: t4 }),
       /* @__PURE__ */ u3(TabNoticeView, { id: t4.id, at: "results", places: AGGREGATION_PLACES })
     ] }),
     /* @__PURE__ */ u3(Separator, {}),
@@ -41801,32 +41824,37 @@ function CollectionTab({ id: id2 }) {
         children: KIND_LABEL[t4.kind] ? /* @__PURE__ */ u3(Badge, { tone: t4.kind === "view" ? "warning" : "neutral", children: KIND_LABEL[t4.kind] }) : null
       }
     ),
-    /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+    /* @__PURE__ */ u3(Section, { label: "Query", children: [
       /* @__PURE__ */ u3(QueryBar, { t: t4 }),
-      /* @__PURE__ */ u3(Toolbar, { label: "Query actions", gap: "xs", children: [
+      /* @__PURE__ */ u3(Toolbar, { label: "Query actions", gap: "sm", children: [
         /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "play", disabled: t4.loading, onPress: guard(t4.id, () => runBar(t4.id)), children: t4.loading ? "Running…" : "Run" }),
         /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Reset the query", variant: "ghost", onPress: guard(t4.id, () => resetQuery(t4.id)) }),
-        /* @__PURE__ */ u3(IconButton, { icon: "gauge", label: "Explain the query", variant: "ghost", onPress: guard(t4.id, () => {
-          syncFromShell(t4.id);
-          return runExplain(t4.id);
-        }) }),
-        /* @__PURE__ */ u3(IconButton, { icon: "layers", label: "Open in the aggregation editor", variant: "ghost", onPress: guard(t4.id, () => openAsAggregation(t4)) }),
-        t4.shell ? null : /* @__PURE__ */ u3(IconButton, { icon: "upload", label: "Export this query: JSON, CSV, BSON or another collection", variant: "ghost", onPress: guard(t4.id, () => exportQuery(t4)) }),
-        t4.shell ? null : /* @__PURE__ */ u3(IconButton, { icon: "bar-chart-3", label: "Schema of this collection", variant: "ghost", onPress: guard(t4.id, () => openSchema(t4.ns, t4.kind)) }),
-        t4.shell ? null : /* @__PURE__ */ u3(IconButton, { icon: "branch", label: "Compare with another collection", variant: "ghost", onPress: () => openCompare(t4.ns, t4.kind) })
+        /* @__PURE__ */ u3(ButtonGroup, { label: "Look at the query", children: [
+          /* @__PURE__ */ u3(IconButton, { icon: "gauge", label: "Explain the query", variant: "ghost", onPress: guard(t4.id, () => {
+            syncFromShell(t4.id);
+            return runExplain(t4.id);
+          }) }),
+          /* @__PURE__ */ u3(IconButton, { icon: "layers", label: "Open in the aggregation editor", variant: "ghost", onPress: guard(t4.id, () => openAsAggregation(t4)) }),
+          t4.shell ? null : /* @__PURE__ */ u3(IconButton, { icon: "upload", label: "Export this query: JSON, CSV, BSON or another collection", variant: "ghost", onPress: guard(t4.id, () => exportQuery(t4)) }),
+          t4.shell ? null : /* @__PURE__ */ u3(IconButton, { icon: "bar-chart-3", label: "Schema of this collection", variant: "ghost", onPress: guard(t4.id, () => openSchema(t4.ns, t4.kind)) }),
+          t4.shell ? null : /* @__PURE__ */ u3(IconButton, { icon: "branch", label: "Compare with another collection", variant: "ghost", onPress: () => openCompare(t4.ns, t4.kind) })
+        ] })
       ] }),
-      /* @__PURE__ */ u3(Toolbar, { label: "Collection actions", gap: "xs", children: [
-        !t4.readOnly ? /* @__PURE__ */ u3(Button, { size: "sm", icon: "add", variant: "ghost", onPress: () => insertDocument(t4.id), children: "Insert document" }) : null,
-        canUpdateMany(t4) ? /* @__PURE__ */ u3(Button, { size: "sm", icon: "edit", variant: "ghost", onPress: () => openUpdateMany(t4.id), children: "Update many" }) : null,
-        t4.shell || t4.readOnly ? null : /* @__PURE__ */ u3(IconButton, { icon: "download", label: "Import into this collection", variant: "ghost", size: "sm", onPress: () => openImport(t4.ns) }),
-        t4.shell ? null : /* @__PURE__ */ u3(IconButton, { icon: "settings", label: "Manage: indexes, validation, rename, drop", variant: "ghost", size: "sm", onPress: guard(t4.id, () => openManage(t4.ns, t4.kind)) })
+      /* @__PURE__ */ u3(Toolbar, { label: "Collection actions", gap: "sm", children: [
+        /* @__PURE__ */ u3(ButtonGroup, { label: "Write", children: [
+          !t4.readOnly ? /* @__PURE__ */ u3(Button, { size: "sm", icon: "add", variant: "ghost", onPress: () => insertDocument(t4.id), children: "Insert document" }) : null,
+          canUpdateMany(t4) ? /* @__PURE__ */ u3(Button, { size: "sm", icon: "edit", variant: "ghost", onPress: () => openUpdateMany(t4.id), children: "Update many" }) : null
+        ] }),
+        /* @__PURE__ */ u3(ButtonGroup, { label: "The collection", children: [
+          t4.shell || t4.readOnly ? null : /* @__PURE__ */ u3(IconButton, { icon: "download", label: "Import into this collection", variant: "ghost", size: "sm", onPress: () => openImport(t4.ns) }),
+          t4.shell ? null : /* @__PURE__ */ u3(IconButton, { icon: "settings", label: "Manage: indexes, validation, rename, drop", variant: "ghost", size: "sm", onPress: guard(t4.id, () => openManage(t4.ns, t4.kind)) })
+        ] })
       ] }),
       /* @__PURE__ */ u3(StatementOfferView, { t: t4 }),
       /* @__PURE__ */ u3(TabNoticeView, { id: t4.id, at: "top", places: COLLECTION_PLACES }),
       t4.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "The query failed", children: t4.error }) : null,
       /* @__PURE__ */ u3(Builder, { t: t4 })
     ] }),
-    t4.page || t4.loading ? /* @__PURE__ */ u3(Separator, {}) : null,
     /* @__PURE__ */ u3(Box, { gap: GAP.section, children: [
       /* @__PURE__ */ u3(Results2, { t: t4 }),
       /* @__PURE__ */ u3(TabNoticeView, { id: t4.id, at: "results", places: COLLECTION_PLACES }),
@@ -43032,6 +43060,7 @@ var MUTED_TEXT_PCT = 75;
 var SELECTED_PCT = 22;
 var SELECTED_HOVER_PCT = 28;
 var SUNKEN_PCT = 6;
+var SURFACE_PCT = 3;
 var RAISED_DARK_PCT = 14;
 var FIELD_FILL_PCT = 4;
 var FIELD_BORDER_PCT = 45;
@@ -43067,6 +43096,7 @@ var PANEL_CSS = PALETTE_CSS + `
   /* Surfaces, and the shadow under a raised one: a hairline and a soft drop on a light theme,
      a top highlight and a darker drop on a dark one. */
   --ms-sunken: color-mix(in srgb, var(--orca-foreground) ${SUNKEN_PCT}%, var(--orca-background));
+  --ms-surface: color-mix(in srgb, var(--orca-foreground) ${SURFACE_PCT}%, var(--orca-background));
   --ms-raised: var(--orca-background);
   --ms-raised-shadow: 0 0 0 1px color-mix(in srgb, var(--orca-foreground) 8%, transparent), 0 1px 2px color-mix(in srgb, #000 12%, transparent);
   /* Tip: a neutral fill inside the accent's edge, its own button in violet. */
@@ -43311,6 +43341,28 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 /* Connected: a filled dot with a soft ring; not connected: a hollow one. */
 .ms-status-dot { flex: none; width: 7px; height: 7px; border-radius: 9999px; background: var(--ms-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-success) 20%, transparent); }
 .ms-status-dot[data-on=false] { background: transparent; border: 1.5px solid var(--ms-muted-text); box-shadow: none; }
+
+/* Section: a card on its own surface, a faint top highlight and a soft drop under it. Its footer
+   sticks to the bottom of the panel while the body scrolls past, on the card's own colour. */
+.ms-section {
+  display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px);
+  background: var(--ms-surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--orca-foreground) 4%, transparent), 0 8px 24px -16px color-mix(in srgb, #000 45%, transparent);
+}
+.ms-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; padding: 10px 12px 0; }
+.ms-section-title { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ms-muted-text); }
+.ms-section-count { padding: 0 7px; border-radius: 9999px; font-size: 12px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--orca-foreground); background: var(--ms-sunken); }
+.ms-section-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.ms-section-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px; }
+.ms-section-body > .ms-tip { margin: 0; }
+.ms-section-foot {
+  position: sticky; bottom: 0; z-index: 2; padding: 4px 8px; border-top: 1px solid var(--orca-border);
+  border-radius: 0 0 calc(var(--ms-radius) + 3px) calc(var(--ms-radius) + 3px); background: var(--ms-surface);
+}
+/* A button group: one strip on a sunken well, its buttons a size down. */
+.ms-btn-group { display: inline-flex; align-items: center; gap: 1px; padding: 2px; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 2px); background: var(--ms-sunken); }
+.ms-btn-group > .ms-btn { height: 26px; }
+.ms-btn-group > .ms-btn[data-icon-only] { width: 26px; }
 
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }

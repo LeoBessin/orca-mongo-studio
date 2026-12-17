@@ -271,6 +271,20 @@ describe('collection tabs', () => {
     assert.ok(view.find({ text: 'Local dev' }), 'the place, above the title')
   })
 
+  test('the query and the results are cards; the pages sit in the results footer, the actions in groups', async () => {
+    const { host } = setup()
+    const view = await openOrders(host)
+    assert.ok(document.querySelector('section.ms-section[aria-label=Query] [role=toolbar][aria-label="Query actions"]'))
+    const results = document.querySelector<HTMLElement>('section.ms-section[aria-label=Results]')!
+    assert.ok(results.querySelector('.ms-section-foot [role=toolbar][aria-label=Pages]'), 'the pages in the footer')
+    assert.ok(results.querySelector('.ms-section-actions [role=toolbar][aria-label="Show results as"]'), 'Table, Tree, JSON in the head')
+    assert.deepEqual(
+      [...document.querySelectorAll('section[aria-label=Query] .ms-btn-group')].map((g) => g.getAttribute('aria-label')),
+      ['Look at the query', 'Write', 'The collection']
+    )
+    assert.ok(view.find({ type: 'Section', label: 'Results' }))
+  })
+
   test('opening a collection runs it and shows a table with the count', async () => {
     const { host, calls } = setup()
     const view = await openOrders(host)

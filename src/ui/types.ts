@@ -132,6 +132,14 @@ export type KeysProps = Leaf & { combos: KeyCombos; from?: number }
 export type KeyHintsProps = Leaf & { hints: readonly KeyHint[]; note?: string }
 /** How to use what it sits under, as key chips and a few words each. `id` names it, so it
  *  animates only the first time it shows in a panel run; `onDismiss` adds Got it. */
+/**
+ * A card around one part of a tab (its query, its results). Its head holds a small `title`, a
+ * `count` beside it and `actions` on the right; `footer` stays in view at the bottom of the panel
+ * while the body scrolls under it. `label` names it for assistive technology.
+ */
+export type SectionProps = WithChildren & { label: string; title?: string; count?: string; actions?: UiNode; footer?: UiNode }
+/** Buttons that belong together, drawn as one strip; `label` names the group. */
+export type ButtonGroupProps = WithChildren & { label: string }
 /** A figure in a PageHeader: `20,000` `docs`; a label alone (`capped`) is a fact without one. */
 export type PageStat = { value?: string; label: string }
 /**

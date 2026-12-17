@@ -6,10 +6,10 @@ import type { ComponentChildren, JSX } from 'preact'
 import { Component } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type {
-  BadgeProps, BoxProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, CollapsibleProps, EmptyStateProps, FieldProps,
+  BadgeProps, BoxProps, ButtonGroupProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, CollapsibleProps, EmptyStateProps, FieldProps,
   GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyHintsProps, KeysProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
   MarkdownProps, PageHeaderProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
-  SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatusDotProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
+  SectionProps, SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatusDotProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
   TextProps, TipProps, ToolbarProps, TreeItem, TreeProps, ValueCell
 } from './types'
 import { Icon } from './icons'
@@ -292,6 +292,28 @@ export function PageHeader({ icon, title, place, stats, actions, children }: Pag
       {actions ? <div class="ms-page-actions">{actions}</div> : null}
     </header>
   )
+}
+
+export function Section({ label, title, count, actions, footer, children }: SectionProps & Kids) {
+  return (
+    <section class="ms-section" aria-label={label}>
+      {title || count || actions ? (
+        <div class="ms-section-head">
+          {title ? <h2 class="ms-section-title">{title}</h2> : null}
+          {count ? <span class="ms-section-count">{count}</span> : null}
+          {actions ? <div class="ms-section-actions">{actions}</div> : null}
+        </div>
+      ) : null}
+      <div class="ms-section-body">{children}</div>
+      {footer ? <div class="ms-section-foot">{footer}</div> : null}
+    </section>
+  )
+}
+
+/** Drawn only when one of its buttons is; inside a Toolbar the arrow keys still go through all. */
+export function ButtonGroup({ label, children }: ButtonGroupProps & Kids) {
+  if (!flatten(children).length) return null
+  return <div class="ms-btn-group" role="group" aria-label={label}>{children}</div>
 }
 
 export function StatusDot({ on, label }: StatusDotProps) {

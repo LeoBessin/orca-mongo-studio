@@ -29,6 +29,8 @@ export const SELECTED_HOVER_PCT = 28
  *  a raised one (its thumb) is the background itself on a light theme and lifts toward the text
  *  colour on a dark one, where a shadow alone would not show. */
 export const SUNKEN_PCT = 6
+/** A card (a Section) lifts off the background by this much of the text colour. */
+export const SURFACE_PCT = 3
 export const RAISED_DARK_PCT = 14
 /** A field's fill (text colour over the background) and edge (muted text over the background). */
 export const FIELD_FILL_PCT = 4
@@ -69,6 +71,7 @@ export const PANEL_CSS = PALETTE_CSS + `
   /* Surfaces, and the shadow under a raised one: a hairline and a soft drop on a light theme,
      a top highlight and a darker drop on a dark one. */
   --ms-sunken: color-mix(in srgb, var(--orca-foreground) ${SUNKEN_PCT}%, var(--orca-background));
+  --ms-surface: color-mix(in srgb, var(--orca-foreground) ${SURFACE_PCT}%, var(--orca-background));
   --ms-raised: var(--orca-background);
   --ms-raised-shadow: 0 0 0 1px color-mix(in srgb, var(--orca-foreground) 8%, transparent), 0 1px 2px color-mix(in srgb, #000 12%, transparent);
   /* Tip: a neutral fill inside the accent's edge, its own button in violet. */
@@ -313,6 +316,28 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 /* Connected: a filled dot with a soft ring; not connected: a hollow one. */
 .ms-status-dot { flex: none; width: 7px; height: 7px; border-radius: 9999px; background: var(--ms-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-success) 20%, transparent); }
 .ms-status-dot[data-on=false] { background: transparent; border: 1.5px solid var(--ms-muted-text); box-shadow: none; }
+
+/* Section: a card on its own surface, a faint top highlight and a soft drop under it. Its footer
+   sticks to the bottom of the panel while the body scrolls past, on the card's own colour. */
+.ms-section {
+  display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px);
+  background: var(--ms-surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--orca-foreground) 4%, transparent), 0 8px 24px -16px color-mix(in srgb, #000 45%, transparent);
+}
+.ms-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; padding: 10px 12px 0; }
+.ms-section-title { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ms-muted-text); }
+.ms-section-count { padding: 0 7px; border-radius: 9999px; font-size: 12px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--orca-foreground); background: var(--ms-sunken); }
+.ms-section-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.ms-section-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px; }
+.ms-section-body > .ms-tip { margin: 0; }
+.ms-section-foot {
+  position: sticky; bottom: 0; z-index: 2; padding: 4px 8px; border-top: 1px solid var(--orca-border);
+  border-radius: 0 0 calc(var(--ms-radius) + 3px) calc(var(--ms-radius) + 3px); background: var(--ms-surface);
+}
+/* A button group: one strip on a sunken well, its buttons a size down. */
+.ms-btn-group { display: inline-flex; align-items: center; gap: 1px; padding: 2px; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 2px); background: var(--ms-sunken); }
+.ms-btn-group > .ms-btn { height: 26px; }
+.ms-btn-group > .ms-btn[data-icon-only] { width: 26px; }
 
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }

@@ -4,6 +4,7 @@ import {
   Badge,
   Box,
   Button,
+  ButtonGroup,
   Callout,
   Collapsible,
   Field,
@@ -13,6 +14,7 @@ import {
   PageHeader,
   read,
   Row,
+  Section,
   Segmented,
   Select,
   Separator,
@@ -366,34 +368,41 @@ export function CollectionTab({ id }: { id: string }): UiNode {
       >
         {KIND_LABEL[t.kind] ? <Badge tone={t.kind === 'view' ? 'warning' : 'neutral'}>{KIND_LABEL[t.kind]}</Badge> : null}
       </PageHeader>
-      <Box gap="sm">
+      <Section label="Query">
         <QueryBar t={t} />
-        <Toolbar label="Query actions" gap="xs">
+        {/* Run; then what reads the query (explain, aggregate, export, schema, compare); then
+            what writes to the collection, and the collection's own tabs. */}
+        <Toolbar label="Query actions" gap="sm">
           <Button variant="solid" tone="accent" icon="play" disabled={t.loading} onPress={guard(t.id, () => runBar(t.id))}>
             {t.loading ? 'Running…' : 'Run'}
           </Button>
           <IconButton icon="refresh" label="Reset the query" variant="ghost" onPress={guard(t.id, () => resetQuery(t.id))} />
-          <IconButton icon="gauge" label="Explain the query" variant="ghost" onPress={guard(t.id, () => {
-            syncFromShell(t.id)
-            return runExplain(t.id)
-          })} />
-          <IconButton icon="layers" label="Open in the aggregation editor" variant="ghost" onPress={guard(t.id, () => openAsAggregation(t))} />
-          {t.shell ? null : <IconButton icon="upload" label="Export this query: JSON, CSV, BSON or another collection" variant="ghost" onPress={guard(t.id, () => exportQuery(t))} />}
-          {t.shell ? null : <IconButton icon="bar-chart-3" label="Schema of this collection" variant="ghost" onPress={guard(t.id, () => openSchema(t.ns, t.kind))} />}
-          {t.shell ? null : <IconButton icon="branch" label="Compare with another collection" variant="ghost" onPress={() => openCompare(t.ns, t.kind)} />}
+          <ButtonGroup label="Look at the query">
+            <IconButton icon="gauge" label="Explain the query" variant="ghost" onPress={guard(t.id, () => {
+              syncFromShell(t.id)
+              return runExplain(t.id)
+            })} />
+            <IconButton icon="layers" label="Open in the aggregation editor" variant="ghost" onPress={guard(t.id, () => openAsAggregation(t))} />
+            {t.shell ? null : <IconButton icon="upload" label="Export this query: JSON, CSV, BSON or another collection" variant="ghost" onPress={guard(t.id, () => exportQuery(t))} />}
+            {t.shell ? null : <IconButton icon="bar-chart-3" label="Schema of this collection" variant="ghost" onPress={guard(t.id, () => openSchema(t.ns, t.kind))} />}
+            {t.shell ? null : <IconButton icon="branch" label="Compare with another collection" variant="ghost" onPress={() => openCompare(t.ns, t.kind)} />}
+          </ButtonGroup>
         </Toolbar>
-        <Toolbar label="Collection actions" gap="xs">
-          {!t.readOnly ? <Button size="sm" icon="add" variant="ghost" onPress={() => insertDocument(t.id)}>Insert document</Button> : null}
-          {canUpdateMany(t) ? <Button size="sm" icon="edit" variant="ghost" onPress={() => openUpdateMany(t.id)}>Update many</Button> : null}
-          {t.shell || t.readOnly ? null : <IconButton icon="download" label="Import into this collection" variant="ghost" size="sm" onPress={() => openImport(t.ns)} />}
-          {t.shell ? null : <IconButton icon="settings" label="Manage: indexes, validation, rename, drop" variant="ghost" size="sm" onPress={guard(t.id, () => openManage(t.ns, t.kind))} />}
+        <Toolbar label="Collection actions" gap="sm">
+          <ButtonGroup label="Write">
+            {!t.readOnly ? <Button size="sm" icon="add" variant="ghost" onPress={() => insertDocument(t.id)}>Insert document</Button> : null}
+            {canUpdateMany(t) ? <Button size="sm" icon="edit" variant="ghost" onPress={() => openUpdateMany(t.id)}>Update many</Button> : null}
+          </ButtonGroup>
+          <ButtonGroup label="The collection">
+            {t.shell || t.readOnly ? null : <IconButton icon="download" label="Import into this collection" variant="ghost" size="sm" onPress={() => openImport(t.ns)} />}
+            {t.shell ? null : <IconButton icon="settings" label="Manage: indexes, validation, rename, drop" variant="ghost" size="sm" onPress={guard(t.id, () => openManage(t.ns, t.kind))} />}
+          </ButtonGroup>
         </Toolbar>
         <StatementOfferView t={t} />
         <TabNoticeView id={t.id} at="top" places={COLLECTION_PLACES} />
         {t.error ? <Callout tone="danger" icon="error" title="The query failed">{t.error}</Callout> : null}
         <Builder t={t} />
-      </Box>
-      {t.page || t.loading ? <Separator /> : null}
+      </Section>
       <Box gap={GAP.section}>
         <Results t={t} />
         <TabNoticeView id={t.id} at="results" places={COLLECTION_PLACES} />

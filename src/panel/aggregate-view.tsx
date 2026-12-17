@@ -331,12 +331,8 @@ export function AggregationTab({ id }: { id: string }): UiNode {
           <StageEditor t={t} a={a} />
         </Box>
       )}
-      {t.page || t.loading ? <Separator /> : null}
       <Box gap={GAP.section}>
-        <Box gap={GAP.tight}>
-          {t.page || t.loading ? <Text weight="semibold">Results</Text> : null}
-          <Results t={t} />
-        </Box>
+        <Results t={t} />
         <TabNoticeView id={t.id} at="results" places={AGGREGATION_PLACES} />
       </Box>
       <Separator />

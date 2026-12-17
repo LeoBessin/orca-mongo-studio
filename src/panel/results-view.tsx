@@ -8,6 +8,7 @@ import {
   EmptyState,
   IconButton,
   Row,
+  Section,
   Segmented,
   Select,
   Skeleton,
@@ -380,19 +381,35 @@ function HeaderSortNote({ t }: { t: CollTab }): UiNode {
 
 const VIEWS = Object.entries(RESULT_VIEWS).map(([value, label]) => ({ value: value as ResultView, label }))
 
+/** The results in a card of their own: how they show and how long they took in its head, the
+ *  pages in its footer, which stays in view while a long page scrolls past. */
 export function Results({ t }: { t: CollTab }): UiNode {
-  if (!t.page && t.loading) return <Skeleton lines={6} label="Running the query" />
+  if (!t.page && t.loading) {
+    return (
+      <Section label="Results" title="Results">
+        <Skeleton lines={6} label="Running the query" />
+      </Section>
+    )
+  }
   if (!t.page) return null
   const p = t.page
   // Worked out once: the table and its Filter by both use the columns.
   const cols = t.resultView === 'table' ? tableColumns(t) : undefined
+  const c = t.count
+  const total = c && c !== 'counting' && c.count !== null ? `${c.approximate ? '~' : ''}${c.count.toLocaleString('en-US')}` : undefined
   return (
-    <Box gap={GAP.section}>
-      <Row gap="xs" align="center" justify="between" wrap>
-        <Segmented label="Show results as" value={t.resultView} options={VIEWS} onChange={(v) => setResultView(t.id, v)} />
-        <Text size="xs" muted>{`${p.ms.toLocaleString('en-US')} ms`}</Text>
-      </Row>
-      <Pager t={t} />
+    <Section
+      label="Results"
+      title="Results"
+      {...(total ? { count: total } : {})}
+      actions={
+        <>
+          <Segmented label="Show results as" value={t.resultView} options={VIEWS} onChange={(v) => setResultView(t.id, v)} />
+          <Text size="xs" muted>{`${p.ms.toLocaleString('en-US')} ms`}</Text>
+        </>
+      }
+      footer={<Pager t={t} />}
+    >
       <HeaderSortNote t={t} />
       {p.stoppedForSize ? <Text size="xs" muted>This page holds fewer documents than the page size, to stay under the size Orca lets a panel receive. Next page goes on from here.</Text> : null}
       {p.truncated.length ? <Text size="xs" muted>{`${p.truncated.length} document${p.truncated.length === 1 ? ' has' : 's have'} long values cut short here. Editing loads the whole document.`}</Text> : null}
@@ -407,6 +424,6 @@ export function Results({ t }: { t: CollTab }): UiNode {
       )}
       {p.docs.length && cols && selectedDocs(t).length ? <FilterBySelection t={t} docs={selectedDocs(t)} cols={cols} /> : null}
       {p.docs.length && t.resultView === 'tree' ? <ResultsTreeTip writable={!t.readOnly} filterable={canFilterBySelection(t)} /> : null}
-    </Box>
+    </Section>
   )
 }

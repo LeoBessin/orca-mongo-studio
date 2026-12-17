@@ -4,7 +4,7 @@
 // to keep, and it checks them; these are the colours Mongo Studio picks itself.
 import { ACTIVE_LINE_PCT, BRAND, SYNTAX } from '../editor/style'
 import {
-  FIELD_BORDER_PCT, FIELD_FILL_PCT, MUTED_TEXT_PCT, RAISED_DARK_PCT, SELECTED_HOVER_PCT, SELECTED_PCT, STATUS, STATUS_TEXT_PCT, STATUS_TINT_PCT, SUNKEN_PCT
+  FIELD_BORDER_PCT, FIELD_FILL_PCT, MUTED_TEXT_PCT, RAISED_DARK_PCT, SELECTED_HOVER_PCT, SELECTED_PCT, STATUS, STATUS_TEXT_PCT, STATUS_TINT_PCT, SUNKEN_PCT, SURFACE_PCT
 } from './style'
 import { assert, describe, test } from './testing'
 
@@ -67,7 +67,15 @@ describe('colour contrast', () => {
     test(`values coloured by kind read in a table or tree row, under the mouse too; a type tag's dot shows, ${theme}`, () => {
       const t = ORCA[theme]
       const failures: string[] = []
-      const rows = { background: t.background, card: t.card, hover: mix(t.foreground, 7, t.background), 'hover on a card': mix(t.foreground, 7, t.card) }
+      const surface = mix(t.foreground, SURFACE_PCT, t.background)
+      const rows = {
+        background: t.background,
+        card: t.card,
+        'a section': surface,
+        hover: mix(t.foreground, 7, t.background),
+        'hover on a card': mix(t.foreground, 7, t.card),
+        'hover in a section': mix(t.foreground, 7, surface)
+      }
       // A selected row draws its values in the text colour (style.ts), so only its dot is checked there.
       const dots = { tag: mix(t.foreground, SUNKEN_PCT, t.background), 'tag on a selected row': mix(BRAND[scheme].teal, SELECTED_HOVER_PCT, t.background) }
       for (const [token, colour] of Object.entries(SYNTAX[scheme])) {
@@ -153,6 +161,8 @@ describe('colour contrast', () => {
         field: mix(t.foreground, FIELD_FILL_PCT, t.background),
         'selected under the mouse': mix(BRAND[scheme].teal, SELECTED_HOVER_PCT, t.background),
         sunken: mix(t.foreground, SUNKEN_PCT, t.background),
+        section: mix(t.foreground, SURFACE_PCT, t.background),
+        'hover in a section': mix(t.foreground, 7, mix(t.foreground, SURFACE_PCT, t.background)),
         'neutral callout': mix(t.foreground, 4, t.background)
       }
       for (const [status, colour] of Object.entries({ ...STATUS[scheme], danger: t.destructive })) surfaces[`${status} tint`] = mix(colour, STATUS_TINT_PCT, t.background)
