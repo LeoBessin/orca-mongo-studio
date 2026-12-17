@@ -238,7 +238,7 @@
   "screenshots": [
     {
       "path": "media/browse.webp",
-      "alt": "The tree with the orders collection selected and its size and indexes, beside the orders tab with shipped orders sorted by Total within the page"
+      "alt": "The tree with databases and collections coloured by kind and orders selected, beside the orders tab with shipped orders sorted by Total"
     },
     {
       "path": "media/query.webp",
@@ -246,15 +246,15 @@
     },
     {
       "path": "media/aggregate.webp",
-      "alt": "The aggregation editor: a highlighted db.orders.aggregate statement with its results, beside the $group stage's highlighted value and output preview"
+      "alt": "The aggregation editor's stages as a chain of cards, the $group stage open on its value and output preview, beside the $sort stage and the pipeline's results"
     },
     {
       "path": "media/document.webp",
-      "alt": "An order in the JSON view with its items and history arrays folded, beside a document of every BSON type in the Tree view"
+      "alt": "An order in the JSON view folded to its fields, beside a document of every BSON type in the Tree view, each value coloured and tagged with its type"
     },
     {
       "path": "media/connection.webp",
-      "alt": "The connection form with server, authentication, TLS, SSH and advanced sections, beside the connection string view with Test connection results, step by step"
+      "alt": "The connection form with its environment and its settings as rows, beside Test connection timing each step on one timeline"
     },
     {
       "path": "media/shell.webp",
