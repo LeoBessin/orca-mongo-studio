@@ -1,7 +1,7 @@
 // The panel <-> worker contract, declared once: src/panel.tsx and src/worker.ts both read it.
 // Secrets only ever travel panel -> worker (as a SecretDraft); answers carry SecretFlags.
 import type { JsonObject, JsonValue } from './shared/ejson-view'
-import type { ConnectionDef, FieldError, SecretDraft, SecretFlags } from './shared/model'
+import type { ConnectionDef, Environment, FieldError, SecretDraft, SecretFlags } from './shared/model'
 import type { ExplainSummary, ExplainVerbosity } from './shared/explain'
 import type { NodeKind } from './shared/nodes'
 import type { Operation } from './shared/operation'
@@ -20,6 +20,8 @@ export type ConnectionSummary = {
   connected: boolean
   /** Changes through it are refused by the worker. */
   readOnly: boolean
+  /** What it is for, when the person said (ConnectionDef.environment). */
+  environment?: Exclude<Environment, ''>
   /** It can connect again without the person: no browser sign-in, and its secrets are kept. The
    *  panel reconnects such a connection when it was open before Orca stopped the worker. */
   resumable?: boolean

@@ -75223,6 +75223,9 @@ var require_lib4 = __commonJS({
 import { randomUUID as randomUUID5 } from "node:crypto";
 
 // src/shared/model.ts
+function normalizeEnvironment(value) {
+  return value === "development" || value === "staging" || value === "production" ? value : "";
+}
 var SECRET_KEYS = [
   "password",
   "awsSecretAccessKey",
@@ -75282,6 +75285,7 @@ function emptyConnection(id, now) {
       extra: ""
     },
     readOnly: false,
+    environment: "",
     createdAt: now,
     updatedAt: now
   };
@@ -76197,6 +76201,7 @@ function mergeDefaults(base, value) {
 function fromStudio(raw, base, newId) {
   const def = mergeDefaults(base(newId()), raw);
   def.group = normalizeGroup(def.group);
+  def.environment = normalizeEnvironment(def.environment);
   const warnings = [];
   if (def.tls.ca.kind === "inline") {
     def.tls.ca = { kind: "none" };
@@ -81017,6 +81022,7 @@ function withDefaults(raw) {
     ...base,
     ...raw,
     group: normalizeGroup(raw.group),
+    environment: normalizeEnvironment(raw.environment),
     auth: { ...base.auth, ...raw.auth },
     tls: { ...base.tls, ...raw.tls },
     ssh: { ...base.ssh, ...raw.ssh },
@@ -83253,6 +83259,7 @@ function activate(orca) {
         topology: d6.topology,
         connected: pool?.isOpen(d6.id) ?? false,
         readOnly: d6.readOnly,
+        ...d6.environment ? { environment: d6.environment } : {},
         resumable: secretsProtection === "os-keyring" && !(d6.auth.mechanism === "MONGODB-OIDC" && d6.auth.oidcFlow === "browser")
       })),
       favourites,
@@ -83325,6 +83332,7 @@ function activate(orca) {
     next.name = next.name.trim();
     const others = (await store.list()).filter((d6) => d6.id !== next.id);
     next.group = canonicalGroup(normalizeGroup(next.group), existingGroups(others));
+    next.environment = normalizeEnvironment(next.environment);
     const errors = validateConnection(next, await store.secretFlags(existing ? next.id : void 0, secrets));
     if (errors.length) return { ok: false, errors };
     await store.applySecrets(next.id, secrets);

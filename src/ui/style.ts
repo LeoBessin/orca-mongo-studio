@@ -489,6 +489,24 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-tree-twisty .ms-icon { transition: transform .15s; }
 .ms-tree-twisty[data-expanded=true] .ms-icon { transform: rotate(90deg); }
 .ms-treeitem > .ms-icon { color: var(--orca-muted-foreground); }
+/* A row's marks: its status dot in the icon's place, its icon coloured by kind, tags after its
+   label, and its description on the right, in figures that line up. */
+.ms-tree-status { display: flex; align-items: center; justify-content: center; width: 16px; flex: none; }
+.ms-treeitem > .ms-icon.ms-tone-accent { color: var(--ms-brand); } .ms-treeitem > .ms-icon.ms-tone-blue { color: var(--ms-syn-function); }
+.ms-treeitem > .ms-icon.ms-tone-violet { color: var(--ms-syn-keyword); } .ms-treeitem > .ms-icon.ms-tone-amber { color: var(--ms-syn-type); }
+.ms-treeitem > .ms-icon.ms-tone-orange { color: var(--ms-syn-number); } .ms-treeitem > .ms-icon.ms-tone-pink { color: var(--ms-brand-violet); }
+.ms-tree-tag {
+  flex: none; padding: 0 5px; border-radius: 4px; font-size: 10px; line-height: 16px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+  color: var(--ms-muted-text); background: var(--ms-sunken);
+}
+.ms-tree-tag[data-tone=success] { color: var(--ms-success-text); background: var(--ms-success-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ms-success) 35%, transparent); }
+.ms-tree-tag[data-tone=warning] { color: var(--ms-warning-text); background: var(--ms-warning-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ms-warning) 35%, transparent); }
+.ms-tree-tag[data-tone=danger] { color: var(--ms-danger-text); background: var(--ms-danger-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ms-danger) 35%, transparent); }
+.ms-tree-desc { margin-left: auto; padding-left: 8px; font-size: 12px; color: var(--ms-muted-text); font-variant-numeric: tabular-nums; }
+/* A heading row (a group): small capitals in muted text, apart from the rows above it. */
+.ms-treeitem[data-heading=true] { margin-top: 6px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ms-muted-text); }
+.ms-treeitem[data-heading=true]:first-child { margin-top: 0; }
+.ms-treeitem[data-heading=true] > .ms-icon { width: 14px; height: 14px; }
 .ms-tree-loading { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; color: var(--ms-muted-text); flex: none; }
 
 /* Code */

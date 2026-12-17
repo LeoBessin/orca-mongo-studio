@@ -8,6 +8,7 @@ import { isObject, toJson } from './json'
 import {
   cloneDef,
   emptyConnection,
+  normalizeEnvironment,
   SECRET_KEYS,
   type ConnectionDef,
   type SecretDraft,
@@ -183,6 +184,7 @@ function withDefaults(raw: ConnectionDef): ConnectionDef {
     ...base,
     ...raw,
     group: normalizeGroup(raw.group),
+    environment: normalizeEnvironment(raw.environment),
     auth: { ...base.auth, ...raw.auth },
     tls: { ...base.tls, ...raw.tls },
     ssh: { ...base.ssh, ...raw.ssh },

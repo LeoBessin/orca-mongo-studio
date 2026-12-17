@@ -131,7 +131,9 @@ describe('colour contrast', () => {
         ['a switch\'s knob on the accent', t.background, teal, 3],
         ['violet, in the accent\'s edge', violet, t.background, 3],
         ['a header tile\'s icon on its well', teal, mix(t.foreground, SUNKEN_PCT, t.background), 3],
-        ['a connected dot', STATUS[scheme].success, t.background, 3]
+        ['a connected dot', STATUS[scheme].success, t.background, 3],
+        // A tree icon coloured by kind (the syntax colours and the accent), on a selected row too.
+        ...[...Object.values(SYNTAX[scheme]), teal, violet].map((c) => ['a tree icon on a selected row', c, mix(teal, SELECTED_HOVER_PCT, t.background), 3] as const)
       ] as const) {
         if (contrast(fg, bg) < need) failures.push(`${what} ${fg} on ${bg}: ${contrast(fg, bg).toFixed(2)}`)
       }

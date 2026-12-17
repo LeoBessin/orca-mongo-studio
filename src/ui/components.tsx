@@ -1176,6 +1176,7 @@ export function Tree(props: TreeProps) {
             aria-disabled={row.item.disabled || undefined}
             tabIndex={row === tabStop ? 0 : -1}
             data-current={selection.value === row.item.key}
+            data-heading={row.item.heading || undefined}
             style={{ paddingLeft: `${(row.level - 1) * 12 + 4}px` }}
             onFocus={() => setFocused(row.item.key)}
             onContextMenu={(e) => {
@@ -1220,7 +1221,11 @@ export function Tree(props: TreeProps) {
             >
               {row.expandable ? <Icon name="ms-chevron" /> : null}
             </span>
-            {row.item.icon ? <Icon name={row.item.icon} /> : null}
+            {row.item.status ? (
+              <span class="ms-tree-status"><StatusDot on={row.item.status.on} label={row.item.status.label} /></span>
+            ) : row.item.icon ? (
+              <Icon name={row.item.icon} {...(row.item.iconTone ? { class: `ms-tone-${row.item.iconTone}` } : {})} />
+            ) : null}
             {row.item.field ? (
               <>
                 <span class="ms-tree-name">{row.item.field.name}</span>
@@ -1230,7 +1235,8 @@ export function Tree(props: TreeProps) {
             ) : (
               <>
                 <span class="ms-truncate">{row.item.label}</span>
-                {row.item.description ? <span class="ms-truncate ms-xs ms-muted">{row.item.description}</span> : null}
+                {row.item.tags?.map((tag) => <span key={tag.label} class="ms-tree-tag" data-tone={tag.tone ?? 'neutral'}>{tag.label}</span>)}
+                {row.item.description ? <span class="ms-tree-desc ms-truncate">{row.item.description}</span> : null}
               </>
             )}
           </div>

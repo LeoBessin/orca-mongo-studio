@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import type { OrcaWorkerApi } from 'orca/worker'
 import type { CollectionKind, ConnectionsState, ImportReport, SaveResult } from './protocol'
-import { cloneDef, connectionSubtitle, emptyConnection, validateConnection, type ConnectionDef } from './shared/model'
+import { cloneDef, connectionSubtitle, emptyConnection, normalizeEnvironment, validateConnection, type ConnectionDef } from './shared/model'
 import { canonicalGroup, existingGroups, normalizeGroup } from './shared/groups'
 import { exportableTasks, exportConnections, importConnections, resolveTasks } from './shared/transfer'
 import {
@@ -79,6 +79,7 @@ export default function activate(orca: OrcaWorkerApi): void {
         topology: d.topology,
         connected: pool?.isOpen(d.id) ?? false,
         readOnly: d.readOnly,
+        ...(d.environment ? { environment: d.environment } : {}),
         resumable: secretsProtection === 'os-keyring' && !(d.auth.mechanism === 'MONGODB-OIDC' && d.auth.oidcFlow === 'browser')
       })),
       favourites,
@@ -160,6 +161,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     next.name = next.name.trim()
     const others = (await store.list()).filter((d) => d.id !== next.id)
     next.group = canonicalGroup(normalizeGroup(next.group), existingGroups(others))
+    next.environment = normalizeEnvironment(next.environment)
     const errors = validateConnection(next, await store.secretFlags(existing ? next.id : undefined, secrets))
     if (errors.length) return { ok: false, errors }
     await store.applySecrets(next.id, secrets)

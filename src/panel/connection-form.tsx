@@ -16,6 +16,7 @@ import {
   RadioGroup,
   read,
   Row,
+  Segmented,
   Select,
   set,
   Switch,
@@ -33,6 +34,7 @@ import {
   usesPassword,
   type AuthMechanism,
   type ConnectionDef,
+  type Environment,
   type HostPort,
   type PemSource,
   type ReadPreferenceMode,
@@ -448,6 +450,13 @@ function groupField(def: ConnectionDef): UiNode {
   )
 }
 
+const ENVIRONMENT_OPTIONS: { value: Environment; label: string }[] = [
+  { value: '', label: 'None' },
+  { value: 'development', label: 'Development' },
+  { value: 'staging', label: 'Staging' },
+  { value: 'production', label: 'Production' }
+]
+
 export function ConnectionForm(): UiNode {
   const def = read(formDef)
   if (!def) return null
@@ -466,6 +475,9 @@ export function ConnectionForm(): UiNode {
           <Switch label="Read only" checked={def.readOnly} onChange={(v) => editMeta((d) => (d.readOnly = v))} />
           <Text muted size="xs">Mongo Studio refuses every change through this connection: edits, imports, copies into it, administration and shell writes. Reading, exporting and comparing still work.</Text>
         </Box>
+        <Field label="Environment" description="A tag on the connection in the tree: production in red, staging in amber, development in green.">
+          <Segmented label="Environment" value={def.environment} options={ENVIRONMENT_OPTIONS} fill onChange={(v) => editMeta((d) => (d.environment = v))} />
+        </Field>
         <RadioGroup
           label="Edit as"
           orientation="horizontal"

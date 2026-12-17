@@ -305,11 +305,20 @@ export type TableProps = Leaf & {
   onLoadMore?: () => void
   menu?: (target: TableMenuTarget) => Menu
 }
+export type TreeIconTone = 'accent' | 'blue' | 'violet' | 'amber' | 'orange' | 'pink'
 export type TreeItem = {
   key: string
   label: string
   description?: string
   icon?: IconName
+  /** The icon's colour, so kinds of items tell apart at a glance. */
+  iconTone?: TreeIconTone
+  /** A dot in place of the icon, for whether the item is up (a connection). */
+  status?: { on: boolean; label: string }
+  /** Short marks after the label (`PROD`, `view`, `capped`), each in a tone. */
+  tags?: readonly { label: string; tone?: 'neutral' | 'success' | 'warning' | 'danger' }[]
+  /** A row that heads the items under it (a group): small capitals, its count on the right. */
+  heading?: boolean
   /** A field: its name and its value drawn apart, the value coloured by its kind, and `tag` (its
    *  type) at the row's end. `label` stays the item's name for menus and assistive technology. */
   field?: { name: string; value: ValueCell; tag?: string }

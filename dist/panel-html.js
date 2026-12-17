@@ -2530,6 +2530,7 @@ function Tree(props) {
         "aria-disabled": row.item.disabled || void 0,
         tabIndex: row === tabStop ? 0 : -1,
         "data-current": selection.value === row.item.key,
+        "data-heading": row.item.heading || void 0,
         style: { paddingLeft: `${(row.level - 1) * 12 + 4}px` },
         onFocus: () => setFocused(row.item.key),
         onContextMenu: (e3) => {
@@ -2576,14 +2577,15 @@ function Tree(props) {
               children: row.expandable ? /* @__PURE__ */ u3(Icon, { name: "ms-chevron" }) : null
             }
           ),
-          row.item.icon ? /* @__PURE__ */ u3(Icon, { name: row.item.icon }) : null,
+          row.item.status ? /* @__PURE__ */ u3("span", { class: "ms-tree-status", children: /* @__PURE__ */ u3(StatusDot, { on: row.item.status.on, label: row.item.status.label }) }) : row.item.icon ? /* @__PURE__ */ u3(Icon, { name: row.item.icon, ...row.item.iconTone ? { class: `ms-tone-${row.item.iconTone}` } : {} }) : null,
           row.item.field ? /* @__PURE__ */ u3(S, { children: [
             /* @__PURE__ */ u3("span", { class: "ms-tree-name", children: row.item.field.name }),
             /* @__PURE__ */ u3(Value, { value: row.item.field.value }),
             row.item.field.tag ? /* @__PURE__ */ u3("span", { class: "ms-type-tag", "data-kind": row.item.field.value.kind, children: row.item.field.tag }) : null
           ] }) : /* @__PURE__ */ u3(S, { children: [
             /* @__PURE__ */ u3("span", { class: "ms-truncate", children: row.item.label }),
-            row.item.description ? /* @__PURE__ */ u3("span", { class: "ms-truncate ms-xs ms-muted", children: row.item.description }) : null
+            row.item.tags?.map((tag) => /* @__PURE__ */ u3("span", { class: "ms-tree-tag", "data-tone": tag.tone ?? "neutral", children: tag.label }, tag.label)),
+            row.item.description ? /* @__PURE__ */ u3("span", { class: "ms-tree-desc ms-truncate", children: row.item.description }) : null
           ] })
         ]
       },
@@ -32032,6 +32034,7 @@ function emptyConnection(id2, now) {
       extra: ""
     },
     readOnly: false,
+    environment: "",
     createdAt: now,
     updatedAt: now
   };
@@ -32596,6 +32599,7 @@ function editUri(text) {
     next.name = current.name;
     next.group = current.group;
     next.readOnly = current.readOnly;
+    next.environment = current.environment;
     next.ssh = current.ssh;
     if (next.tls.ca.kind === "none" && current.tls.ca.kind === "inline") next.tls.ca = current.tls.ca;
     if (next.tls.clientCert.kind === "none" && current.tls.clientCert.kind === "inline") next.tls.clientCert = current.tls.clientCert;
@@ -42183,6 +42187,12 @@ function groupField(def) {
     ] }) : null
   ] });
 }
+var ENVIRONMENT_OPTIONS = [
+  { value: "", label: "None" },
+  { value: "development", label: "Development" },
+  { value: "staging", label: "Staging" },
+  { value: "production", label: "Production" }
+];
 function ConnectionForm() {
   const def = read(formDef);
   if (!def) return null;
@@ -42200,6 +42210,7 @@ function ConnectionForm() {
         /* @__PURE__ */ u3(Switch, { label: "Read only", checked: def.readOnly, onChange: (v3) => editMeta((d3) => d3.readOnly = v3) }),
         /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Mongo Studio refuses every change through this connection: edits, imports, copies into it, administration and shell writes. Reading, exporting and comparing still work." })
       ] }),
+      /* @__PURE__ */ u3(Field, { label: "Environment", description: "A tag on the connection in the tree: production in red, staging in amber, development in green.", children: /* @__PURE__ */ u3(Segmented, { label: "Environment", value: def.environment, options: ENVIRONMENT_OPTIONS, fill: true, onChange: (v3) => editMeta((d3) => d3.environment = v3) }) }),
       /* @__PURE__ */ u3(
         RadioGroup,
         {
@@ -42711,7 +42722,7 @@ var ICONS2 = {
   conn: "database",
   db: "layers",
   coll: "file-text",
-  view: "filter",
+  view: "eye",
   timeseries: "activity",
   bucket: "package",
   indexes: "zap",
@@ -42722,9 +42733,29 @@ var ICONS2 = {
   role: "flag",
   message: "info"
 };
+var TONES = { db: "blue", coll: "accent", view: "violet", timeseries: "orange", bucket: "amber", index: "amber" };
+function kindTags(node2) {
+  const parts = node2.description ? node2.description.split(" · ") : [];
+  const tags2 = [];
+  const rest = parts.filter((p3) => {
+    if (node2.kind === "coll" && p3 === "capped") return tags2.push({ label: "capped" }), false;
+    if (node2.kind === "timeseries" && p3 === "time-series") return tags2.push({ label: "time series" }), false;
+    if (node2.kind === "bucket" && p3 === "GridFS") return tags2.push({ label: "GridFS" }), false;
+    return true;
+  });
+  if (node2.kind === "view") {
+    tags2.push({ label: "view" });
+    return { tags: tags2, description: node2.description?.replace(/^view on /, "on ") };
+  }
+  return { tags: tags2, description: rest.length ? rest.join(" · ") : void 0 };
+}
 function nodeItem(node2) {
   const item = { key: node2.key, label: node2.label, icon: ICONS2[node2.kind] };
-  if (node2.description) item.description = node2.description;
+  const tone = TONES[node2.kind];
+  if (tone) item.iconTone = tone;
+  const { tags: tags2, description } = kindTags(node2);
+  if (tags2.length) item.tags = tags2;
+  if (description) item.description = description;
   if (node2.disabled) item.disabled = true;
   if (node2.hasChildren) {
     const loaded = read(children)[node2.key];
@@ -42737,14 +42768,16 @@ function nodeItem(node2) {
 function errorItem(parent, message) {
   return { key: `${parent}/message:error`, label: message, icon: "error", disabled: true };
 }
+var ENVIRONMENT_TAGS = {
+  production: { label: "prod", tone: "danger" },
+  staging: { label: "staging", tone: "warning" },
+  development: { label: "dev", tone: "success" }
+};
 function connectionItem(c4) {
-  return nodeItem({
-    key: `conn:${encodeURIComponent(c4.id)}`,
-    kind: "conn",
-    label: c4.name,
-    description: [c4.subtitle, c4.readOnly ? "read only" : "", c4.connected ? "connected" : ""].filter(Boolean).join(" · "),
-    hasChildren: true
-  });
+  const item = nodeItem({ key: `conn:${encodeURIComponent(c4.id)}`, kind: "conn", label: c4.name, description: c4.subtitle, hasChildren: true });
+  item.status = { on: c4.connected, label: c4.connected ? "Connected" : "Not connected" };
+  item.tags = [...c4.environment ? [ENVIRONMENT_TAGS[c4.environment]] : [], ...c4.readOnly ? [{ label: "read only" }] : []];
+  return item;
 }
 function filterItems2(items2, text) {
   if (!text) return [...items2];
@@ -42767,6 +42800,7 @@ function treeItems2() {
       key: "favourites",
       label: "Favourites",
       icon: "star",
+      heading: true,
       description: String(state.favourites.length),
       children: state.favourites.map((f4) => ({ key: `${FAV_PREFIX}${f4.key}`, label: f4.label, description: f4.path, icon: ICONS2[f4.kind] }))
     });
@@ -42776,7 +42810,7 @@ function treeItems2() {
   for (const g3 of read(savedGroups)) {
     const members = g3.ids.map((id2) => byId.get(id2)).filter((c4) => Boolean(c4));
     for (const id2 of g3.ids) grouped.add(id2);
-    items2.push({ key: `${GROUP_PREFIX}${encodeURIComponent(g3.name)}`, label: g3.name, icon: "folder", description: String(members.length), children: members.map(connectionItem) });
+    items2.push({ key: `${GROUP_PREFIX}${encodeURIComponent(g3.name)}`, label: g3.name, icon: "folder", heading: true, description: String(members.length), children: members.map(connectionItem) });
   }
   items2.push(...state.connections.filter((c4) => !grouped.has(c4.id)).map(connectionItem));
   return filterItems2(items2, read(filter).trim());
@@ -43514,6 +43548,24 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-tree-twisty .ms-icon { transition: transform .15s; }
 .ms-tree-twisty[data-expanded=true] .ms-icon { transform: rotate(90deg); }
 .ms-treeitem > .ms-icon { color: var(--orca-muted-foreground); }
+/* A row's marks: its status dot in the icon's place, its icon coloured by kind, tags after its
+   label, and its description on the right, in figures that line up. */
+.ms-tree-status { display: flex; align-items: center; justify-content: center; width: 16px; flex: none; }
+.ms-treeitem > .ms-icon.ms-tone-accent { color: var(--ms-brand); } .ms-treeitem > .ms-icon.ms-tone-blue { color: var(--ms-syn-function); }
+.ms-treeitem > .ms-icon.ms-tone-violet { color: var(--ms-syn-keyword); } .ms-treeitem > .ms-icon.ms-tone-amber { color: var(--ms-syn-type); }
+.ms-treeitem > .ms-icon.ms-tone-orange { color: var(--ms-syn-number); } .ms-treeitem > .ms-icon.ms-tone-pink { color: var(--ms-brand-violet); }
+.ms-tree-tag {
+  flex: none; padding: 0 5px; border-radius: 4px; font-size: 10px; line-height: 16px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+  color: var(--ms-muted-text); background: var(--ms-sunken);
+}
+.ms-tree-tag[data-tone=success] { color: var(--ms-success-text); background: var(--ms-success-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ms-success) 35%, transparent); }
+.ms-tree-tag[data-tone=warning] { color: var(--ms-warning-text); background: var(--ms-warning-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ms-warning) 35%, transparent); }
+.ms-tree-tag[data-tone=danger] { color: var(--ms-danger-text); background: var(--ms-danger-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ms-danger) 35%, transparent); }
+.ms-tree-desc { margin-left: auto; padding-left: 8px; font-size: 12px; color: var(--ms-muted-text); font-variant-numeric: tabular-nums; }
+/* A heading row (a group): small capitals in muted text, apart from the rows above it. */
+.ms-treeitem[data-heading=true] { margin-top: 6px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ms-muted-text); }
+.ms-treeitem[data-heading=true]:first-child { margin-top: 0; }
+.ms-treeitem[data-heading=true] > .ms-icon { width: 14px; height: 14px; }
 .ms-tree-loading { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; color: var(--ms-muted-text); flex: none; }
 
 /* Code */

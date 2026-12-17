@@ -32,6 +32,16 @@ test('export carries no secrets and import restores the definition', () => {
   assert.match(back.def.id, /^new-/)
 })
 
+test('an environment travels with its connection; an unknown one arrives as none', () => {
+  const prod = emptyConnection('a', 1)
+  prod.name = 'Prod'
+  prod.environment = 'production'
+  const json = exportConnections([prod], 0)
+  assert.equal(importConnections(json, newId, 5, base).items[0]!.def.environment, 'production')
+  const odd = json.replace('"production"', '"live"')
+  assert.equal(importConnections(odd, newId, 5, base).items[0]!.def.environment, '')
+})
+
 test('imports Compass exports', () => {
   const compass = JSON.stringify({
     type: 'Compass Connections',

@@ -77,6 +77,16 @@ export type ConnectionOptions = {
   extra: string
 }
 
+/** What a connection is for, as a tag on it in the tree: production in red, staging in amber,
+ *  development in green, so working on the wrong one is harder to miss. '' is none. */
+export type Environment = '' | 'development' | 'staging' | 'production'
+export const ENVIRONMENT_LABELS: Record<Exclude<Environment, ''>, string> = { development: 'Development', staging: 'Staging', production: 'Production' }
+
+/** A saved or imported value as an Environment; anything else is none. */
+export function normalizeEnvironment(value: unknown): Environment {
+  return value === 'development' || value === 'staging' || value === 'production' ? value : ''
+}
+
 export type ConnectionDef = {
   id: string
   name: string
@@ -91,6 +101,7 @@ export type ConnectionDef = {
   options: ConnectionOptions
   /** Mongo Studio refuses every change through this connection (enforced in the worker). */
   readOnly: boolean
+  environment: Environment
   createdAt: number
   updatedAt: number
 }
@@ -162,6 +173,7 @@ export function emptyConnection(id: string, now: number): ConnectionDef {
       extra: ''
     },
     readOnly: false,
+    environment: '',
     createdAt: now,
     updatedAt: now
   }
