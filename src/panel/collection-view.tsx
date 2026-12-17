@@ -10,6 +10,7 @@ import {
   IconButton,
   Input,
   MOD_KEY,
+  PageHeader,
   read,
   Row,
   Segmented,
@@ -70,7 +71,7 @@ import { guard } from './guard'
 import { CodeSection, tabOperation } from './shell-view'
 import { Results } from './results-view'
 import { connections } from './state'
-import { PlaceLine } from './place-view'
+import { collectionStats, PlaceLine } from './place-view'
 import { settings } from './settings-state'
 import { COLLECTION_PLACES, TabNoticeView } from './notice-view'
 import { GAP } from './layout'
@@ -356,14 +357,15 @@ export function CollectionTab({ id }: { id: string }): UiNode {
   // error; the results with what acts on them; then the sections that open on demand.
   return (
     <Box gap="md">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{nsLabel(t.ns)}</Text>
-          <PlaceLine places={[{ connectionId: t.ns.connectionId, writes: t.kind !== 'view' }]} />
-          {KIND_LABEL[t.kind] ? <Row gap="xs"><Badge tone={t.kind === 'view' ? 'warning' : 'neutral'}>{KIND_LABEL[t.kind]}</Badge></Row> : null}
-        </Box>
-        <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
-      </Row>
+      <PageHeader
+        icon={t.kind === 'view' ? 'eye' : t.kind === 'timeseries' ? 'activity' : 'file-text'}
+        title={nsLabel(t.ns)}
+        place={<PlaceLine places={[{ connectionId: t.ns.connectionId, writes: t.kind !== 'view' }]} />}
+        stats={collectionStats(t.ns)}
+        actions={<IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />}
+      >
+        {KIND_LABEL[t.kind] ? <Badge tone={t.kind === 'view' ? 'warning' : 'neutral'}>{KIND_LABEL[t.kind]}</Badge> : null}
+      </PageHeader>
       <Box gap="sm">
         <QueryBar t={t} />
         <Toolbar label="Query actions" gap="xs">

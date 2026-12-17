@@ -255,6 +255,22 @@ describe('notice places', () => {
 })
 
 describe('collection tabs', () => {
+  test("the header says where the tab works, whether its connection is up, and the collection's figures as the tree read them", async () => {
+    const { host } = setup({
+      'tree.children': ({ key }: { key: string }) =>
+        key === 'conn:c1'
+          ? { nodes: [{ key: 'conn:c1/db:shop', kind: 'db', label: 'shop', hasChildren: true }] }
+          : { nodes: [{ key: 'conn:c1/db:shop/coll:orders', kind: 'coll', label: 'orders', description: '20,000 docs · 9.6 MB · capped', hasChildren: true }] }
+    })
+    const view = await openOrders(host)
+    const header = view.find({ type: 'PageHeader' })!
+    assert.equal(header.props.title, 'shop.orders')
+    assert.equal(header.props.icon, 'file-text')
+    assert.deepEqual(header.props.stats, [{ value: '20,000', label: 'docs' }, { value: '9.6', label: 'MB' }, { label: 'capped' }])
+    assert.deepEqual(view.find({ type: 'StatusDot' })!.props, { on: true, label: 'Connected' })
+    assert.ok(view.find({ text: 'Local dev' }), 'the place, above the title')
+  })
+
   test('opening a collection runs it and shows a table with the count', async () => {
     const { host, calls } = setup()
     const view = await openOrders(host)
@@ -949,7 +965,8 @@ describe('collection tabs', () => {
     assert.deepEqual(gets, [oid(1)], 'the document is read whole from the server')
     assert.equal(view.find({ label: 'Filter' }), null, 'a document tab has no query')
     assert.ok(view.find({ text: "ObjectId('6542f1a2b3c4d5e6f7a8b901')" }))
-    assert.ok(view.find({ text: 'Local dev › shop.orders · 6 fields' }))
+    assert.ok(view.find({ text: 'Local dev › shop.orders' }))
+    assert.deepEqual(view.find({ type: 'PageHeader' })!.props.stats, [{ value: '6', label: 'fields' }])
     const fields = { type: 'Tree', label: 'Fields' }
     const labels = (): string[] => (view.find(fields)!.props.items as { label: string }[]).map((i) => i.label)
     assert.deepEqual(labels().slice(0, 3), ['_id: ObjectId(6542f1a2b3c4d5e6f7a8b901)', 'status: pending', 'total: 20.5'])

@@ -8,8 +8,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hook
 import type {
   BadgeProps, BoxProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, CollapsibleProps, EmptyStateProps, FieldProps,
   GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyHintsProps, KeysProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
-  MarkdownProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
-  SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
+  MarkdownProps, PageHeaderProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
+  SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatusDotProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
   TextProps, TipProps, ToolbarProps, TreeItem, TreeProps, ValueCell
 } from './types'
 import { Icon } from './icons'
@@ -268,6 +268,35 @@ export function Badge({ tone, children }: BadgeProps & Kids) {
 }
 
 // ---- Containers ----
+
+/** A tab's header. The title is a heading for assistive technology, drawn by Text. */
+export function PageHeader({ icon, title, place, stats, actions, children }: PageHeaderProps & Kids) {
+  const kids = flatten(children)
+  return (
+    <header class="ms-page-header">
+      <span class="ms-page-tile" aria-hidden="true"><Icon name={icon} /></span>
+      <div class="ms-page-heading">
+        {place ? <div class="ms-page-place">{place}</div> : null}
+        <div role="heading" aria-level={1} class="ms-page-title">
+          <Text size="md" weight="semibold" truncate>{title}</Text>
+        </div>
+        {stats?.length || kids.length ? (
+          <div class="ms-page-chips">
+            {(stats ?? []).map((s, i) => (
+              <span key={i} class="ms-stat">{s.value ? <b>{s.value}</b> : null}{s.label}</span>
+            ))}
+            {children}
+          </div>
+        ) : null}
+      </div>
+      {actions ? <div class="ms-page-actions">{actions}</div> : null}
+    </header>
+  )
+}
+
+export function StatusDot({ on, label }: StatusDotProps) {
+  return <span class="ms-status-dot" data-on={on} role="img" aria-label={label} title={label} />
+}
 
 export function Card({ title, description, children }: CardProps & Kids) {
   return (

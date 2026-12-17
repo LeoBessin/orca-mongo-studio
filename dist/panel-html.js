@@ -452,6 +452,20 @@ var ArrowDown = [
   ["path", { d: "m19 12-7 7-7-7" }]
 ];
 
+// node_modules/lucide/dist/esm/icons/arrow-left-right.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var ArrowLeftRight = [
+  ["path", { d: "M8 3 4 7l4 4" }],
+  ["path", { d: "M4 7h16" }],
+  ["path", { d: "m16 21 4-4-4-4" }],
+  ["path", { d: "M20 17H4" }]
+];
+
 // node_modules/lucide/dist/esm/icons/arrow-up-down.js
 /**
  * @license lucide v0.577.0 - ISC
@@ -540,6 +554,18 @@ var Bot = [
   ["path", { d: "M20 14h2" }],
   ["path", { d: "M15 13v2" }],
   ["path", { d: "M9 13v2" }]
+];
+
+// node_modules/lucide/dist/esm/icons/braces.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var Braces = [
+  ["path", { d: "M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" }],
+  ["path", { d: "M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" }]
 ];
 
 // node_modules/lucide/dist/esm/icons/bug.js
@@ -741,6 +767,23 @@ var ExternalLink = [
   ["path", { d: "M15 3h6v6" }],
   ["path", { d: "M10 14 21 3" }],
   ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" }]
+];
+
+// node_modules/lucide/dist/esm/icons/eye.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var Eye = [
+  [
+    "path",
+    {
+      d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+    }
+  ],
+  ["circle", { cx: "12", cy: "12", r: "3" }]
 ];
 
 // node_modules/lucide/dist/esm/icons/file-text.js
@@ -1131,6 +1174,20 @@ var Search = [
   ["circle", { cx: "11", cy: "11", r: "8" }]
 ];
 
+// node_modules/lucide/dist/esm/icons/server.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var Server = [
+  ["rect", { width: "20", height: "8", x: "2", y: "2", rx: "2", ry: "2" }],
+  ["rect", { width: "20", height: "8", x: "2", y: "14", rx: "2", ry: "2" }],
+  ["line", { x1: "6", x2: "6.01", y1: "6", y2: "6" }],
+  ["line", { x1: "6", x2: "6.01", y1: "18", y2: "18" }]
+];
+
 // node_modules/lucide/dist/esm/icons/settings.js
 /**
  * @license lucide v0.577.0 - ISC
@@ -1224,6 +1281,20 @@ var Upload = [
   ["path", { d: "M12 3v12" }],
   ["path", { d: "m17 8-5-5-5 5" }],
   ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }]
+];
+
+// node_modules/lucide/dist/esm/icons/users.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var Users = [
+  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" }],
+  ["path", { d: "M16 3.128a4 4 0 0 1 0 7.744" }],
+  ["path", { d: "M22 21v-2a4 4 0 0 0-3-3.87" }],
+  ["circle", { cx: "9", cy: "7", r: "4" }]
 ];
 
 // node_modules/lucide/dist/esm/icons/wrench.js
@@ -1348,6 +1419,11 @@ var GLYPHS = {
   link: Link,
   // The panel's own glyphs, not in Orca's vocabulary.
   fullscreen: Maximize,
+  braces: Braces,
+  server: Server,
+  users: Users,
+  eye: Eye,
+  compare: ArrowLeftRight,
   "ms-chevron": ChevronRight,
   "ms-sort": ArrowUpDown,
   "ms-sort-asc": ArrowUp,
@@ -1786,6 +1862,27 @@ function Badge({ tone, children: children2 }) {
     default:
       return /* @__PURE__ */ u3("span", { class: "ms-badge", "data-variant": "secondary", children: children2 });
   }
+}
+function PageHeader({ icon, title, place, stats, actions, children: children2 }) {
+  const kids = flatten(children2);
+  return /* @__PURE__ */ u3("header", { class: "ms-page-header", children: [
+    /* @__PURE__ */ u3("span", { class: "ms-page-tile", "aria-hidden": "true", children: /* @__PURE__ */ u3(Icon, { name: icon }) }),
+    /* @__PURE__ */ u3("div", { class: "ms-page-heading", children: [
+      place ? /* @__PURE__ */ u3("div", { class: "ms-page-place", children: place }) : null,
+      /* @__PURE__ */ u3("div", { role: "heading", "aria-level": 1, class: "ms-page-title", children: /* @__PURE__ */ u3(Text, { size: "md", weight: "semibold", truncate: true, children: title }) }),
+      stats?.length || kids.length ? /* @__PURE__ */ u3("div", { class: "ms-page-chips", children: [
+        (stats ?? []).map((s3, i4) => /* @__PURE__ */ u3("span", { class: "ms-stat", children: [
+          s3.value ? /* @__PURE__ */ u3("b", { children: s3.value }) : null,
+          s3.label
+        ] }, i4)),
+        children2
+      ] }) : null
+    ] }),
+    actions ? /* @__PURE__ */ u3("div", { class: "ms-page-actions", children: actions }) : null
+  ] });
+}
+function StatusDot({ on, label }) {
+  return /* @__PURE__ */ u3("span", { class: "ms-status-dot", "data-on": on, role: "img", "aria-label": label, title: label });
 }
 function Card({ title, description, children: children2 }) {
   return /* @__PURE__ */ u3("div", { class: "ms-card", children: [
@@ -34191,10 +34288,22 @@ function PlaceLine({ places, detail }) {
   const byId = new Map((read(connections)?.connections ?? []).map((c4) => [c4.id, c4]));
   const locked = places.filter((p3) => p3.writes && byId.get(p3.connectionId)?.readOnly);
   const text = places.map((p3) => placeText(p3, byId.get(p3.connectionId)?.name ?? "Connection")).join(" · ");
+  const only = places.length === 1 ? byId.get(places[0].connectionId) : void 0;
   return /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", children: [
+    only ? /* @__PURE__ */ u3(StatusDot, { on: only.connected, label: only.connected ? "Connected" : "Not connected" }) : null,
     locked.map((p3) => /* @__PURE__ */ u3(Badge, { tone: "warning", children: p3.label ? `${p3.label} read only` : "Read only" }, `${p3.label ?? ""}${p3.connectionId}`)),
     /* @__PURE__ */ u3(Text, { size: "xs", muted: true, truncate: true, children: detail ? `${text} · ${detail}` : text })
   ] });
+}
+function collectionStats(ns) {
+  const loaded = read(children)[nodeKey([{ kind: "conn", name: ns.connectionId }, { kind: "db", name: ns.db }])];
+  if (loaded?.status !== "ok") return [];
+  const node2 = loaded.nodes.find((n3) => n3.label === ns.collection && (n3.kind === "coll" || n3.kind === "timeseries"));
+  if (!node2?.description) return [];
+  return node2.description.split(" · ").map((part) => {
+    const m4 = /^([\d.,]+)\s+(.+)$/.exec(part);
+    return m4 ? { value: m4[1], label: m4[2] } : { label: part };
+  });
 }
 
 // src/panel/layout.ts
@@ -34407,13 +34516,15 @@ function DatabaseTabView({ id: id2 }) {
   if (!t4 || t4.kind !== "database") return null;
   const ro = isReadOnly(t4.connectionId);
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: t4.isNew ? "New database" : `Database ${t4.db}` }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, ...t4.isNew ? { db: t4.newDb } : {}, writes: true }] })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.isNew ? "the new database" : t4.db}`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "database",
+        title: t4.isNew ? "New database" : `Database ${t4.db}`,
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, ...t4.isNew ? { db: t4.newDb } : {}, writes: true }] }),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.isNew ? "the new database" : t4.db}`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
+      }
+    ),
     t4.isNew ? null : /* @__PURE__ */ u3(Toolbar, { label: "Database actions", gap: "xs", children: [
       /* @__PURE__ */ u3(Button, { size: "sm", icon: "refresh", variant: "ghost", disabled: t4.loading, onPress: aguard(t4.id, () => loadDatabase(t4.id)), children: "Refresh" }),
       /* @__PURE__ */ u3(Button, { size: "sm", icon: "agent", variant: "ghost", onPress: aguard(t4.id, () => openUsers(t4.connectionId, t4.db)), children: "Users and roles" })
@@ -35245,17 +35356,19 @@ function ManageTabView({ id: id2 }) {
   const info = t4.info;
   const noIndexes = readonlyReason(t4);
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: `${t4.ns.db}.${t4.ns.collection}` }),
-        /* @__PURE__ */ u3(Row, { gap: "xs", children: [
-          /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, writes: true }] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "settings",
+        title: `${t4.ns.db}.${t4.ns.collection}`,
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, writes: true }] }),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close managing ${t4.ns.collection}`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) }),
+        children: [
           info ? /* @__PURE__ */ u3(Badge, { tone: "neutral", children: info.kind === "timeseries" ? "time series" : info.kind }) : null,
           info?.capped ? /* @__PURE__ */ u3(Badge, { tone: "neutral", children: "capped" }) : null
-        ] })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close managing ${t4.ns.collection}`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
-    ] }),
+        ]
+      }
+    ),
     /* @__PURE__ */ u3(Toolbar, { label: "Collection actions", gap: "xs", children: [
       /* @__PURE__ */ u3(Button, { size: "sm", icon: "refresh", variant: "ghost", disabled: t4.loading, onPress: aguard(t4.id, () => loadManage(t4.id)), children: "Refresh" }),
       /* @__PURE__ */ u3(Button, { size: "sm", icon: "open-external", variant: "ghost", onPress: aguard(t4.id, () => openNamespace(t4.ns, t4.collKind)), children: "Open" }),
@@ -35883,13 +35996,16 @@ function SchemaTabView({ id: id2 }) {
   const selected2 = r3?.fields.find((f4) => fieldKey(f4.path) === t4.selected);
   const expanded2 = new Set(t4.expanded);
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: `Schema of ${t4.ns.db}.${t4.ns.collection}` }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId }] })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close the schema of ${t4.ns.collection}`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "bar-chart-3",
+        title: `Schema of ${t4.ns.db}.${t4.ns.collection}`,
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId }] }),
+        stats: collectionStats(t4.ns),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close the schema of ${t4.ns.collection}`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
+      }
+    ),
     /* @__PURE__ */ u3(Row, { gap: "xs", align: "end", children: [
       /* @__PURE__ */ u3(Box, { grow: true, children: /* @__PURE__ */ u3(QueryCodeInput, { kind: "filter", multi: false, error: t4.filterError, box: { label: "Filter", placeholder: "{ status: 'shipped' }", value: t4.filter, invalid: Boolean(t4.filterError), onChange: (v3) => changeAdmin(t4.id, "schema", () => ({ filter: v3, filterError: void 0 })), onSubmit: () => void aguard(t4.id, () => analyze(t4.id))() } }) }),
       /* @__PURE__ */ u3(Select, { label: "Sample", value: String(t4.size), options: SAMPLE_SIZES.map((n3) => ({ value: String(n3), label: `${numberText2(n3)} documents` })), onChange: (v3) => changeAdmin(t4.id, "schema", () => ({ size: Number(v3) })) })
@@ -36104,17 +36220,19 @@ function ServerTabView({ id: id2 }) {
   if (!t4 || t4.kind !== "server") return null;
   const s3 = t4.status;
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: "Server" }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, writes: true }] }),
-        s3 ? /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", children: [
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "server",
+        title: "Server",
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, writes: true }] }),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: "Close the server status", variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) }),
+        children: s3 ? /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", children: [
           /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Read" }),
           /* @__PURE__ */ u3(RelativeTime, { at: s3.at, muted: true })
         ] }) : null
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: "Close the server status", variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
-    ] }),
+      }
+    ),
     /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
       /* @__PURE__ */ u3(Toolbar, { label: "Server actions", gap: "xs", children: /* @__PURE__ */ u3(Button, { size: "sm", icon: "refresh", variant: "ghost", disabled: t4.loading || t4.live, onPress: aguard(t4.id, () => loadStatus(t4.id)), children: "Refresh" }) }),
       /* @__PURE__ */ u3(Switch, { label: `Live, every ${LIVE_MS / 1e3} s`, checked: t4.live, onChange: (on) => void aguard(t4.id, () => setLive(t4.id, on))() })
@@ -36233,13 +36351,15 @@ function UsersTabView({ id: id2 }) {
   const c4 = t4.confirmDrop;
   const ro = isReadOnly(t4.connectionId);
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: `Users and roles in ${t4.db}` }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, writes: true }] })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close users and roles of ${t4.db}`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "users",
+        title: `Users and roles in ${t4.db}`,
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, writes: true }] }),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close users and roles of ${t4.db}`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
+      }
+    ),
     /* @__PURE__ */ u3(Toolbar, { label: "Users and roles actions", gap: "xs", children: [
       ro ? null : /* @__PURE__ */ u3(Button, { size: "sm", icon: "add", onPress: () => newUser(t4.id), children: "New user" }),
       ro ? null : /* @__PURE__ */ u3(Button, { size: "sm", icon: "add", variant: "ghost", onPress: () => newRole(t4.id), children: "New role" }),
@@ -37506,13 +37626,15 @@ function CompareTabView({ id: id2 }) {
   const problems = compareProblems(t4);
   const b2 = bNs(t4);
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: `Compare ${t4.a.db}.${t4.a.collection}` }),
-        /* @__PURE__ */ u3(PlaceLine, { places: comparePlaces(t4) })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: "Close the comparison", variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "compare",
+        title: `Compare ${t4.a.db}.${t4.a.collection}`,
+        place: /* @__PURE__ */ u3(PlaceLine, { places: comparePlaces(t4) }),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: "Close the comparison", variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
+      }
+    ),
     /* @__PURE__ */ u3(Other, { t: t4 }),
     /* @__PURE__ */ u3(QueryCodeInput, { kind: "filter", multi: false, error: t4.filterError, box: { label: "Filter (both sides)", value: t4.filter, placeholder: "{} for every document", invalid: Boolean(t4.filterError), onChange: (v3) => setCompare(t4.id, { filter: v3, filterError: void 0 }) } }),
     t4.filterError ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: t4.filterError }) : null,
@@ -37638,13 +37760,15 @@ function ExportTabView({ id: id2 }) {
   const many = t4.from.kind === "database";
   const copied2 = t4.job?.state?.status === "done" && t4.format === "collection" && !many;
   return /* @__PURE__ */ u3(Box, { gap: GAP.section, children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: t4.format === "collection" ? "Copy" : "Export" }),
-        /* @__PURE__ */ u3(PlaceLine, { places: exportPlaces(t4), detail: sourceDetail(t4) })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: "Close the export", variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: t4.format === "collection" ? "copy" : "upload",
+        title: t4.format === "collection" ? "Copy" : "Export",
+        place: /* @__PURE__ */ u3(PlaceLine, { places: exportPlaces(t4), detail: sourceDetail(t4) }),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: "Close the export", variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
+      }
+    ),
     /* @__PURE__ */ u3(QueryFields, { t: t4 }),
     t4.from.kind === "pipeline" ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "The pipeline as it was when Export was pressed. Export again from the aggregation tab after changing it." }) : null,
     /* @__PURE__ */ u3(RadioGroup, { label: "Format", value: t4.format, options: FORMATS, onChange: (v3) => setExport2(t4.id, { format: v3 }) }),
@@ -37944,13 +38068,15 @@ function GridfsTabView({ id: id2 }) {
   if (!t4 || t4.kind !== "gridfs") return null;
   const files2 = t4.files ?? [];
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: `GridFS ${t4.db}.${t4.bucket}` }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, writes: true }] })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close the ${t4.bucket} files`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "package",
+        title: `GridFS ${t4.db}.${t4.bucket}`,
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.connectionId, writes: true }] }),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close the ${t4.bucket} files`, variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
+      }
+    ),
     /* @__PURE__ */ u3(Row, { gap: "xs", align: "end", children: [
       /* @__PURE__ */ u3(Box, { grow: true, children: /* @__PURE__ */ u3(Input, { label: "Name contains", type: "search", value: t4.filter, placeholder: "invoice", onChange: (v3) => changeAdmin(t4.id, "gridfs", () => ({ filter: v3 })), onSubmit: () => void aguard(t4.id, () => loadFiles(t4.id))() }) }),
       /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Refresh the files", variant: "ghost", onPress: aguard(t4.id, () => loadFiles(t4.id)) })
@@ -38063,13 +38189,15 @@ function ImportTabView({ id: id2 }) {
   const problems = importProblems(t4);
   const ro = isReadOnly(t4.connectionId);
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: "Import" }),
-        /* @__PURE__ */ u3(PlaceLine, { places: importPlaces(t4) })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: "Close the import", variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "download",
+        title: "Import",
+        place: /* @__PURE__ */ u3(PlaceLine, { places: importPlaces(t4) }),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: "Close the import", variant: "ghost", size: "sm", onPress: () => closeAdmin(t4.id) })
+      }
+    ),
     /* @__PURE__ */ u3(Box, { columns: 2, gap: "xs", children: [
       /* @__PURE__ */ u3(Input, { label: "Database", value: t4.db, onChange: (v3) => setImport(t4.id, { db: v3 }) }),
       /* @__PURE__ */ u3(Input, { label: "Collection", value: t4.collection, placeholder: folder ? "One per file" : "Name", disabled: folder, onChange: (v3) => setImport(t4.id, { collection: v3 }) })
@@ -41023,17 +41151,17 @@ function AggregationTab({ id: id2 }) {
   if (!t4 || !a3) return null;
   const on = a3.stages.filter((s3) => s3.enabled).length;
   return /* @__PURE__ */ u3(Box, { gap: "md", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: aggTitle(t4) }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.ns.connectionId, writes: true }] }),
-        /* @__PURE__ */ u3(Row, { gap: "xs", children: [
-          /* @__PURE__ */ u3(Badge, { tone: "neutral", children: `${on} of ${a3.stages.length} stage${a3.stages.length === 1 ? "" : "s"} on` }),
-          t4.kind === "view" ? /* @__PURE__ */ u3(Badge, { tone: "warning", children: "On a view" }) : null
-        ] })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "layers",
+        title: aggTitle(t4),
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.ns.connectionId, writes: true }] }),
+        stats: [{ value: `${on} of ${a3.stages.length}`, label: `stage${a3.stages.length === 1 ? "" : "s"} on` }],
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) }),
+        children: t4.kind === "view" ? /* @__PURE__ */ u3(Badge, { tone: "warning", children: "On a view" }) : null
+      }
+    ),
     /* @__PURE__ */ u3(Box, { gap: "sm", children: [
       /* @__PURE__ */ u3(Toolbar, { label: "Pipeline actions", gap: "xs", children: [
         /* @__PURE__ */ u3(Button, { variant: "solid", tone: "accent", icon: "play", disabled: t4.loading, onPress: guard(t4.id, () => runPipeline(t4.id)), children: t4.loading ? "Running…" : "Run" }),
@@ -41206,13 +41334,15 @@ function DraftView({ t: t4 }) {
   const e3 = t4.editor?.kind === "doc" ? t4.editor : void 0;
   const { title, description } = e3 ? docEditorHeading(t4, e3) : { title: "Document inserted", description: "" };
   return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: title }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }] })
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "edit",
+        title,
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }] }),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
+      }
+    ),
     e3 ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: description }) : null,
     e3 ? /* @__PURE__ */ u3(DocEditorForm, { t: t4, e: e3 }) : null
   ] });
@@ -41298,16 +41428,19 @@ function DocumentView({ t: t4 }) {
   const editing = t4.editor?.kind === "doc" ? t4.editor : void 0;
   const heading2 = editing ? docEditorHeading(t4, editing) : void 0;
   return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: toShellInline(f4.id) }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }], ...doc3 ? { detail: `${Object.keys(doc3).length} fields` } : {} })
-      ] }),
-      /* @__PURE__ */ u3(Toolbar, { label: "Open document", gap: "xs", children: [
-        /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f4.loading, onPress: guard(t4.id, () => loadFocus(t4.id)) }),
-        /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
-      ] })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: "braces",
+        title: toShellInline(f4.id),
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ ...t4.ns, writes: true }] }),
+        stats: doc3 ? [{ value: String(Object.keys(doc3).length), label: Object.keys(doc3).length === 1 ? "field" : "fields" }] : [],
+        actions: /* @__PURE__ */ u3(Toolbar, { label: "Open document", gap: "xs", children: [
+          /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Read the document again", variant: "ghost", size: "sm", disabled: f4.loading, onPress: guard(t4.id, () => loadFocus(t4.id)) }),
+          /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
+        ] })
+      }
+    ),
     f4.deleted ? /* @__PURE__ */ u3(EmptyState, { icon: "delete", title: "Document deleted", description: `${toShellInline(f4.id)} is no longer in ${nsLabel(t4.ns)}.` }) : editing && heading2 ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
       /* @__PURE__ */ u3(Box, { gap: "none", children: [
         /* @__PURE__ */ u3(Heading, { level: 2, children: heading2.title }),
@@ -41657,14 +41790,17 @@ function CollectionTab({ id: id2 }) {
     ] });
   }
   return /* @__PURE__ */ u3(Box, { gap: "md", children: [
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", children: [
-      /* @__PURE__ */ u3(Box, { gap: "none", grow: true, children: [
-        /* @__PURE__ */ u3(Text, { weight: "semibold", truncate: true, children: nsLabel(t4.ns) }),
-        /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.ns.connectionId, writes: t4.kind !== "view" }] }),
-        KIND_LABEL[t4.kind] ? /* @__PURE__ */ u3(Row, { gap: "xs", children: /* @__PURE__ */ u3(Badge, { tone: t4.kind === "view" ? "warning" : "neutral", children: KIND_LABEL[t4.kind] }) }) : null
-      ] }),
-      /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) })
-    ] }),
+    /* @__PURE__ */ u3(
+      PageHeader,
+      {
+        icon: t4.kind === "view" ? "eye" : t4.kind === "timeseries" ? "activity" : "file-text",
+        title: nsLabel(t4.ns),
+        place: /* @__PURE__ */ u3(PlaceLine, { places: [{ connectionId: t4.ns.connectionId, writes: t4.kind !== "view" }] }),
+        stats: collectionStats(t4.ns),
+        actions: /* @__PURE__ */ u3(IconButton, { icon: "close", label: `Close ${t4.title}`, variant: "ghost", size: "sm", onPress: () => closeTab(t4.id) }),
+        children: KIND_LABEL[t4.kind] ? /* @__PURE__ */ u3(Badge, { tone: t4.kind === "view" ? "warning" : "neutral", children: KIND_LABEL[t4.kind] }) : null
+      }
+    ),
     /* @__PURE__ */ u3(Box, { gap: "sm", children: [
       /* @__PURE__ */ u3(QueryBar, { t: t4 }),
       /* @__PURE__ */ u3(Toolbar, { label: "Query actions", gap: "xs", children: [
@@ -43151,6 +43287,30 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-coll-trigger .ms-chev { transition: transform .15s; color: var(--orca-muted-foreground); }
 .ms-coll-trigger[aria-expanded=true] .ms-chev { transform: rotate(90deg); }
 .ms-coll-content { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; min-width: 0; }
+
+/* A tab's header: its icon in a tile with the accent's edge, where it works above its title, its
+   figures as chips under it, and its own actions on the right. */
+.ms-page-header { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.ms-page-tile {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; margin-top: 2px; color: var(--ms-brand);
+  border: 1px solid transparent; border-radius: calc(var(--ms-radius) + 3px);
+  background: linear-gradient(var(--ms-sunken), var(--ms-sunken)) padding-box, var(--ms-brand-edge) border-box;
+  box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--ms-brand) 45%, transparent);
+}
+.ms-page-tile .ms-icon { width: 18px; height: 18px; }
+.ms-page-heading { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ms-page-title { display: flex; min-width: 0; }
+.ms-page-place { display: flex; min-width: 0; }
+.ms-page-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; min-width: 0; }
+.ms-stat {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 9999px; white-space: nowrap;
+  border: 1px solid var(--orca-border); background: var(--ms-sunken); font-size: 12px; color: var(--ms-muted-text);
+}
+.ms-stat b { color: var(--orca-foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ms-page-actions { flex: none; display: flex; align-items: center; gap: 2px; }
+/* Connected: a filled dot with a soft ring; not connected: a hollow one. */
+.ms-status-dot { flex: none; width: 7px; height: 7px; border-radius: 9999px; background: var(--ms-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-success) 20%, transparent); }
+.ms-status-dot[data-on=false] { background: transparent; border: 1.5px solid var(--ms-muted-text); box-shadow: none; }
 
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }

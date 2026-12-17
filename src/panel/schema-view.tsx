@@ -11,6 +11,7 @@ import {
   files,
   IconButton,
   KeyValue,
+  PageHeader,
   Progress,
   RadioGroup,
   read,
@@ -32,7 +33,7 @@ import { NoticeBar } from './admin-notice'
 import { QueryCodeInput } from './code-input'
 import { openManage } from './manage-state'
 import { analyze, exportText, fieldKey, SAMPLE_SIZES, setExport, toggleField } from './schema-state'
-import { PlaceLine } from './place-view'
+import { collectionStats, PlaceLine } from './place-view'
 
 function treeItems(report: SchemaReport, parent: string, expanded: Set<string>): TreeItem[] {
   return report.fields
@@ -141,13 +142,13 @@ export function SchemaTabView({ id }: { id: string }): UiNode {
   const expanded = new Set(t.expanded)
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{`Schema of ${t.ns.db}.${t.ns.collection}`}</Text>
-          <PlaceLine places={[{ connectionId: t.connectionId }]} />
-        </Box>
-        <IconButton icon="close" label={`Close the schema of ${t.ns.collection}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="bar-chart-3"
+        title={`Schema of ${t.ns.db}.${t.ns.collection}`}
+        place={<PlaceLine places={[{ connectionId: t.connectionId }]} />}
+        stats={collectionStats(t.ns)}
+        actions={<IconButton icon="close" label={`Close the schema of ${t.ns.collection}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      />
       <Row gap="xs" align="end">
         <Box grow>
           <QueryCodeInput kind="filter" multi={false} error={t.filterError} box={{ label: 'Filter', placeholder: "{ status: 'shipped' }", value: t.filter, invalid: Boolean(t.filterError), onChange: (v) => changeAdmin(t.id, 'schema', () => ({ filter: v, filterError: undefined })), onSubmit: () => void aguard(t.id, () => analyze(t.id))() }} />

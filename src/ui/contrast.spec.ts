@@ -121,7 +121,9 @@ describe('colour contrast', () => {
         ['the accent (an underline, a switch, a row\'s edge) on the background', teal, t.background, 3],
         ['the accent on a card', teal, t.card, 3],
         ['a switch\'s knob on the accent', t.background, teal, 3],
-        ['violet, in the accent\'s edge', violet, t.background, 3]
+        ['violet, in the accent\'s edge', violet, t.background, 3],
+        ['a header tile\'s icon on its well', teal, mix(t.foreground, SUNKEN_PCT, t.background), 3],
+        ['a connected dot', STATUS[scheme].success, t.background, 3]
       ] as const) {
         if (contrast(fg, bg) < need) failures.push(`${what} ${fg} on ${bg}: ${contrast(fg, bg).toFixed(2)}`)
       }

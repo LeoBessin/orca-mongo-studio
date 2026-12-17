@@ -10,6 +10,7 @@ import {
   Input,
   KeyHints,
   KeyValue,
+  PageHeader,
   RadioGroup,
   read,
   Row,
@@ -274,13 +275,12 @@ export function DatabaseTabView({ id }: { id: string }): UiNode {
   const ro = isReadOnly(t.connectionId)
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{t.isNew ? 'New database' : `Database ${t.db}`}</Text>
-          <PlaceLine places={[{ connectionId: t.connectionId, ...(t.isNew ? { db: t.newDb } : {}), writes: true }]} />
-        </Box>
-        <IconButton icon="close" label={`Close ${t.isNew ? 'the new database' : t.db}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="database"
+        title={t.isNew ? 'New database' : `Database ${t.db}`}
+        place={<PlaceLine places={[{ connectionId: t.connectionId, ...(t.isNew ? { db: t.newDb } : {}), writes: true }]} />}
+        actions={<IconButton icon="close" label={`Close ${t.isNew ? 'the new database' : t.db}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      />
       {t.isNew ? null : (
         <Toolbar label="Database actions" gap="xs">
           <Button size="sm" icon="refresh" variant="ghost" disabled={t.loading} onPress={aguard(t.id, () => loadDatabase(t.id))}>Refresh</Button>

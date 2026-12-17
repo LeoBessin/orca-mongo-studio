@@ -290,6 +290,30 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-coll-trigger[aria-expanded=true] .ms-chev { transform: rotate(90deg); }
 .ms-coll-content { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; min-width: 0; }
 
+/* A tab's header: its icon in a tile with the accent's edge, where it works above its title, its
+   figures as chips under it, and its own actions on the right. */
+.ms-page-header { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.ms-page-tile {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; margin-top: 2px; color: var(--ms-brand);
+  border: 1px solid transparent; border-radius: calc(var(--ms-radius) + 3px);
+  background: linear-gradient(var(--ms-sunken), var(--ms-sunken)) padding-box, var(--ms-brand-edge) border-box;
+  box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--ms-brand) 45%, transparent);
+}
+.ms-page-tile .ms-icon { width: 18px; height: 18px; }
+.ms-page-heading { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ms-page-title { display: flex; min-width: 0; }
+.ms-page-place { display: flex; min-width: 0; }
+.ms-page-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; min-width: 0; }
+.ms-stat {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 9999px; white-space: nowrap;
+  border: 1px solid var(--orca-border); background: var(--ms-sunken); font-size: 12px; color: var(--ms-muted-text);
+}
+.ms-stat b { color: var(--orca-foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ms-page-actions { flex: none; display: flex; align-items: center; gap: 2px; }
+/* Connected: a filled dot with a soft ring; not connected: a hollow one. */
+.ms-status-dot { flex: none; width: 7px; height: 7px; border-radius: 9999px; background: var(--ms-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-success) 20%, transparent); }
+.ms-status-dot[data-on=false] { background: transparent; border: 1.5px solid var(--ms-muted-text); box-shadow: none; }
+
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }
 .ms-card-title { font-size: 14px; font-weight: 600; }

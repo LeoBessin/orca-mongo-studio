@@ -11,6 +11,7 @@ import {
   IconButton,
   Input,
   KeyValue,
+  PageHeader,
   read,
   RelativeTime,
   Row,
@@ -129,19 +130,19 @@ export function ServerTabView({ id }: { id: string }): UiNode {
   const s = t.status
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>Server</Text>
-          <PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />
-          {s ? (
-            <Row gap="xs" align="center">
-              <Text size="xs" muted>Read</Text>
-              <RelativeTime at={s.at} muted />
-            </Row>
-          ) : null}
-        </Box>
-        <IconButton icon="close" label="Close the server status" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="server"
+        title="Server"
+        place={<PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />}
+        actions={<IconButton icon="close" label="Close the server status" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      >
+        {s ? (
+          <Row gap="xs" align="center">
+            <Text size="xs" muted>Read</Text>
+            <RelativeTime at={s.at} muted />
+          </Row>
+        ) : null}
+      </PageHeader>
       <Row gap="xs" align="center" justify="between" wrap>
         <Toolbar label="Server actions" gap="xs">
           <Button size="sm" icon="refresh" variant="ghost" disabled={t.loading || t.live} onPress={aguard(t.id, () => loadStatus(t.id))}>Refresh</Button>

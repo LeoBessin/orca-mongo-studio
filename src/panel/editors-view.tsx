@@ -1,7 +1,7 @@
 // The field editor (one value, with an input that fits its BSON type, and the type as its own
 // choice), the document editor (the whole document as shell syntax or Extended JSON, in the
 // document's tab or a new document's) and the confirmation before deleting documents.
-import { Box, Button, Callout, Card, CodeInput, IconButton, Input, KeyHints, MOD_KEY, RadioGroup, Row, Select, Text, Textarea, type UiNode } from '../ui'
+import { Box, Button, Callout, Card, CodeInput, IconButton, Input, KeyHints, MOD_KEY, PageHeader, RadioGroup, Row, Select, Text, Textarea, type UiNode } from '../ui'
 import { BSON_TYPE_LABELS, bsonType, pathText, toShellInline } from '../shared/ejson-view'
 import { changeType, draftHint, EDIT_TYPES, valueFromDraft, type EditType, type FieldDraft } from '../shared/field-edit'
 import { documentCompletions } from '../shared/query-completions'
@@ -180,13 +180,12 @@ export function DraftView({ t }: { t: CollTab }): UiNode {
   const { title, description } = e ? docEditorHeading(t, e) : { title: 'Document inserted', description: '' }
   return (
     <Box gap={GAP.group}>
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{title}</Text>
-          <PlaceLine places={[{ ...t.ns, writes: true }]} />
-        </Box>
-        <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
-      </Row>
+      <PageHeader
+        icon="edit"
+        title={title}
+        place={<PlaceLine places={[{ ...t.ns, writes: true }]} />}
+        actions={<IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />}
+      />
       {e ? <Text size="xs" muted>{description}</Text> : null}
       {e ? <DocEditorForm t={t} e={e} /> : null}
     </Box>

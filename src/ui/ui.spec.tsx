@@ -4,7 +4,7 @@
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
 import { acceptCompletion, currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
-import { Field, KeyHints, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
+import { Field, KeyHints, PageHeader, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
 
@@ -262,6 +262,22 @@ describe('values coloured by kind', () => {
     )
     assert.equal(field.querySelector('.ms-type-tag')?.getAttribute('data-kind'), 'string')
     assert.ok(view.find({ type: 'Table', text: /6542f1a2b3c4d5e6f7a8b900/ }), 'found by its text')
+  })
+})
+
+describe('PageHeader', () => {
+  test('a tile, the place above a level-1 heading, figures and badges as chips, and its actions apart', async () => {
+    await page(() => (
+      <PageHeader icon="file-text" title="shop.orders" place={<span>Local dev</span>} stats={[{ value: '20,000', label: 'docs' }, { label: 'capped' }]} actions={<button type="button">Close</button>}>
+        <span class="badge">View</span>
+      </PageHeader>
+    ))
+    const h = document.querySelector<HTMLElement>('.ms-page-header')!
+    assert.ok(h.querySelector('.ms-page-tile svg'), 'the icon in its tile')
+    assert.equal(h.querySelector('.ms-page-place')?.textContent, 'Local dev')
+    assert.equal(h.querySelector('[role=heading][aria-level="1"]')?.textContent, 'shop.orders')
+    assert.deepEqual([...h.querySelectorAll('.ms-page-chips > *')].map((c) => c.textContent), ['20,000docs', 'capped', 'View'])
+    assert.equal(h.querySelector('.ms-page-actions')?.textContent, 'Close')
   })
 })
 

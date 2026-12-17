@@ -205,7 +205,7 @@ describe('aggregation tabs', () => {
     await view.selectRows(stages, [keys[1]!])
     await view.press({ label: 'Remove the stage' })
     assert.deepEqual(rows().map((r) => r.split(' ')[1]), ['$match', '$group'])
-    assert.ok(view.find({ text: '2 of 2 stages on' }))
+    assert.deepEqual(view.find({ type: 'PageHeader' })!.props.stats, [{ value: '2 of 2', label: 'stages on' }])
     // Changing the operator keeps what was typed.
     await view.select({ label: 'Stage' }, '$project')
     assert.equal(view.valueOf(value), "{ _id: '$status', n: { $sum: 1 } }")

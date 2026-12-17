@@ -1,7 +1,7 @@
 // A document's own tab: the document read whole from the server, as a Tree, Extended JSON or
 // shell syntax, with its edit, clone and delete actions. Edit document turns the tab into the
 // document's editor until it is saved or cancelled.
-import { Badge, Box, Button, Callout, CodeView, EmptyState, Heading, IconButton, Row, Segmented, Skeleton, Switch, Text, Toolbar, Tree, type UiNode, type TreeItem } from '../ui'
+import { Badge, Box, Button, Callout, CodeView, EmptyState, Heading, IconButton, PageHeader, Row, Segmented, Skeleton, Switch, Text, Toolbar, Tree, type UiNode, type TreeItem } from '../ui'
 import { isContainer, toJsonText, toShell, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import {
   addField,
@@ -109,16 +109,18 @@ export function DocumentView({ t }: { t: CollTab }): UiNode {
   const heading = editing ? docEditorHeading(t, editing) : undefined
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{toShellInline(f.id)}</Text>
-          <PlaceLine places={[{ ...t.ns, writes: true }]} {...(doc ? { detail: `${Object.keys(doc).length} fields` } : {})} />
-        </Box>
-        <Toolbar label="Open document" gap="xs">
-          <IconButton icon="refresh" label="Read the document again" variant="ghost" size="sm" disabled={f.loading} onPress={guard(t.id, () => loadFocus(t.id))} />
-          <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
-        </Toolbar>
-      </Row>
+      <PageHeader
+        icon="braces"
+        title={toShellInline(f.id)}
+        place={<PlaceLine places={[{ ...t.ns, writes: true }]} />}
+        stats={doc ? [{ value: String(Object.keys(doc).length), label: Object.keys(doc).length === 1 ? 'field' : 'fields' }] : []}
+        actions={
+          <Toolbar label="Open document" gap="xs">
+            <IconButton icon="refresh" label="Read the document again" variant="ghost" size="sm" disabled={f.loading} onPress={guard(t.id, () => loadFocus(t.id))} />
+            <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
+          </Toolbar>
+        }
+      />
       {f.deleted ? (
         <EmptyState icon="delete" title="Document deleted" description={`${toShellInline(f.id)} is no longer in ${nsLabel(t.ns)}.`} />
       ) : editing && heading ? (

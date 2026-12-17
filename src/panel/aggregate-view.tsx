@@ -13,6 +13,7 @@ import {
   Input,
   KeyHints,
   MOD_KEY,
+  PageHeader,
   read,
   Row,
   Segmented,
@@ -285,17 +286,15 @@ export function AggregationTab({ id }: { id: string }): UiNode {
   // the sections that open on demand.
   return (
     <Box gap="md">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{aggTitle(t)}</Text>
-          <PlaceLine places={[{ connectionId: t.ns.connectionId, writes: true }]} />
-          <Row gap="xs">
-            <Badge tone="neutral">{`${on} of ${a.stages.length} stage${a.stages.length === 1 ? '' : 's'} on`}</Badge>
-            {t.kind === 'view' ? <Badge tone="warning">On a view</Badge> : null}
-          </Row>
-        </Box>
-        <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
-      </Row>
+      <PageHeader
+        icon="layers"
+        title={aggTitle(t)}
+        place={<PlaceLine places={[{ connectionId: t.ns.connectionId, writes: true }]} />}
+        stats={[{ value: `${on} of ${a.stages.length}`, label: `stage${a.stages.length === 1 ? '' : 's'} on` }]}
+        actions={<IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />}
+      >
+        {t.kind === 'view' ? <Badge tone="warning">On a view</Badge> : null}
+      </PageHeader>
       <Box gap="sm">
         <Toolbar label="Pipeline actions" gap="xs">
           <Button variant="solid" tone="accent" icon="play" disabled={t.loading} onPress={guard(t.id, () => runPipeline(t.id))}>

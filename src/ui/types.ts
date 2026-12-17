@@ -39,7 +39,7 @@ export type IconName =
   | 'rocket' | 'star' | 'terminal' | 'wrench' | 'zap' | 'add' | 'remove' | 'delete' | 'edit' | 'refresh' | 'search'
   | 'settings' | 'check' | 'close' | 'info' | 'warning' | 'error' | 'open-external' | 'copy' | 'download' | 'upload' | 'play'
   | 'pause' | 'stop' | 'more' | 'expand' | 'collapse' | 'next' | 'filter' | 'branch' | 'file' | 'agent' | 'link'
-  | 'fullscreen'
+  | 'fullscreen' | 'braces' | 'server' | 'users' | 'eye' | 'compare'
 
 export type WithChildren = { children?: ComponentChildren }
 export type Leaf = { children?: never }
@@ -132,6 +132,16 @@ export type KeysProps = Leaf & { combos: KeyCombos; from?: number }
 export type KeyHintsProps = Leaf & { hints: readonly KeyHint[]; note?: string }
 /** How to use what it sits under, as key chips and a few words each. `id` names it, so it
  *  animates only the first time it shows in a panel run; `onDismiss` adds Got it. */
+/** A figure in a PageHeader: `20,000` `docs`; a label alone (`capped`) is a fact without one. */
+export type PageStat = { value?: string; label: string }
+/**
+ * The top of a tab: what it is (`icon` in a tile, `title`), where it works (`place`, above the
+ * title), its figures (`stats`) with any badges (children) beside them, and its own actions on
+ * the right (refresh, close).
+ */
+export type PageHeaderProps = WithChildren & { icon: IconName; title: string; place?: UiNode; stats?: readonly PageStat[]; actions?: UiNode }
+/** Connected or not, as a dot; `label` names it for assistive technology and as its tooltip. */
+export type StatusDotProps = Leaf & { on: boolean; label: string }
 export type TipProps = Leaf & { id: string; label: string; title: string; lines: readonly TipLine[]; onDismiss?: Press }
 export type KeyValueItem = { label: string; value: string | number | boolean | null; tone?: Tone; code?: boolean }
 export type KeyValueProps = Leaf & { label?: string; items: readonly KeyValueItem[] }

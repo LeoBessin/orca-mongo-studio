@@ -10,6 +10,7 @@ import {
   IconButton,
   Input,
   KeyValue,
+  PageHeader,
   RadioGroup,
   read,
   Row,
@@ -181,13 +182,12 @@ export function CompareTabView({ id }: { id: string }): UiNode {
   const b = bNs(t)
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{`Compare ${t.a.db}.${t.a.collection}`}</Text>
-          <PlaceLine places={comparePlaces(t)} />
-        </Box>
-        <IconButton icon="close" label="Close the comparison" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="compare"
+        title={`Compare ${t.a.db}.${t.a.collection}`}
+        place={<PlaceLine places={comparePlaces(t)} />}
+        actions={<IconButton icon="close" label="Close the comparison" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      />
       <Other t={t} />
       <QueryCodeInput kind="filter" multi={false} error={t.filterError} box={{ label: 'Filter (both sides)', value: t.filter, placeholder: '{} for every document', invalid: Boolean(t.filterError), onChange: (v) => setCompare(t.id, { filter: v, filterError: undefined }) }} />
       {t.filterError ? <Text size="xs" tone="danger">{t.filterError}</Text> : null}

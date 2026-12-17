@@ -13,6 +13,7 @@ import {
   IconButton,
   Input,
   KeyValue,
+  PageHeader,
   read,
   Row,
   Select,
@@ -363,17 +364,15 @@ export function ManageTabView({ id }: { id: string }): UiNode {
   const noIndexes = readonlyReason(t)
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{`${t.ns.db}.${t.ns.collection}`}</Text>
-          <Row gap="xs">
-            <PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />
-            {info ? <Badge tone="neutral">{info.kind === 'timeseries' ? 'time series' : info.kind}</Badge> : null}
-            {info?.capped ? <Badge tone="neutral">capped</Badge> : null}
-          </Row>
-        </Box>
-        <IconButton icon="close" label={`Close managing ${t.ns.collection}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="settings"
+        title={`${t.ns.db}.${t.ns.collection}`}
+        place={<PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />}
+        actions={<IconButton icon="close" label={`Close managing ${t.ns.collection}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      >
+        {info ? <Badge tone="neutral">{info.kind === 'timeseries' ? 'time series' : info.kind}</Badge> : null}
+        {info?.capped ? <Badge tone="neutral">capped</Badge> : null}
+      </PageHeader>
       <Toolbar label="Collection actions" gap="xs">
         <Button size="sm" icon="refresh" variant="ghost" disabled={t.loading} onPress={aguard(t.id, () => loadManage(t.id))}>Refresh</Button>
         <Button size="sm" icon="open-external" variant="ghost" onPress={aguard(t.id, () => openNamespace(t.ns, t.collKind))}>Open</Button>
