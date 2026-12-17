@@ -2103,8 +2103,12 @@ var WIDTH_PX = { xs: 64, sm: 96, md: 144, lg: 224 };
 function visibleColumns(columns, width) {
   return columns.filter((c4) => !(c4.hideBelow === "sm" && width < 360) && !(c4.hideBelow === "md" && width < 480));
 }
+function Value({ value }) {
+  return value.kind === "id" ? /* @__PURE__ */ u3("span", { class: "ms-value ms-truncate-start", "data-kind": "id", title: value.title ?? value.text, children: /* @__PURE__ */ u3("bdi", { children: value.text }) }) : /* @__PURE__ */ u3("span", { class: "ms-value ms-truncate", "data-kind": value.kind, title: value.title ?? value.text, children: value.text });
+}
 function CellValue({ value }) {
   if (value === true) return /* @__PURE__ */ u3(Icon, { name: "check" });
+  if (typeof value === "object" && value !== null && value.type === "value") return /* @__PURE__ */ u3(Value, { value });
   if (typeof value === "object" && value !== null) return /* @__PURE__ */ u3("span", { class: "ms-truncate", children: /* @__PURE__ */ u3(RelativeTime, { at: value.at, ...value.format ? { format: value.format } : {} }) });
   if (value === false || value === null || value === void 0 || value === "") return /* @__PURE__ */ u3("span", { class: "ms-muted", children: value === false ? "" : "–" });
   return /* @__PURE__ */ u3("span", { class: "ms-truncate", title: String(value), children: String(value) });
@@ -2461,8 +2465,14 @@ function Tree(props) {
             }
           ),
           row.item.icon ? /* @__PURE__ */ u3(Icon, { name: row.item.icon }) : null,
-          /* @__PURE__ */ u3("span", { class: "ms-truncate", children: row.item.label }),
-          row.item.description ? /* @__PURE__ */ u3("span", { class: "ms-truncate ms-xs ms-muted", children: row.item.description }) : null
+          row.item.field ? /* @__PURE__ */ u3(S, { children: [
+            /* @__PURE__ */ u3("span", { class: "ms-tree-name", children: row.item.field.name }),
+            /* @__PURE__ */ u3(Value, { value: row.item.field.value }),
+            row.item.field.tag ? /* @__PURE__ */ u3("span", { class: "ms-type-tag", "data-kind": row.item.field.value.kind, children: row.item.field.tag }) : null
+          ] }) : /* @__PURE__ */ u3(S, { children: [
+            /* @__PURE__ */ u3("span", { class: "ms-truncate", children: row.item.label }),
+            row.item.description ? /* @__PURE__ */ u3("span", { class: "ms-truncate ms-xs ms-muted", children: row.item.description }) : null
+          ] })
         ]
       },
       row.item.key
@@ -37317,6 +37327,50 @@ function TaskSaver({ tabId, task, taskName, placeholder: placeholder2, kinds }) 
   ] }) });
 }
 
+// src/panel/values.ts
+var KINDS2 = {
+  double: "number",
+  int: "number",
+  long: "number",
+  decimal: "number",
+  string: "string",
+  symbol: "string",
+  objectId: "id",
+  uuid: "id",
+  date: "date",
+  timestamp: "date",
+  bool: "bool",
+  null: "null",
+  undefined: "null",
+  array: "array",
+  object: "object",
+  binData: "binary",
+  regex: "other",
+  javascript: "other",
+  minKey: "other",
+  maxKey: "other",
+  dbPointer: "other",
+  truncated: "other"
+};
+function valueKind(v3) {
+  const t4 = bsonType(v3);
+  if (t4 !== "truncated") return KINDS2[t4];
+  const kind = v3.$msTruncated.kind;
+  return kind === "binary" ? "binary" : kind;
+}
+function valueCell(v3, max) {
+  const text = valueText(v3, max);
+  const inner = valueKind(v3) === "id" ? /^(?:ObjectId|UUID)\((.*)\)$/.exec(text)?.[1] : void 0;
+  return inner === void 0 ? { type: "value", text, kind: valueKind(v3) } : { type: "value", text: inner, kind: "id", title: text };
+}
+function fieldOf(name2, v3, max) {
+  return { name: typeof name2 === "number" ? `[${name2}]` : name2, value: valueCell(v3, max), tag: BSON_TYPE_LABELS[bsonType(v3)] };
+}
+function allNumbers(values) {
+  const present = values.filter((v3) => v3 !== void 0);
+  return present.length > 0 && present.every((v3) => valueKind(v3) === "number");
+}
+
 // src/panel/compare-view.tsx
 function Other({ t: t4 }) {
   const conns = read(connections)?.connections ?? [];
@@ -37369,7 +37423,7 @@ function Results({ t: t4 }) {
           {
             label: "Documents",
             columns: [{ key: "id", label: "_id" }],
-            rows: ids.map((v3) => ({ key: idKey(v3), cells: { id: valueText(v3, 120) } })),
+            rows: ids.map((v3) => ({ key: idKey(v3), cells: { id: valueCell(v3, 120) } })),
             selectionMode: "single",
             selected: t4.selected ? [t4.selected] : [],
             emptyText: "None.",
@@ -39356,7 +39410,13 @@ function ResultTable({ t: t4, cols }) {
   const docs2 = t4.page?.docs ?? [];
   const { columns: shown, total } = cols;
   const colKeys = columnKeys(shown);
-  const columns = shown.map((c4, i4) => ({ key: colKeys[i4], label: c4.name || "(empty name)", sortable: true, minWidth: c4.field === "_id" ? "md" : "sm" }));
+  const columns = shown.map((c4, i4) => ({
+    key: colKeys[i4],
+    label: c4.name || "(empty name)",
+    sortable: true,
+    minWidth: c4.field === "_id" ? "md" : "sm",
+    ...allNumbers(docs2.map((d3) => columnValue(d3, c4))) ? { align: "end" } : {}
+  }));
   const keys = rowKeys(docs2);
   const headerSort = activeHeaderSort(t4);
   const sortAt = headerSort ? shown.findIndex((c4) => c4.field === headerSort.field && c4.sub === headerSort.sub) : -1;
@@ -39365,7 +39425,7 @@ function ResultTable({ t: t4, cols }) {
     const cells = {};
     shown.forEach((c4, j3) => {
       const v3 = columnValue(docs2[i4], c4);
-      cells[colKeys[j3]] = v3 === void 0 ? "" : valueText(v3, 80);
+      cells[colKeys[j3]] = v3 === void 0 ? "" : valueCell(v3, 80);
     });
     return { key: keys[i4], cells };
   });
@@ -39431,8 +39491,7 @@ function fieldItem(row, path, v3, expanded2) {
   const item = {
     key: key2,
     label: `${typeof name2 === "number" ? `[${name2}]` : name2}: ${valueText(v3, 80)}`,
-    description: BSON_TYPE_LABELS[bsonType(v3)],
-    icon: container ? Array.isArray(v3) ? "layers" : "folder" : "file"
+    field: fieldOf(name2, v3, 80)
   };
   if (container && childEntries(v3).length) {
     if (expanded2.has(key2)) item.children = childEntries(v3).map(([k3, x2]) => fieldItem(row, [...path, k3], x2, expanded2));
@@ -41183,8 +41242,7 @@ function fieldItem2(path, v3, expanded2) {
   const item = {
     key: key2,
     label: `${typeof name2 === "number" ? `[${name2}]` : name2}: ${valueText(v3, 120)}`,
-    description: BSON_TYPE_LABELS[bsonType(v3)],
-    icon: isContainer(v3) ? Array.isArray(v3) ? "layers" : "folder" : "file"
+    field: fieldOf(name2, v3, 120)
   };
   if (isContainer(v3) && entries(v3).length) {
     if (expanded2.has(key2)) item.children = entries(v3).map(([k3, x2]) => fieldItem2([...path, k3], x2, expanded2));
@@ -43201,6 +43259,35 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-grid-td .ms-icon { width: 16px; height: 16px; }
 .ms-grid-empty { padding: 12px 8px; text-align: center; color: var(--ms-muted-text); }
 .ms-grid-loading { position: absolute; left: 0; right: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--ms-muted-text); }
+
+/* Values, coloured by kind with the syntax colours (5:1 on the panel's surfaces, 4.5:1 under the
+   mouse). A selected row, or the cell its menu is open on, draws them in its text colour: on the
+   accent's tint some fall under 4.5:1. */
+.ms-value[data-kind=string] { color: var(--ms-syn-string); }
+.ms-value[data-kind=number] { color: var(--ms-syn-number); font-variant-numeric: tabular-nums; }
+.ms-value[data-kind=id] { color: var(--ms-syn-keyword); font-family: var(--ms-mono); font-size: 11.5px; }
+.ms-value[data-kind=date] { color: var(--ms-syn-function); font-variant-numeric: tabular-nums; }
+.ms-value[data-kind=bool] { color: var(--ms-syn-property); }
+.ms-value[data-kind=binary] { color: var(--ms-syn-type); }
+.ms-value[data-kind=null] { color: var(--ms-muted-text); font-style: italic; }
+.ms-value[data-kind=array], .ms-value[data-kind=object] { color: var(--ms-muted-text); }
+.ms-grid-row[data-current=true] .ms-value:not([data-kind=null]):not([data-kind=array]):not([data-kind=object]),
+.ms-grid-td[data-menu-cell=true] .ms-value:not([data-kind=null]):not([data-kind=array]):not([data-kind=object]),
+.ms-treeitem[data-current=true] .ms-value:not([data-kind=null]):not([data-kind=array]):not([data-kind=object]) { color: var(--orca-foreground); }
+/* Cut from the start: the overflow of a right-to-left span is on its left. */
+.ms-truncate-start { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+/* A table's sub-documents and arrays, as chips, apart from the values beside them. */
+.ms-grid-td .ms-value[data-kind=array], .ms-grid-td .ms-value[data-kind=object] {
+  flex: none; max-width: 100%; padding: 0 6px; line-height: 18px; border-radius: 4px; border: 1px solid var(--orca-border); background: var(--ms-sunken);
+}
+/* A field's type at the end of its tree row: a dot in its value's colour, the name in muted text. */
+.ms-type-tag { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 0 6px; font-size: 11px; line-height: 18px; border-radius: 4px; color: var(--ms-muted-text); background: var(--ms-sunken); white-space: nowrap; }
+.ms-type-tag::before { content: ''; width: 6px; height: 6px; border-radius: 9999px; background: var(--ms-muted-text); }
+.ms-type-tag[data-kind=string]::before { background: var(--ms-syn-string); } .ms-type-tag[data-kind=number]::before { background: var(--ms-syn-number); }
+.ms-type-tag[data-kind=id]::before { background: var(--ms-syn-keyword); } .ms-type-tag[data-kind=date]::before { background: var(--ms-syn-function); }
+.ms-type-tag[data-kind=bool]::before { background: var(--ms-syn-property); } .ms-type-tag[data-kind=binary]::before { background: var(--ms-syn-type); }
+.ms-tree-name { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.ms-tree-name + .ms-value { flex: 1; min-width: 0; margin-left: 4px; font-family: var(--ms-mono); font-size: 12px; }
 
 /* Tree */
 .ms-tree { display: flex; flex-direction: column; min-width: 0; overflow-y: auto; font-size: 14px; }

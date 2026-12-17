@@ -263,8 +263,18 @@ describe('collection tabs', () => {
     assert.deepEqual(calls.runs[0]!.spec, { filter: {}, skip: 0, limit: 0 })
     assert.equal(calls.runs[0]!.text, undefined, 'opening is not recorded in the history')
     assert.deepEqual(view.columnsOf(table), ['_id', 'status', 'total', 'qty', 'payment', 'createdAt'])
-    const rows = view.find(table)!.props.rows as { cells: Record<string, string> }[]
-    assert.deepEqual(rows[0]!.cells, { _id: 'ObjectId(6542f1a2b3c4d5e6f7a8b900)', status: 'shipped', total: '10.5', qty: '1', payment: '{2 fields}', createdAt: '2026-11-16T12:34:56.789Z' })
+    const rows = view.find(table)!.props.rows as { cells: Record<string, { text: string; kind: string }> }[]
+    const cells = Object.fromEntries(Object.entries(rows[0]!.cells).map(([k, c]) => [k, `${c.kind}: ${c.text}`]))
+    assert.deepEqual(cells, {
+      _id: 'id: 6542f1a2b3c4d5e6f7a8b900',
+      status: 'string: shipped',
+      total: 'number: 10.5',
+      qty: 'number: 1',
+      payment: 'object: {2 fields}',
+      createdAt: 'date: 2026-11-16T12:34:56.789Z'
+    }, 'each value coloured by its kind')
+    const align = Object.fromEntries((view.find(table)!.props.columns as { key: string; align?: string }[]).map((c) => [c.key, c.align ?? 'start']))
+    assert.deepEqual(align, { _id: 'start', status: 'start', total: 'end', qty: 'end', payment: 'start', createdAt: 'start' }, 'columns of numbers line up on the right')
     assert.ok(view.find({ text: '1–3 of 4' }))
     assert.ok(view.find({ type: 'Text', text: 'shop.orders' }))
     assert.ok(view.find({ type: 'Text', text: 'Local dev' }), 'under its namespace, the tab names its connection')
@@ -448,9 +458,9 @@ describe('collection tabs', () => {
     assert.deepEqual(labels.slice(0, 11), ['_id', ...Array.from({ length: 10 }, (_, i) => `options.o${i}`)], 'the sub-document asked for keeps its columns')
     const keys = cols().map((c) => c.key)
     assert.equal(new Set(keys).size, keys.length, 'a top-level "options.o1" next to options.o1 gets its own key')
-    const rows = view.find(table)!.props.rows as { key: string; cells: Record<string, string> }[]
+    const rows = view.find(table)!.props.rows as { key: string; cells: Record<string, { text: string }> }[]
     assert.deepEqual(rows.map((r) => r.key), [JSON.stringify(oid(0)), '#1'], 'a repeated _id gets its place as a key')
-    assert.equal(rows[0]!.cells[keys[labels.indexOf('options.o3')]!], '3')
+    assert.equal(rows[0]!.cells[keys[labels.indexOf('options.o3')]!]!.text, '3')
     await view.selectRows(table, ['#1'])
     assert.equal(item(tableMenuOf(TAB, { row: '#1' }), 'Edit document').disabled, undefined)
     assert.deepEqual(view.errors, [])
@@ -704,8 +714,8 @@ describe('collection tabs', () => {
     await view.press({ text: 'Tree' })
     const tree = { type: 'Tree', label: 'Documents' }
     await view.expand(tree, 'r0')
-    const items = view.find(tree)!.props.items as { label: string; children?: { label: string; description: string }[] }[]
-    assert.deepEqual(items[0]!.children!.slice(0, 3).map((c) => [c.label, c.description]), [
+    const items = view.find(tree)!.props.items as { label: string; children?: { label: string; field: { tag: string } }[] }[]
+    assert.deepEqual(items[0]!.children!.slice(0, 3).map((c) => [c.label, c.field.tag]), [
       ['_id: ObjectId(6542f1a2b3c4d5e6f7a8b900)', 'ObjectId'],
       ['status: shipped', 'String'],
       ['total: 10.5', 'Decimal128']

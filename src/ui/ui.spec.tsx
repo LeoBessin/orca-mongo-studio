@@ -238,6 +238,33 @@ describe('Tip', () => {
   })
 })
 
+describe('values coloured by kind', () => {
+  test('a table cell and a tree field carry their kind; an id is cut from its start; a field shows its name, value and type apart', async () => {
+    const view = await page(() => (
+      <>
+        <Table
+          label="Docs"
+          columns={[{ key: 'id', label: '_id' }, { key: 'n', label: 'n', align: 'end' }]}
+          rows={[{ key: 'a', cells: { id: { type: 'value', text: '6542f1a2b3c4d5e6f7a8b900', kind: 'id', title: 'ObjectId(6542f1a2b3c4d5e6f7a8b900)' }, n: { type: 'value', text: '42', kind: 'number' } } }]}
+        />
+        <Tree label="Fields" items={[{ key: 'f', label: 'status: shipped', field: { name: 'status', value: { type: 'value', text: 'shipped', kind: 'string' }, tag: 'String' } }]} />
+      </>
+    ))
+    const id = document.querySelector<HTMLElement>('.ms-grid-td[data-col=id] .ms-value')!
+    assert.equal(id.getAttribute('data-kind'), 'id')
+    assert.ok(id.classList.contains('ms-truncate-start') && id.querySelector('bdi')?.textContent === '6542f1a2b3c4d5e6f7a8b900', 'cut from the start, in its own order')
+    assert.equal(id.title, 'ObjectId(6542f1a2b3c4d5e6f7a8b900)', 'the whole id as its tooltip')
+    assert.equal(document.querySelector('.ms-grid-td[data-col=n] .ms-value')?.getAttribute('data-kind'), 'number')
+    const field = document.querySelector<HTMLElement>('.ms-treeitem[data-key=f]')!
+    assert.deepEqual(
+      [field.querySelector('.ms-tree-name')?.textContent, field.querySelector('.ms-value')?.textContent, field.querySelector('.ms-type-tag')?.textContent],
+      ['status', 'shipped', 'String']
+    )
+    assert.equal(field.querySelector('.ms-type-tag')?.getAttribute('data-kind'), 'string')
+    assert.ok(view.find({ type: 'Table', text: /6542f1a2b3c4d5e6f7a8b900/ }), 'found by its text')
+  })
+})
+
 describe('Keys and KeyHints', () => {
   test('shortcuts show as keycaps with a few words, under a field until it has an error', async () => {
     const error = atom<string | undefined>(undefined)

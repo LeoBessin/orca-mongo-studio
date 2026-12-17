@@ -64,6 +64,19 @@ describe('colour contrast', () => {
       assert.deepEqual(failures, [])
     })
 
+    test(`values coloured by kind read in a table or tree row, under the mouse too; a type tag's dot shows, ${theme}`, () => {
+      const t = ORCA[theme]
+      const failures: string[] = []
+      const rows = { background: t.background, card: t.card, hover: mix(t.foreground, 7, t.background), 'hover on a card': mix(t.foreground, 7, t.card) }
+      // A selected row draws its values in the text colour (style.ts), so only its dot is checked there.
+      const dots = { tag: mix(t.foreground, SUNKEN_PCT, t.background), 'tag on a selected row': mix(BRAND[scheme].teal, SELECTED_HOVER_PCT, t.background) }
+      for (const [token, colour] of Object.entries(SYNTAX[scheme])) {
+        for (const [surface, bg] of Object.entries(rows)) if (contrast(colour, bg) < 4.5) failures.push(`${token} ${colour} on ${surface} ${bg}: ${contrast(colour, bg).toFixed(2)}`)
+        for (const [surface, bg] of Object.entries(dots)) if (contrast(colour, bg) < 3) failures.push(`${token} dot on ${surface} ${bg}: ${contrast(colour, bg).toFixed(2)}`)
+      }
+      assert.deepEqual(failures, [])
+    })
+
     test(`the syntax colours stay apart from each other and from plain text, ${theme}`, () => {
       const colours = [...Object.values(SYNTAX[scheme]), ORCA[theme].foreground]
       assert.equal(new Set(colours).size, colours.length)

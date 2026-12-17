@@ -21,7 +21,7 @@ import {
   Toolbar,
   type UiNode
 } from '../ui'
-import { idKey, toShell, valueText } from '../shared/ejson-view'
+import { idKey, toShell } from '../shared/ejson-view'
 import { adminTabs, aguard, changeAdmin, closeAdmin, numberText } from './admin-state'
 import { NoticeBar } from './admin-notice'
 import { QueryCodeInput } from './code-input'
@@ -32,6 +32,7 @@ import { JobProgress } from './job-view'
 import { connections } from './state'
 import { PlaceLine } from './place-view'
 import { GAP } from './layout'
+import { valueCell } from './values'
 
 function Other({ t }: { t: CompareTab }): UiNode {
   const conns = read(connections)?.connections ?? []
@@ -82,7 +83,7 @@ function Results({ t }: { t: CompareTab }): UiNode {
             <Table
               label="Documents"
               columns={[{ key: 'id', label: '_id' }]}
-              rows={ids.map((v) => ({ key: idKey(v), cells: { id: valueText(v, 120) } }))}
+              rows={ids.map((v) => ({ key: idKey(v), cells: { id: valueCell(v, 120) } }))}
               selectionMode="single"
               selected={t.selected ? [t.selected] : []}
               emptyText="None."

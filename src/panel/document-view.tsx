@@ -2,7 +2,7 @@
 // shell syntax, with its edit, clone and delete actions. Edit document turns the tab into the
 // document's editor until it is saved or cancelled.
 import { Badge, Box, Button, Callout, CodeView, EmptyState, Heading, IconButton, Row, Segmented, Skeleton, Switch, Text, Toolbar, Tree, type UiNode, type TreeItem } from '../ui'
-import { BSON_TYPE_LABELS, bsonType, isContainer, toJsonText, toShell, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
+import { isContainer, toJsonText, toShell, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import {
   addField,
   askDeleteFocused,
@@ -31,6 +31,7 @@ import { shortenLongStrings } from '../shared/shown-docs'
 import { GAP } from './layout'
 import { DocEditorForm, docEditorHeading } from './editors-view'
 import { DocumentTip } from './tips'
+import { fieldOf } from './values'
 
 const VIEWS = Object.entries(DOC_VIEWS).map(([value, label]) => ({ value: value as DocView, label }))
 
@@ -44,8 +45,7 @@ function fieldItem(path: Path, v: JsonValue, expanded: Set<string>): TreeItem {
   const item: TreeItem = {
     key,
     label: `${typeof name === 'number' ? `[${name}]` : name}: ${valueText(v, 120)}`,
-    description: BSON_TYPE_LABELS[bsonType(v)],
-    icon: isContainer(v) ? (Array.isArray(v) ? 'layers' : 'folder') : 'file'
+    field: fieldOf(name, v, 120)
   }
   if (isContainer(v) && entries(v).length) {
     if (expanded.has(key)) item.children = entries(v).map(([k, x]) => fieldItem([...path, k], x, expanded))

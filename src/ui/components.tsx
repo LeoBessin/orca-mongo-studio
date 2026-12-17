@@ -10,7 +10,7 @@ import type {
   GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyHintsProps, KeysProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
   MarkdownProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
   SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
-  TextProps, TipProps, ToolbarProps, TreeItem, TreeProps
+  TextProps, TipProps, ToolbarProps, TreeItem, TreeProps, ValueCell
 } from './types'
 import { Icon } from './icons'
 import { openExternal } from './services'
@@ -761,8 +761,19 @@ function visibleColumns(columns: readonly TableColumn[], width: number): TableCo
   return columns.filter((c) => !(c.hideBelow === 'sm' && width < 360) && !(c.hideBelow === 'md' && width < 480))
 }
 
+/** A value coloured by its kind; an id is cut from its start (`<bdi>` keeps its own order inside
+ *  the right-to-left span that does the cutting). */
+function Value({ value }: { value: ValueCell }) {
+  return value.kind === 'id' ? (
+    <span class="ms-value ms-truncate-start" data-kind="id" title={value.title ?? value.text}><bdi>{value.text}</bdi></span>
+  ) : (
+    <span class="ms-value ms-truncate" data-kind={value.kind} title={value.title ?? value.text}>{value.text}</span>
+  )
+}
+
 function CellValue({ value }: { value: TableCell | undefined }) {
   if (value === true) return <Icon name="check" />
+  if (typeof value === 'object' && value !== null && value.type === 'value') return <Value value={value} />
   if (typeof value === 'object' && value !== null) return <span class="ms-truncate"><RelativeTime at={value.at} {...(value.format ? { format: value.format } : {})} /></span>
   if (value === false || value === null || value === undefined || value === '') return <span class="ms-muted">{value === false ? '' : '–'}</span>
   return <span class="ms-truncate" title={String(value)}>{String(value)}</span>
@@ -1159,8 +1170,18 @@ export function Tree(props: TreeProps) {
               {row.expandable ? <Icon name="ms-chevron" /> : null}
             </span>
             {row.item.icon ? <Icon name={row.item.icon} /> : null}
-            <span class="ms-truncate">{row.item.label}</span>
-            {row.item.description ? <span class="ms-truncate ms-xs ms-muted">{row.item.description}</span> : null}
+            {row.item.field ? (
+              <>
+                <span class="ms-tree-name">{row.item.field.name}</span>
+                <Value value={row.item.field.value} />
+                {row.item.field.tag ? <span class="ms-type-tag" data-kind={row.item.field.value.kind}>{row.item.field.tag}</span> : null}
+              </>
+            ) : (
+              <>
+                <span class="ms-truncate">{row.item.label}</span>
+                {row.item.description ? <span class="ms-truncate ms-xs ms-muted">{row.item.description}</span> : null}
+              </>
+            )}
           </div>
         )
       )}

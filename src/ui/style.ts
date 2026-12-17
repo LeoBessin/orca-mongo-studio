@@ -398,6 +398,35 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-grid-empty { padding: 12px 8px; text-align: center; color: var(--ms-muted-text); }
 .ms-grid-loading { position: absolute; left: 0; right: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--ms-muted-text); }
 
+/* Values, coloured by kind with the syntax colours (5:1 on the panel's surfaces, 4.5:1 under the
+   mouse). A selected row, or the cell its menu is open on, draws them in its text colour: on the
+   accent's tint some fall under 4.5:1. */
+.ms-value[data-kind=string] { color: var(--ms-syn-string); }
+.ms-value[data-kind=number] { color: var(--ms-syn-number); font-variant-numeric: tabular-nums; }
+.ms-value[data-kind=id] { color: var(--ms-syn-keyword); font-family: var(--ms-mono); font-size: 11.5px; }
+.ms-value[data-kind=date] { color: var(--ms-syn-function); font-variant-numeric: tabular-nums; }
+.ms-value[data-kind=bool] { color: var(--ms-syn-property); }
+.ms-value[data-kind=binary] { color: var(--ms-syn-type); }
+.ms-value[data-kind=null] { color: var(--ms-muted-text); font-style: italic; }
+.ms-value[data-kind=array], .ms-value[data-kind=object] { color: var(--ms-muted-text); }
+.ms-grid-row[data-current=true] .ms-value:not([data-kind=null]):not([data-kind=array]):not([data-kind=object]),
+.ms-grid-td[data-menu-cell=true] .ms-value:not([data-kind=null]):not([data-kind=array]):not([data-kind=object]),
+.ms-treeitem[data-current=true] .ms-value:not([data-kind=null]):not([data-kind=array]):not([data-kind=object]) { color: var(--orca-foreground); }
+/* Cut from the start: the overflow of a right-to-left span is on its left. */
+.ms-truncate-start { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+/* A table's sub-documents and arrays, as chips, apart from the values beside them. */
+.ms-grid-td .ms-value[data-kind=array], .ms-grid-td .ms-value[data-kind=object] {
+  flex: none; max-width: 100%; padding: 0 6px; line-height: 18px; border-radius: 4px; border: 1px solid var(--orca-border); background: var(--ms-sunken);
+}
+/* A field's type at the end of its tree row: a dot in its value's colour, the name in muted text. */
+.ms-type-tag { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 0 6px; font-size: 11px; line-height: 18px; border-radius: 4px; color: var(--ms-muted-text); background: var(--ms-sunken); white-space: nowrap; }
+.ms-type-tag::before { content: ''; width: 6px; height: 6px; border-radius: 9999px; background: var(--ms-muted-text); }
+.ms-type-tag[data-kind=string]::before { background: var(--ms-syn-string); } .ms-type-tag[data-kind=number]::before { background: var(--ms-syn-number); }
+.ms-type-tag[data-kind=id]::before { background: var(--ms-syn-keyword); } .ms-type-tag[data-kind=date]::before { background: var(--ms-syn-function); }
+.ms-type-tag[data-kind=bool]::before { background: var(--ms-syn-property); } .ms-type-tag[data-kind=binary]::before { background: var(--ms-syn-type); }
+.ms-tree-name { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.ms-tree-name + .ms-value { flex: 1; min-width: 0; margin-left: 4px; font-family: var(--ms-mono); font-size: 12px; }
+
 /* Tree */
 .ms-tree { display: flex; flex-direction: column; min-width: 0; overflow-y: auto; font-size: 14px; }
 .ms-tree[data-max-height=sm] { max-height: 16rem; } .ms-tree[data-max-height=md] { max-height: 24rem; } .ms-tree[data-max-height=lg] { max-height: 32rem; }

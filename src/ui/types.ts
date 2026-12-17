@@ -252,7 +252,14 @@ export type TableColumn = {
   sortable?: boolean
 }
 export type RelativeTimeCell = { type: 'relative'; at: number; format?: RelativeTimeFormat }
-export type TableCell = string | number | boolean | null | RelativeTimeCell
+/** What a value is, for its colour where it is shown (a table cell, a tree field): each kind
+ *  takes a syntax colour, so a value looks as it does in the code views. */
+export type ValueKind = 'string' | 'number' | 'id' | 'date' | 'bool' | 'null' | 'array' | 'object' | 'binary' | 'other'
+/** A value as text, coloured by its kind; `title`, its tooltip, is the whole value when the text
+ *  is short of it. An `id` is cut from its start when it doesn't fit: the end is where ObjectIds
+ *  made together differ. */
+export type ValueCell = { type: 'value'; text: string; kind: ValueKind; title?: string }
+export type TableCell = string | number | boolean | null | RelativeTimeCell | ValueCell
 export type TableRow = { key: string; cells: Record<string, TableCell>; disabled?: boolean }
 export type TableSort = { column: string; direction: 'asc' | 'desc' }
 /**
@@ -285,6 +292,9 @@ export type TreeItem = {
   label: string
   description?: string
   icon?: IconName
+  /** A field: its name and its value drawn apart, the value coloured by its kind, and `tag` (its
+   *  type) at the row's end. `label` stays the item's name for menus and assistive technology. */
+  field?: { name: string; value: ValueCell; tag?: string }
   disabled?: boolean
   /** Children exist but are not loaded: expanding shows a loading row and calls `onToggle`. */
   hasChildren?: boolean

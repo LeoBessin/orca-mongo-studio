@@ -291,7 +291,12 @@ function dataWords(props: Record<string, unknown>): string[] {
     if (typeof x !== 'object' || x === null) continue
     const o = x as Record<string, unknown>
     if (typeof o.cells === 'object' && o.cells !== null) {
-      for (const c of Object.values(o.cells)) out.push(c !== null && typeof c === 'object' ? '' : String(c ?? ''))
+      for (const c of Object.values(o.cells)) {
+        // A value cell's text, and its tooltip when that is the whole value (an ObjectId's).
+        const v = c as { type?: unknown; text?: unknown; title?: unknown } | null
+        if (v !== null && typeof v === 'object') out.push(v.type === 'value' ? [v.text, v.title].filter((x) => x !== undefined).join(' ') : '')
+        else out.push(String(c ?? ''))
+      }
     }
     for (const k of ['label', 'value']) if (o[k] !== undefined && o[k] !== null) out.push(String(o[k]))
     if (Array.isArray(o.children)) queue.push(...o.children)
