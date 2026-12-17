@@ -21,6 +21,7 @@ import {
   Tree,
   update,
   type IconName,
+  type TreeIconTone,
   type UiNode,
   type TreeItem
 } from '../ui'
@@ -67,7 +68,7 @@ const ICONS: Record<NodeKind, IconName> = {
   conn: 'database',
   db: 'layers',
   coll: 'file-text',
-  view: 'filter',
+  view: 'eye',
   timeseries: 'activity',
   bucket: 'package',
   indexes: 'zap',
@@ -80,9 +81,34 @@ const ICONS: Record<NodeKind, IconName> = {
 }
 
 
+/** Each kind's colour, so a database, a collection, a view and a GridFS bucket tell apart. */
+const TONES: Partial<Record<NodeKind, TreeIconTone>> = { db: 'blue', coll: 'accent', view: 'violet', timeseries: 'orange', bucket: 'amber', index: 'amber' }
+
+/** What the worker's description says about a node's kind (`capped`, `view on x`, `time-series`,
+ *  `GridFS`) becomes a tag; its figures stay as the description, on the right of the row. */
+function kindTags(node: TreeNode): { tags: { label: string }[]; description: string | undefined } {
+  const parts = node.description ? node.description.split(' · ') : []
+  const tags: { label: string }[] = []
+  const rest = parts.filter((p) => {
+    if (node.kind === 'coll' && p === 'capped') return tags.push({ label: 'capped' }), false
+    if (node.kind === 'timeseries' && p === 'time-series') return tags.push({ label: 'time series' }), false
+    if (node.kind === 'bucket' && p === 'GridFS') return tags.push({ label: 'GridFS' }), false
+    return true
+  })
+  if (node.kind === 'view') {
+    tags.push({ label: 'view' })
+    return { tags, description: node.description?.replace(/^view on /, 'on ') }
+  }
+  return { tags, description: rest.length ? rest.join(' · ') : undefined }
+}
+
 function nodeItem(node: TreeNode): TreeItem {
   const item: TreeItem = { key: node.key, label: node.label, icon: ICONS[node.kind] }
-  if (node.description) item.description = node.description
+  const tone = TONES[node.kind]
+  if (tone) item.iconTone = tone
+  const { tags, description } = kindTags(node)
+  if (tags.length) item.tags = tags
+  if (description) item.description = description
   if (node.disabled) item.disabled = true
   if (node.hasChildren) {
     const loaded = read(children)[node.key]
@@ -97,14 +123,19 @@ function errorItem(parent: string, message: string): TreeItem {
   return { key: `${parent}/message:error`, label: message, icon: 'error', disabled: true }
 }
 
+const ENVIRONMENT_TAGS = {
+  production: { label: 'prod', tone: 'danger' },
+  staging: { label: 'staging', tone: 'warning' },
+  development: { label: 'dev', tone: 'success' }
+} as const
+
+/** A connection: a dot for whether it is connected in place of its icon, its environment and
+ *  read only as tags, and where it points on the right. */
 function connectionItem(c: ConnectionSummary): TreeItem {
-  return nodeItem({
-    key: `conn:${encodeURIComponent(c.id)}`,
-    kind: 'conn',
-    label: c.name,
-    description: [c.subtitle, c.readOnly ? 'read only' : '', c.connected ? 'connected' : ''].filter(Boolean).join(' · '),
-    hasChildren: true
-  })
+  const item = nodeItem({ key: `conn:${encodeURIComponent(c.id)}`, kind: 'conn', label: c.name, description: c.subtitle, hasChildren: true })
+  item.status = { on: c.connected, label: c.connected ? 'Connected' : 'Not connected' }
+  item.tags = [...(c.environment ? [ENVIRONMENT_TAGS[c.environment]] : []), ...(c.readOnly ? [{ label: 'read only' }] : [])]
+  return item
 }
 
 /** Keeps items whose label matches, and the parents of those that do. */
@@ -130,6 +161,7 @@ function treeItems(): TreeItem[] {
       key: 'favourites',
       label: 'Favourites',
       icon: 'star',
+      heading: true,
       description: String(state.favourites.length),
       children: state.favourites.map((f) => ({ key: `${FAV_PREFIX}${f.key}`, label: f.label, description: f.path, icon: ICONS[f.kind] }))
     })
@@ -140,7 +172,7 @@ function treeItems(): TreeItem[] {
   for (const g of read(savedGroups)) {
     const members = g.ids.map((id) => byId.get(id)).filter((c): c is ConnectionSummary => Boolean(c))
     for (const id of g.ids) grouped.add(id)
-    items.push({ key: `${GROUP_PREFIX}${encodeURIComponent(g.name)}`, label: g.name, icon: 'folder', description: String(members.length), children: members.map(connectionItem) })
+    items.push({ key: `${GROUP_PREFIX}${encodeURIComponent(g.name)}`, label: g.name, icon: 'folder', heading: true, description: String(members.length), children: members.map(connectionItem) })
   }
   items.push(...state.connections.filter((c) => !grouped.has(c.id)).map(connectionItem))
   return filterItems(items, read(filter).trim())

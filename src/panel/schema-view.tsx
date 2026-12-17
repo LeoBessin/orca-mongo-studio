@@ -1,5 +1,5 @@
-// The Schema Explorer tab. Orca has no charts, so distributions are Progress bars (types) and
-// tables with text bars (histograms and common values).
+// The Schema Explorer tab. A field's types share one bar (a Meter, in the values' colours); value
+// distributions are tables with text bars (histograms and common values).
 import {
   Box,
   Button,
@@ -11,7 +11,8 @@ import {
   files,
   IconButton,
   KeyValue,
-  Progress,
+  Meter,
+  PageHeader,
   RadioGroup,
   read,
   Row,
@@ -25,6 +26,7 @@ import {
   type UiNode,
   type TreeItem
 } from '../ui'
+import { kindOfType } from './values'
 import { BSON_TYPE_LABELS } from '../shared/ejson-view'
 import { bar, ELEMENT, percent, presenceText, rangeText, typeSummary, type Bucket, type SchemaField, type SchemaReport } from '../shared/schema'
 import { adminTabs, aguard, changeAdmin, closeAdmin, numberText, type SchemaTab } from './admin-state'
@@ -32,7 +34,7 @@ import { NoticeBar } from './admin-notice'
 import { QueryCodeInput } from './code-input'
 import { openManage } from './manage-state'
 import { analyze, exportText, fieldKey, SAMPLE_SIZES, setExport, toggleField } from './schema-state'
-import { PlaceLine } from './place-view'
+import { collectionStats, PlaceLine } from './place-view'
 
 function treeItems(report: SchemaReport, parent: string, expanded: Set<string>): TreeItem[] {
   return report.fields
@@ -82,11 +84,7 @@ function FieldDetails({ f }: { f: SchemaField }): UiNode {
     <Card title={f.name === ELEMENT ? `${f.parent} elements` : f.name}>
       <Box gap="sm">
         <KeyValue label={`${f.path} details`} items={items} />
-        <Box gap="xs">
-          {f.types.map((t) => (
-            <Progress key={t.type} label={`${BSON_TYPE_LABELS[t.type]}: ${numberText(t.count)} (${percent(t.count, f.count)}%)`} value={percent(t.count, f.count)} />
-          ))}
-        </Box>
+        <Meter label={`${f.path} types`} segments={f.types.map((t) => ({ label: BSON_TYPE_LABELS[t.type], value: t.count, kind: kindOfType(t.type) }))} total={f.count} />
         {buckets && buckets.length > 1 ? <Table label={f.dates ? 'Dates' : 'Values'} columns={BAR_COLUMNS} rows={bucketRows(buckets, 'b')} maxHeight="sm" /> : null}
         {f.strings && f.strings.top.length ? (
           <Table
@@ -141,13 +139,13 @@ export function SchemaTabView({ id }: { id: string }): UiNode {
   const expanded = new Set(t.expanded)
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{`Schema of ${t.ns.db}.${t.ns.collection}`}</Text>
-          <PlaceLine places={[{ connectionId: t.connectionId }]} />
-        </Box>
-        <IconButton icon="close" label={`Close the schema of ${t.ns.collection}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="bar-chart-3"
+        title={`Schema of ${t.ns.db}.${t.ns.collection}`}
+        place={<PlaceLine places={[{ connectionId: t.connectionId }]} />}
+        stats={collectionStats(t.ns)}
+        actions={<IconButton icon="close" label={`Close the schema of ${t.ns.collection}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      />
       <Row gap="xs" align="end">
         <Box grow>
           <QueryCodeInput kind="filter" multi={false} error={t.filterError} box={{ label: 'Filter', placeholder: "{ status: 'shipped' }", value: t.filter, invalid: Boolean(t.filterError), onChange: (v) => changeAdmin(t.id, 'schema', () => ({ filter: v, filterError: undefined })), onSubmit: () => void aguard(t.id, () => analyze(t.id))() }} />

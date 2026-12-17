@@ -75,8 +75,10 @@ let dbNames: string[] = []
 let dbState: 'idle' | 'loading' | 'listed' | 'error' = 'idle'
 /** The connection the database list was loaded for. */
 let dbFor: string | undefined
-const runButton = el('button', { class: 'btn primary', title: 'Run the selection, or the statement under the cursor (Ctrl+Enter)' }, '▶ Run')
-const runAllButton = el('button', { class: 'btn', title: 'Run the whole script (Ctrl+Shift+Enter)' }, 'Run script')
+/** The key the run shortcuts are held with, as CodeMirror reads `Mod` on this platform. */
+const MOD = framePlatform(navigator) === 'darwin' ? '⌘' : 'Ctrl'
+const runButton = el('button', { class: 'btn primary', title: `Run the selection, or the statement under the cursor (${MOD}+Enter)` }, '▶ Run')
+const runAllButton = el('button', { class: 'btn', title: `Run the whole script (${MOD}+Shift+Enter)` }, 'Run script')
 const stopButton = el('button', { class: 'btn danger', title: 'Stop the running script', disabled: true }, 'Stop')
 const resetButton = el('button', { class: 'btn', title: 'Clear the variables the script defined' }, 'Clear variables')
 const status = el('span', { class: 'status' })
@@ -402,7 +404,18 @@ function writeTargetToFile(): void {
 let running: string | undefined
 let diagnostics: Diagnostic[] = []
 const output = panels.get('output')!
-output.append(el('div', { class: 'empty' }, 'Ctrl+Enter runs the selection or the statement under the cursor; Ctrl+Shift+Enter runs the whole script. Results open in the Mongo Studio panel’s Shell tab.'))
+/** Keys as keycaps joined by +, as the panel draws them (its Keys component). */
+function keycaps(...keys: string[]): HTMLElement {
+  return el('span', { class: 'keys' }, ...keys.flatMap((k, i) => [...(i ? [el('span', { class: 'sep' }, '+')] : []), el('kbd', { class: 'kbd' }, k)]))
+}
+output.append(
+  el(
+    'div',
+    { class: 'empty' },
+    el('dl', { class: 'hints' }, el('dt', {}, keycaps(MOD, 'Enter')), el('dd', {}, 'Run the selection, or the statement under the cursor'), el('dt', {}, keycaps(MOD, 'Shift', 'Enter')), el('dd', {}, 'Run the whole script')),
+    'Results open in the Mongo Studio panel’s Shell tab.'
+  )
+)
 
 function setRunning(id: string | undefined): void {
   running = id

@@ -39,7 +39,7 @@ export type IconName =
   | 'rocket' | 'star' | 'terminal' | 'wrench' | 'zap' | 'add' | 'remove' | 'delete' | 'edit' | 'refresh' | 'search'
   | 'settings' | 'check' | 'close' | 'info' | 'warning' | 'error' | 'open-external' | 'copy' | 'download' | 'upload' | 'play'
   | 'pause' | 'stop' | 'more' | 'expand' | 'collapse' | 'next' | 'filter' | 'branch' | 'file' | 'agent' | 'link'
-  | 'fullscreen'
+  | 'fullscreen' | 'braces' | 'server' | 'users' | 'eye' | 'compare' | 'key' | 'shield' | 'network' | 'sliders'
 
 export type WithChildren = { children?: ComponentChildren }
 export type Leaf = { children?: never }
@@ -93,7 +93,12 @@ export type ImageProps = Leaf & { src: string; alt: string; size?: 'xs' | 'sm' |
 
 // ---- Buttons and badges ----
 
-export type ButtonProps = WithChildren & { variant?: Variant; tone?: Tone; size?: Size; icon?: IconName; tooltip?: string; disabled?: boolean; onPress?: Press }
+/** `pressed` makes it a toggle: the chosen option of a Segmented. */
+export type ButtonProps = WithChildren & { variant?: Variant; tone?: Tone; size?: Size; icon?: IconName; tooltip?: string; disabled?: boolean; pressed?: boolean; onPress?: Press }
+/** One option of a Segmented. */
+export type Segment<T extends string = string> = { value: T; label: string; disabled?: boolean }
+/** `fill` stretches it across its row in equal parts; otherwise it is as wide as its labels. */
+export type SegmentedProps<T extends string = string> = { label: string; value: T; options: readonly Segment<T>[]; onChange: (value: T) => void; fill?: boolean }
 export type IconButtonProps = Leaf & {
   icon: IconName
   /** Accessible name, and the tooltip unless `tooltip` is given. */
@@ -115,11 +120,74 @@ export type ListProps = WithChildren & { label?: string }
 /** With `onPress` the whole row is the press target, so it cannot contain other controls. */
 export type ListItemProps = WithChildren & { title?: string; description?: string; icon?: IconName; current?: boolean; disabled?: boolean; onPress?: Press }
 export type EmptyStateProps = WithChildren & { title: string; description?: string; icon?: IconName }
-/** One gesture of a Tip: its keys (each alternative a combination, `[['Ctrl', 'click'], ['Shift', 'click']]`)
- *  and what it does. */
-export type TipLine = { keys: readonly (readonly string[])[]; does: string }
+/** Keys to press: each alternative a combination, `[['Ctrl', 'click'], ['Shift', 'click']]`. */
+export type KeyCombos = readonly (readonly string[])[]
+/** A shortcut: its keys and what it does, in a few words. */
+export type KeyHint = { keys: KeyCombos; does: string }
+/** One gesture of a Tip. */
+export type TipLine = KeyHint
+/** `from` numbers the keys in the order a fresh Tip presses them; outside a Tip, leave it out. */
+export type KeysProps = Leaf & { combos: KeyCombos; from?: number }
+/** Shortcuts for the control above, in one quiet line; `note` leads it in plain words. */
+export type KeyHintsProps = Leaf & { hints: readonly KeyHint[]; note?: string }
 /** How to use what it sits under, as key chips and a few words each. `id` names it, so it
  *  animates only the first time it shows in a panel run; `onDismiss` adds Got it. */
+/**
+ * A card around one part of a tab (its query, its results). Its head holds a small `title`, a
+ * `count` beside it and `actions` on the right; `footer` stays in view at the bottom of the panel
+ * while the body scrolls under it. `label` names it for assistive technology.
+ */
+export type SectionProps = WithChildren & { label: string; title?: string; count?: string; actions?: UiNode; footer?: UiNode }
+/** Buttons that belong together, drawn as one strip; `label` names the group. */
+export type ButtonGroupProps = WithChildren & { label: string }
+/** One figure of a StatGrid: `value` drawn large with its `unit` beside it, a `detail` line under
+ *  it, and `trend`, its last readings oldest first, as a line along its foot. */
+export type StatTile = { label: string; value: string; unit?: string; detail?: string; tone?: 'success' | 'warning' | 'danger'; trend?: readonly number[] }
+/** A tab's main figures as tiles, as many to a row as fit. */
+export type StatGridProps = Leaf & { label: string; items: readonly StatTile[] }
+/** One part of a Meter, coloured as values of its kind are. */
+export type MeterSegment = { label: string; value: number; kind: ValueKind }
+/** Parts of a whole as one bar, each part's share in a legend under it. `total` is the whole
+ *  when the parts don't add up to it (a field missing from some documents). */
+export type MeterProps = Leaf & { label: string; segments: readonly MeterSegment[]; total?: number }
+/** What can't be undone (clear, drop), in a red-edged card at the bottom of a tab. */
+export type DangerZoneProps = WithChildren & { label?: string }
+/** One action of a DangerZone: what it does, its button, and its confirmation (children) under it. */
+export type DangerActionProps = WithChildren & { title: string; description: string; action: UiNode }
+/** One step of a Steps chain: its `title` (a pipeline stage's operator), a short `summary` of its
+ *  value, whether it is `on`, an `error` that marks it, and a `note` under it (its preview's flow). */
+export type StepItem = { key: string; title: string; summary?: string; on?: boolean; error?: string; note?: string }
+/**
+ * Steps as numbered cards on a rail, one after the other (a pipeline's stages). Pressing a card
+ * selects it, and the selected card holds `children`, its editor. With `onToggle`, each card has a
+ * switch that turns it on or off. `footer` is a last, dashed slot at the end of the rail (Add a
+ * stage).
+ */
+export type StepsProps = WithChildren & {
+  label: string
+  items: readonly StepItem[]
+  selected?: string
+  emptyText?: string
+  footer?: UiNode
+  onSelect?: (key: string) => void
+  onToggle?: (key: string, on: boolean) => void
+}
+/** Collapsibles with icons as the rows of one rounded list, as a settings page groups them. */
+export type SettingsGroupProps = WithChildren & { label: string }
+/** One step of a Waterfall: how it went and how long it took. A skipped step has no bar. */
+export type WaterfallStep = { key: string; title: string; detail?: string; status: 'ok' | 'warning' | 'failed' | 'skipped'; ms?: number }
+/** Steps run one after the other, each a bar on a shared timeline, so the slow one stands out. */
+export type WaterfallProps = Leaf & { label: string; steps: readonly WaterfallStep[] }
+/** A figure in a PageHeader: `20,000` `docs`; a label alone (`capped`) is a fact without one. */
+export type PageStat = { value?: string; label: string }
+/**
+ * The top of a tab: what it is (`icon` in a tile, `title`), where it works (`place`, above the
+ * title), its figures (`stats`) with any badges (children) beside them, and its own actions on
+ * the right (refresh, close).
+ */
+export type PageHeaderProps = WithChildren & { icon: IconName; title: string; place?: UiNode; stats?: readonly PageStat[]; actions?: UiNode }
+/** Connected or not, as a dot; `label` names it for assistive technology and as its tooltip. */
+export type StatusDotProps = Leaf & { on: boolean; label: string }
 export type TipProps = Leaf & { id: string; label: string; title: string; lines: readonly TipLine[]; onDismiss?: Press }
 export type KeyValueItem = { label: string; value: string | number | boolean | null; tone?: Tone; code?: boolean }
 export type KeyValueProps = Leaf & { label?: string; items: readonly KeyValueItem[] }
@@ -200,7 +268,8 @@ export type SliderProps = Leaf & {
   onChange?: (value: number) => void
 }
 /** A label, description and error around any controls. */
-export type FieldProps = WithChildren & { label: string; description?: string; error?: string; required?: boolean }
+/** `hints` are the control's shortcuts, under it while there is no `error`. */
+export type FieldProps = WithChildren & { label: string; description?: string; error?: string; hints?: readonly KeyHint[]; required?: boolean }
 
 // ---- Tabs and Collapsible ----
 
@@ -215,9 +284,12 @@ export type TabsProps = WithChildren & {
   menu?: (tab: { value: string }) => Menu
 }
 export type TabProps = WithChildren & { value: string; label: string; icon?: IconName; disabled?: boolean }
+/** With `icon`, it draws as a row (in a SettingsGroup): the icon in a tile, its title and
+ *  description, and the chevron at the end. */
 export type CollapsibleProps = WithChildren & {
   title: string
   description?: string
+  icon?: IconName
   open?: boolean
   defaultOpen?: boolean
   disabled?: boolean
@@ -239,7 +311,14 @@ export type TableColumn = {
   sortable?: boolean
 }
 export type RelativeTimeCell = { type: 'relative'; at: number; format?: RelativeTimeFormat }
-export type TableCell = string | number | boolean | null | RelativeTimeCell
+/** What a value is, for its colour where it is shown (a table cell, a tree field): each kind
+ *  takes a syntax colour, so a value looks as it does in the code views. */
+export type ValueKind = 'string' | 'number' | 'id' | 'date' | 'bool' | 'null' | 'array' | 'object' | 'binary' | 'other'
+/** A value as text, coloured by its kind; `title`, its tooltip, is the whole value when the text
+ *  is short of it. An `id` is cut from its start when it doesn't fit: the end is where ObjectIds
+ *  made together differ. */
+export type ValueCell = { type: 'value'; text: string; kind: ValueKind; title?: string }
+export type TableCell = string | number | boolean | null | RelativeTimeCell | ValueCell
 export type TableRow = { key: string; cells: Record<string, TableCell>; disabled?: boolean }
 export type TableSort = { column: string; direction: 'asc' | 'desc' }
 /**
@@ -267,11 +346,23 @@ export type TableProps = Leaf & {
   onLoadMore?: () => void
   menu?: (target: TableMenuTarget) => Menu
 }
+export type TreeIconTone = 'accent' | 'blue' | 'violet' | 'amber' | 'orange' | 'pink'
 export type TreeItem = {
   key: string
   label: string
   description?: string
   icon?: IconName
+  /** The icon's colour, so kinds of items tell apart at a glance. */
+  iconTone?: TreeIconTone
+  /** A dot in place of the icon, for whether the item is up (a connection). */
+  status?: { on: boolean; label: string }
+  /** Short marks after the label (`PROD`, `view`, `capped`), each in a tone. */
+  tags?: readonly { label: string; tone?: 'neutral' | 'success' | 'warning' | 'danger' }[]
+  /** A row that heads the items under it (a group): small capitals, its count on the right. */
+  heading?: boolean
+  /** A field: its name and its value drawn apart, the value coloured by its kind, and `tag` (its
+   *  type) at the row's end. `label` stays the item's name for menus and assistive technology. */
+  field?: { name: string; value: ValueCell; tag?: string }
   disabled?: boolean
   /** Children exist but are not loaded: expanding shows a loading row and calls `onToggle`. */
   hasChildren?: boolean

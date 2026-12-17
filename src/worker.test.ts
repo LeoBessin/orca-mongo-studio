@@ -35,6 +35,24 @@ describe('connections', () => {
     assert.deepEqual(worker.refusals, [])
   })
 
+  test("a connection's environment is saved, sent with its state only when set, and an unknown one is dropped", async () => {
+    const host = mockHost({ results: { 'secrets.protection': { status: 'os-keyring' } } })
+    const worker = await mountWorker(main, { host })
+    const prod = draft('Prod')
+    prod.environment = 'production'
+    const odd = { ...draft('Odd'), environment: 'live' } as unknown as ConnectionDef
+    await worker.request('connections.save', { def: prod, secrets: {} })
+    await worker.request('connections.save', { def: draft('Plain'), secrets: {} })
+    const saved = await worker.request('connections.save', { def: odd, secrets: {} })
+    assert.equal(saved.ok, true)
+    const state = await worker.request('connections.state')
+    assert.deepEqual(
+      state.connections.map((c) => [c.name, c.environment]).sort(),
+      [['Odd', undefined], ['Plain', undefined], ['Prod', 'production']]
+    )
+    assert.deepEqual(worker.refusals, [])
+  })
+
   test('a draft keeps, replaces or clears each secret', async () => {
     const host = mockHost({ results: { 'secrets.protection': { status: 'os-keyring' } } })
     const worker = await mountWorker(main, { host })

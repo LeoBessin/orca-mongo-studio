@@ -1,12 +1,14 @@
 // The Explain plan section of a collection or aggregation tab: a summary with warnings, the plan's
 // stages as a tree (select one for its details), and the server's raw answer.
-import { Box, Button, Callout, CodeView, Collapsible, KeyValue, Row, Select, Skeleton, Text, Toolbar, Tree, type KeyValueItem, type UiNode, type TreeItem } from '../ui'
+import { Box, Button, Callout, CodeView, Collapsible, KeyValue, Row, Segmented, Select, Skeleton, StatGrid, Text, Toolbar, Tree, type KeyValueItem, type UiNode, type TreeItem } from '../ui'
+import { statTiles } from './stat-tiles'
 import { findNode, nodeLabel, nodeStats, VERBOSITY_OPTIONS, type ExplainSummary, type ExplainVerbosity, type PlanNode } from '../shared/explain'
 import type { CollTab } from './collection-state'
 import { changeExplain, explainOf, runExplain, setVerbosity, toggleNode } from './explain-state'
 import { guard } from './guard'
 
 const fmt = (n: number): string => n.toLocaleString('en-US')
+const PLAN_MODES = [{ value: 'visual', label: 'Visual' }, { value: 'raw', label: 'Raw' }] as const
 
 function planText(s: ExplainSummary): KeyValueItem {
   if (s.indexes.length) return { label: 'Plan', value: `${s.indexes.length === 1 ? 'Index' : 'Indexes'} ${s.indexes.join(', ')}${s.collectionScan ? ', and a collection scan' : ''}`, tone: s.collectionScan ? 'warning' : 'success' }
@@ -26,6 +28,20 @@ export function summaryItems(s: ExplainSummary): KeyValueItem[] {
   if (s.namespace) items.push({ label: 'Namespace', value: s.namespace, code: true })
   if (s.serverVersion) items.push({ label: 'Server', value: s.serverVersion })
   return items
+}
+
+/** What a plan read and returned, and its time, as tiles; how it ran, as a list under them. */
+const FIGURES = new Set(['Returned', 'Index keys examined', 'Documents examined', 'Time on the server'])
+
+function ExplainFigures({ s }: { s: ExplainSummary }): UiNode {
+  const items = summaryItems(s)
+  const { tiles } = statTiles(items.filter((i) => FIGURES.has(i.label)))
+  return (
+    <Box gap="sm">
+      {tiles.length ? <StatGrid label="Explain figures" items={tiles} /> : null}
+      <KeyValue label="Explain summary" items={items.filter((i) => !FIGURES.has(i.label))} />
+    </Box>
+  )
 }
 
 function treeItem(n: PlanNode, expanded: Set<string>): TreeItem {
@@ -66,7 +82,7 @@ function Visual({ t }: { t: CollTab }): UiNode {
         <Callout key={`w${i}`} tone="warning" icon="warning">{w}</Callout>
       ))}
       {!s.hasStats ? <Text size="xs" muted>Plan only: the server chose a plan without running it. Explain with executionStats to see what each stage returned and examined.</Text> : null}
-      <KeyValue label="Explain summary" items={summaryItems(s)} />
+      <ExplainFigures s={s} />
       {s.stages.length ? (
         <Tree
           label="Plan stages"
@@ -104,13 +120,7 @@ export function ExplainSection({ t }: { t: CollTab }): UiNode {
         {r ? (
           <Box gap="sm">
             <Row gap="xs" align="center" justify="between" wrap>
-              <Toolbar label="Show the plan as" gap="xs">
-                {(['visual', 'raw'] as const).map((m) => (
-                  <Button key={m} size="sm" variant={ex.mode === m ? 'solid' : 'ghost'} tone={ex.mode === m ? 'accent' : 'neutral'} onPress={() => changeExplain(t.id, { mode: m })}>
-                    {m === 'visual' ? 'Visual' : 'Raw'}
-                  </Button>
-                ))}
-              </Toolbar>
+              <Segmented label="Show the plan as" value={ex.mode} options={PLAN_MODES} onChange={(mode) => changeExplain(t.id, { mode })} />
               <Text size="xs" muted>{`${fmt(r.ms)} ms`}</Text>
             </Row>
             {r.note ? <Text size="xs" muted>{r.note}</Text> : null}

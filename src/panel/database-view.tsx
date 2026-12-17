@@ -6,9 +6,13 @@ import {
   Callout,
   CodeView,
   Collapsible,
+  DangerAction,
+  DangerZone,
   IconButton,
   Input,
+  KeyHints,
   KeyValue,
+  PageHeader,
   RadioGroup,
   read,
   Row,
@@ -38,6 +42,7 @@ import { openUsers } from './users-state'
 import { PlaceLine } from './place-view'
 import { settings } from './settings-state'
 import { GAP } from './layout'
+import { Statistics } from './stat-tiles'
 
 const KINDS = [
   { value: 'plain', label: 'Collection', description: 'Documents of any shape' },
@@ -62,7 +67,7 @@ function Overview({ t }: { t: DatabaseTab }): UiNode {
     <Collapsible title="Overview" description={info ? `${numberText(info.collections.length)} collections and views` : 'Statistics and collections'} open={t.open.overview} onChange={(open) => toggleDbSection(t.id, 'overview', open)}>
       {info ? (
         <Box gap="sm">
-          <KeyValue label="Statistics" items={info.stats} />
+          <Statistics items={info.stats} />
           <Table
             label="Collections"
             columns={[
@@ -74,7 +79,7 @@ function Overview({ t }: { t: DatabaseTab }): UiNode {
             maxHeight="sm"
             onRowAction={({ key }) => void aguard(t.id, () => openCollectionOf(t.id, key.slice(2)))()}
           />
-          {info.collections.length ? <Text size="xs" muted>Enter or a double click opens a collection.</Text> : null}
+          {info.collections.length ? <KeyHints hints={[{ keys: [['Enter'], ['Double-click']], does: 'Open a collection' }]} /> : null}
         </Box>
       ) : (
         <Skeleton lines={4} label="Loading the database" />
@@ -249,21 +254,30 @@ function Drop({ t }: { t: DatabaseTab }): UiNode {
   const system = ['admin', 'local', 'config'].includes(t.db)
   const byName = settings().confirmByName
   return (
-    <Collapsible title="Drop the database" description={system ? 'System databases are never dropped here' : 'Remove it with everything in it'} open={t.open.drop} onChange={(open) => toggleDbSection(t.id, 'drop', open)}>
-      {system ? (
-        <Text size="sm" muted>{`${t.db} is a system database. Mongo Studio does not drop it.`}</Text>
-      ) : (
-        <Callout tone="danger" icon="warning" title={`Drop ${t.db}?`}>
-          <Box gap="sm">
-            <Text>{`Every collection${t.info ? ` (${numberText(t.info.collections.length)})` : ''}, document${typeof t.info?.documents === 'number' ? ` (${numberText(t.info.documents)})` : ''}, index and user of ${t.db} on ${connectionName(t.connectionId)} is deleted. This can't be undone.${byName ? " Type the database's name to confirm." : ''}`}</Text>
-            {byName ? <Input label="Database name" placeholder={t.db} value={t.dropName} onChange={(dropName) => changeAdmin(t.id, 'database', () => ({ dropName }))} /> : null}
-            <Row gap="xs">
-              <Button variant="solid" tone="danger" icon="delete" disabled={byName && t.dropName !== t.db} onPress={aguard(t.id, () => dropDatabase(t.id))}>Drop database</Button>
-            </Row>
-          </Box>
-        </Callout>
-      )}
-    </Collapsible>
+    <DangerZone>
+      <DangerAction
+        title="Drop the database"
+        description={system ? `${t.db} is a system database. Mongo Studio does not drop it.` : 'Removes it with every collection, document, index and user in it.'}
+        action={
+          <Button size="sm" icon="delete" tone="danger" disabled={system || t.open.drop} onPress={() => toggleDbSection(t.id, 'drop', true)}>
+            Drop database…
+          </Button>
+        }
+      >
+        {t.open.drop && !system ? (
+          <Callout tone="danger" icon="warning" title={`Drop ${t.db}?`}>
+            <Box gap="sm">
+              <Text>{`Every collection${t.info ? ` (${numberText(t.info.collections.length)})` : ''}, document${typeof t.info?.documents === 'number' ? ` (${numberText(t.info.documents)})` : ''}, index and user of ${t.db} on ${connectionName(t.connectionId)} is deleted. This can't be undone.${byName ? " Type the database's name to confirm." : ''}`}</Text>
+              {byName ? <Input label="Database name" placeholder={t.db} value={t.dropName} onChange={(dropName) => changeAdmin(t.id, 'database', () => ({ dropName }))} /> : null}
+              <Row gap="xs">
+                <Button variant="solid" tone="danger" icon="delete" disabled={byName && t.dropName !== t.db} onPress={aguard(t.id, () => dropDatabase(t.id))}>Drop database</Button>
+                <Button variant="ghost" onPress={() => toggleDbSection(t.id, 'drop', false)}>Cancel</Button>
+              </Row>
+            </Box>
+          </Callout>
+        ) : null}
+      </DangerAction>
+    </DangerZone>
   )
 }
 
@@ -273,13 +287,12 @@ export function DatabaseTabView({ id }: { id: string }): UiNode {
   const ro = isReadOnly(t.connectionId)
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{t.isNew ? 'New database' : `Database ${t.db}`}</Text>
-          <PlaceLine places={[{ connectionId: t.connectionId, ...(t.isNew ? { db: t.newDb } : {}), writes: true }]} />
-        </Box>
-        <IconButton icon="close" label={`Close ${t.isNew ? 'the new database' : t.db}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="database"
+        title={t.isNew ? 'New database' : `Database ${t.db}`}
+        place={<PlaceLine places={[{ connectionId: t.connectionId, ...(t.isNew ? { db: t.newDb } : {}), writes: true }]} />}
+        actions={<IconButton icon="close" label={`Close ${t.isNew ? 'the new database' : t.db}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      />
       {t.isNew ? null : (
         <Toolbar label="Database actions" gap="xs">
           <Button size="sm" icon="refresh" variant="ghost" disabled={t.loading} onPress={aguard(t.id, () => loadDatabase(t.id))}>Refresh</Button>

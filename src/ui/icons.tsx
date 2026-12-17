@@ -2,10 +2,11 @@
 // (src/renderer/src/components/plugins/plugin-icon-glyphs.ts in Orca). A closed map, so the
 // bundle carries only these.
 import {
-  Activity, ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Bell, Blocks, Book, Bot, Bug, Calendar, Check, ChevronDown, ChevronRight,
-  ChevronUp, CircleAlert, CircleDashed, Cloud, Code, Copy, Database, Download, Ellipsis, ExternalLink, File, FileText, Filter, Flag,
+  Activity, ArrowDown, ArrowLeftRight, ArrowUp, ArrowUpDown, BarChart3, Bell, Blocks, Book, Bot, Braces, Bug, Calendar, Check, ChevronDown, ChevronRight,
+  ChevronUp, CircleAlert, CircleDashed, Cloud, Code, Copy, Database, Download, Ellipsis, ExternalLink, Eye, File, FileText, Filter, Flag,
+  KeyRound, Network, Shield, SlidersHorizontal,
   Folder, Gauge, GitBranch, Globe, Hammer, Info, Layers, Lightbulb, Link, LoaderCircle, Maximize, Minus, Package, Pause, Pencil, Play, Plug,
-  Plus, Puzzle, RefreshCw, Rocket, Search, Settings, Square, Star, Terminal, Trash2, TriangleAlert, Upload, Wrench, X, Zap,
+  Plus, Puzzle, RefreshCw, Rocket, Search, Server, Settings, Square, Star, Terminal, Trash2, TriangleAlert, Upload, Users, Wrench, X, Zap,
   type IconNode
 } from 'lucide'
 
@@ -19,7 +20,8 @@ const GLYPHS: Record<string, IconNode> = {
   more: Ellipsis, expand: ChevronDown, collapse: ChevronUp, next: ChevronRight, filter: Filter, branch: GitBranch, file: File,
   agent: Bot, link: Link,
   // The panel's own glyphs, not in Orca's vocabulary.
-  fullscreen: Maximize,
+  fullscreen: Maximize, braces: Braces, server: Server, users: Users, eye: Eye, compare: ArrowLeftRight,
+  key: KeyRound, shield: Shield, network: Network, sliders: SlidersHorizontal,
   'ms-chevron': ChevronRight, 'ms-sort': ArrowUpDown, 'ms-sort-asc': ArrowUp, 'ms-sort-desc': ArrowDown, 'ms-spinner': LoaderCircle
 }
 

@@ -5,17 +5,23 @@ import {
   Badge,
   Box,
   Button,
+  ButtonGroup,
   Callout,
   Card,
   CodeView,
   Collapsible,
   IconButton,
   Input,
+  KeyHints,
+  MOD_KEY,
+  PageHeader,
   read,
   Row,
+  Segmented,
   Select,
   Separator,
   Skeleton,
+  Steps,
   Switch,
   Table,
   Text,
@@ -70,43 +76,40 @@ import { GAP } from './layout'
 
 // ---- Stage list ----
 
-function StageList({ t, a }: { t: CollTab; a: AggState }): UiNode {
+/** What the selected stage's preview read and gave, as a note on its card: the first documents
+ *  only (the preview size), so `+` says there were more. */
+function flowNote(a: AggState): string | undefined {
+  const r = a.preview?.stageId === a.selected ? a.preview?.result : undefined
+  if (!r) return undefined
+  const n = (p: PreviewDocs): string => `${p.docs.length}${p.more ? '+' : ''}`
+  return r.output ? `Preview: ${n(r.input)} in → ${n(r.output)} out` : `Preview: ${n(r.input)} in`
+}
+
+/** The stages as a chain of cards on a rail; the selected card opens with its editor, and the last
+ *  slot adds a stage after the selected one. */
+function StageChain({ t, a }: { t: CollTab; a: AggState }): UiNode {
   const at = a.stages.findIndex((s) => s.id === a.selected)
   const sel = a.stages[at]
+  const note = flowNote(a)
   return (
-    <Box gap={GAP.group}>
-      <Table
-        label="Stages"
-        columns={[
-          { key: 'n', label: '#', width: 'xs' },
-          { key: 'op', label: 'Stage', width: 'sm' },
-          { key: 'body', label: 'Value' }
-        ]}
-        rows={a.stages.map((s, i) => ({
-          key: s.id,
-          cells: { n: `${i + 1}${a.errors[s.id] ? ' ⚠' : ''}`, op: s.enabled ? s.op : `${s.op} (off)`, body: stageSummary(s) }
-        }))}
-        selectionMode="single"
-        selected={sel ? [sel.id] : []}
-        emptyText="No stages: the pipeline passes every document. Add a stage."
-        maxHeight="sm"
-        onSelectionChange={({ keys }) => {
-          if (keys[0]) void guard(t.id, () => selectStage(t.id, keys[0]!))()
-        }}
-      />
-      <Row gap="xs" align="end" wrap>
-        <Select label="Add a stage" labelHidden value="" placeholder={sel ? `Add a stage after ${at + 1}…` : 'Add a stage…'} options={STAGE_OPTIONS} onChange={(op) => void guard(t.id, () => addStage(t.id, op))()} />
-        {sel ? (
-          <Toolbar label="Stage actions" gap="xs">
-            <Button size="sm" variant="ghost" disabled={at === 0} onPress={guard(t.id, () => moveStage(t.id, sel.id, -1))}>Up</Button>
-            <Button size="sm" variant="ghost" disabled={at === a.stages.length - 1} onPress={guard(t.id, () => moveStage(t.id, sel.id, 1))}>Down</Button>
-            <IconButton icon={sel.enabled ? 'pause' : 'play'} label={sel.enabled ? 'Turn the stage off' : 'Turn the stage on'} size="sm" variant="ghost" onPress={guard(t.id, () => toggleStage(t.id, sel.id))} />
-            <IconButton icon="copy" label="Duplicate the stage" size="sm" variant="ghost" onPress={guard(t.id, () => duplicateStage(t.id, sel.id))} />
-            <IconButton icon="delete" label="Remove the stage" size="sm" variant="ghost" tone="danger" onPress={guard(t.id, () => removeStage(t.id, sel.id))} />
-          </Toolbar>
-        ) : null}
-      </Row>
-    </Box>
+    <Steps
+      label="Stages"
+      items={a.stages.map((s) => ({
+        key: s.id,
+        title: s.op,
+        summary: stageSummary(s),
+        on: s.enabled,
+        ...(a.errors[s.id] ? { error: a.errors[s.id] } : {}),
+        ...(s.id === a.selected && note ? { note } : {})
+      }))}
+      {...(sel ? { selected: sel.id } : {})}
+      emptyText="No stages: the pipeline passes every document. Add a stage."
+      onSelect={(key) => void guard(t.id, () => selectStage(t.id, key))()}
+      onToggle={(key) => void guard(t.id, () => toggleStage(t.id, key))()}
+      footer={<Select label="Add a stage" labelHidden value="" placeholder={sel ? `Add a stage after ${at + 1}…` : 'Add a stage…'} options={STAGE_OPTIONS} onChange={(op) => void guard(t.id, () => addStage(t.id, op))()} />}
+    >
+      {sel ? <StageEditor t={t} a={a} /> : null}
+    </Steps>
   )
 }
 
@@ -132,14 +135,15 @@ function Preview({ t, a }: { t: CollTab; a: AggState }): UiNode {
   return (
     <Box gap={GAP.group}>
       <Row gap="xs" align="center" justify="between" wrap>
-        <Toolbar label="Preview" gap="xs">
-          {(['input', 'output'] as const).map((s) => (
-            <Button key={s} size="sm" disabled={s === 'output' && Boolean(r) && !r!.output} variant={side === s ? 'solid' : 'ghost'} tone={side === s ? 'accent' : 'neutral'} onPress={() => changeAgg(t.id, () => ({ previewSide: s }))}>
-              {s === 'input' ? 'Input' : 'Output'}
-            </Button>
-          ))}
+        <Row gap="xs" align="center">
+          <Segmented
+            label="Preview"
+            value={side}
+            options={[{ value: 'input', label: 'Input' }, { value: 'output', label: 'Output', disabled: Boolean(r) && !r!.output }]}
+            onChange={(previewSide) => changeAgg(t.id, () => ({ previewSide }))}
+          />
           <IconButton icon="refresh" label="Preview again" size="sm" variant="ghost" disabled={p.loading} onPress={guard(t.id, () => refreshPreview(t.id))} />
-        </Toolbar>
+        </Row>
         <Select label="Preview size" labelHidden value={String(a.previewSize)} options={PREVIEW_SIZES.map((n) => ({ value: String(n), label: `${n} documents` }))} onChange={(v) => void guard(t.id, () => setPreviewSize(t.id, Number(v)))()} />
       </Row>
       {p.note ? <Text size="xs" muted>{p.note}</Text> : null}
@@ -158,6 +162,8 @@ function Preview({ t, a }: { t: CollTab; a: AggState }): UiNode {
   )
 }
 
+/** The selected stage's editor, inside its card: its actions, its operator and value, and the
+ *  preview of what goes in and comes out. */
 function StageEditor({ t, a }: { t: CollTab; a: AggState }): UiNode {
   const at = a.stages.findIndex((s) => s.id === a.selected)
   const s = a.stages[at]
@@ -166,25 +172,39 @@ function StageEditor({ t, a }: { t: CollTab; a: AggState }): UiNode {
   const info = STAGE_TEMPLATES.find((x) => x.op === s.op)?.info
   const options = STAGE_OPTIONS.some((o) => o.value === s.op) ? STAGE_OPTIONS : [...STAGE_OPTIONS, { value: s.op, label: s.op }]
   return (
-    <Card title={`Stage ${at + 1}: ${s.op}`} {...(s.enabled ? {} : { description: 'Off: the pipeline runs without it.' })}>
-      <Box gap="sm">
-        <Select label="Stage" value={s.op} options={options} onChange={(op) => setStageOp(t.id, s.id, op)} />
-        {info ? <Text size="xs" muted>{info}</Text> : null}
-        <PipelineCodeInput
-          // One editor per stage, so undo never reaches back into another stage's value.
-          key={s.id}
-          stage={s.op}
-          fields={aggregationFields(t, s.id)}
-          error={error}
-          box={{ label: 'Value', value: s.body, invalid: Boolean(error), placeholder: "{ field: 'value' }", onChange: (v) => setStageBody(t.id, s.id, v), onSubmit: () => void guard(t.id, () => refreshPreview(t.id))() }}
-        />
-        {error ? <Text size="xs" tone="danger">{error}</Text> : <Text size="xs" muted>Shell syntax. Ctrl+Enter updates the preview.</Text>}
-        <Row gap="xs">
-          <Button size="sm" icon="refresh" onPress={guard(t.id, () => refreshPreview(t.id))}>Update preview</Button>
-        </Row>
-        <Preview t={t} a={a} />
-      </Box>
-    </Card>
+    <Box gap="sm">
+      <Row gap="xs" align="end" wrap>
+        <Box grow>
+          <Select label="Stage" value={s.op} options={options} onChange={(op) => setStageOp(t.id, s.id, op)} />
+        </Box>
+        <Toolbar label="Stage actions" gap="xs">
+          <ButtonGroup label="Move">
+            <IconButton icon="collapse" label="Move the stage up" size="sm" variant="ghost" disabled={at === 0} onPress={guard(t.id, () => moveStage(t.id, s.id, -1))} />
+            <IconButton icon="expand" label="Move the stage down" size="sm" variant="ghost" disabled={at === a.stages.length - 1} onPress={guard(t.id, () => moveStage(t.id, s.id, 1))} />
+          </ButtonGroup>
+          <ButtonGroup label="Stage">
+            <IconButton icon={s.enabled ? 'pause' : 'play'} label={s.enabled ? 'Turn the stage off' : 'Turn the stage on'} size="sm" variant="ghost" onPress={guard(t.id, () => toggleStage(t.id, s.id))} />
+            <IconButton icon="copy" label="Duplicate the stage" size="sm" variant="ghost" onPress={guard(t.id, () => duplicateStage(t.id, s.id))} />
+            <IconButton icon="delete" label="Remove the stage" size="sm" variant="ghost" tone="danger" onPress={guard(t.id, () => removeStage(t.id, s.id))} />
+          </ButtonGroup>
+        </Toolbar>
+      </Row>
+      {s.enabled ? null : <Text size="xs" muted>Off: the pipeline runs without it.</Text>}
+      {info ? <Text size="xs" muted>{info}</Text> : null}
+      <PipelineCodeInput
+        // One editor per stage, so undo never reaches back into another stage's value.
+        key={s.id}
+        stage={s.op}
+        fields={aggregationFields(t, s.id)}
+        error={error}
+        box={{ label: 'Value', value: s.body, invalid: Boolean(error), placeholder: "{ field: 'value' }", onChange: (v) => setStageBody(t.id, s.id, v), onSubmit: () => void guard(t.id, () => refreshPreview(t.id))() }}
+      />
+      {error ? <Text size="xs" tone="danger">{error}</Text> : <KeyHints note="Shell syntax." hints={[{ keys: [[MOD_KEY, 'Enter']], does: 'Update the preview' }]} />}
+      <Row gap="xs">
+        <Button size="sm" icon="refresh" onPress={guard(t.id, () => refreshPreview(t.id))}>Update preview</Button>
+      </Row>
+      <Preview t={t} a={a} />
+    </Box>
   )
 }
 
@@ -200,7 +220,7 @@ function TextEditor({ t, a }: { t: CollTab; a: AggState }): UiNode {
           error={a.textError}
           box={{ label: 'Pipeline', value: a.text, invalid: Boolean(a.textError), onChange: (v) => setPipelineText(t.id, v), onSubmit: () => void guard(t.id, () => applyText(t.id))() }}
         />
-        {a.textError ? <Text size="xs" tone="danger">{a.textError}</Text> : <Text size="xs" muted>An array of stages in shell syntax, or a db.collection.aggregate([…]) statement. Ctrl+Enter applies it.</Text>}
+        {a.textError ? <Text size="xs" tone="danger">{a.textError}</Text> : <KeyHints note="An array of stages in shell syntax, or a db.collection.aggregate([…]) statement." hints={[{ keys: [[MOD_KEY, 'Enter']], does: 'Apply' }]} />}
         {off ? <Text size="xs" tone="warning">{`${off} stage${off === 1 ? ' is' : 's are'} off and left out of the text; applying it removes ${off === 1 ? 'it' : 'them'}.`}</Text> : null}
       </Box>
       <StatementOfferView t={t} />
@@ -281,17 +301,15 @@ export function AggregationTab({ id }: { id: string }): UiNode {
   // the sections that open on demand.
   return (
     <Box gap="md">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{aggTitle(t)}</Text>
-          <PlaceLine places={[{ connectionId: t.ns.connectionId, writes: true }]} />
-          <Row gap="xs">
-            <Badge tone="neutral">{`${on} of ${a.stages.length} stage${a.stages.length === 1 ? '' : 's'} on`}</Badge>
-            {t.kind === 'view' ? <Badge tone="warning">On a view</Badge> : null}
-          </Row>
-        </Box>
-        <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
-      </Row>
+      <PageHeader
+        icon="layers"
+        title={aggTitle(t)}
+        place={<PlaceLine places={[{ connectionId: t.ns.connectionId, writes: true }]} />}
+        stats={[{ value: `${on} of ${a.stages.length}`, label: `stage${a.stages.length === 1 ? '' : 's'} on` }]}
+        actions={<IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />}
+      >
+        {t.kind === 'view' ? <Badge tone="warning">On a view</Badge> : null}
+      </PageHeader>
       <Box gap="sm">
         <Toolbar label="Pipeline actions" gap="xs">
           <Button variant="solid" tone="accent" icon="play" disabled={t.loading} onPress={guard(t.id, () => runPipeline(t.id))}>
@@ -323,17 +341,10 @@ export function AggregationTab({ id }: { id: string }): UiNode {
       {a.textMode ? (
         <TextEditor t={t} a={a} />
       ) : (
-        <Box gap="sm">
-          <StageList t={t} a={a} />
-          <StageEditor t={t} a={a} />
-        </Box>
+        <StageChain t={t} a={a} />
       )}
-      {t.page || t.loading ? <Separator /> : null}
       <Box gap={GAP.section}>
-        <Box gap={GAP.tight}>
-          {t.page || t.loading ? <Text weight="semibold">Results</Text> : null}
-          <Results t={t} />
-        </Box>
+        <Results t={t} />
         <TabNoticeView id={t.id} at="results" places={AGGREGATION_PLACES} />
       </Box>
       <Separator />

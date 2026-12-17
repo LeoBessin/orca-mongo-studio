@@ -1,6 +1,7 @@
 // Panel behaviour over a stand-in worker: what the person sees and what reaches the worker.
 import { assert, describe, mockHost, mount, test } from './ui/testing'
 import type { ConnectionsState, TestReport } from './protocol'
+import type { TreeItem } from './ui'
 import { emptyConnection, type ConnectionDef, type SecretDraft } from './shared/model'
 import * as panel from './panel'
 import { item, onNode, onSelected, onTab } from './test-menus'
@@ -47,6 +48,12 @@ describe('connection form', () => {
     assert.ok(view.find({ text: 'Give the connection a name.' }))
 
     await view.type({ label: 'Name' }, 'Prod')
+    assert.deepEqual(
+      [...document.querySelectorAll('.ms-settings[aria-label="Connection settings"] .ms-coll-trigger[data-row] > .ms-stack > .ms-row > .ms-truncate')].map((t) => t.textContent),
+      ['Server', 'Authentication', 'TLS', 'SSH tunnel', 'Advanced'],
+      'the sections are rows of one list'
+    )
+    await view.press({ type: 'Button', text: 'Production' })
     // Authentication starts closed while the method is None.
     await view.toggle({ type: 'Collapsible', label: 'Authentication' })
     await view.select({ label: 'Method' }, 'SCRAM-SHA-256')
@@ -55,6 +62,7 @@ describe('connection form', () => {
     await view.press({ text: 'Save' })
     const last = saves.at(-1)!
     assert.equal(last.def.name, 'Prod')
+    assert.equal(last.def.environment, 'production')
     assert.equal(last.def.auth.username, 'app')
     assert.equal(last.secrets.password, 's3cret')
     assert.equal(JSON.stringify(last.def).includes('s3cret'), false, 'the password never sits in the definition')
@@ -127,7 +135,7 @@ describe('connection form', () => {
   test('picking a group in Connection string mode keeps a half-typed string', async () => {
     const view = await mount(panel, { host: mockHost({ requests: { 'connections.state': { ...oneConn, connections: [grouped('a', 'Clients')] } } }) })
     await view.post('ui.navigate', { view: 'new' })
-    await view.select({ label: 'Edit as' }, 'uri')
+    await view.press({ type: 'Button', text: 'Connection string' })
     await view.type({ label: 'Connection string' }, 'mongodb://db1:27017/?replicaSet=', { replace: true })
     const typed = view.valueOf({ label: 'Connection string' })
     await view.press({ type: 'Button', text: 'Clients' })
@@ -150,9 +158,9 @@ describe('connection form', () => {
     const view = await mount(panel, { host })
     await view.press({ text: 'New connection' })
     await view.type({ label: 'Name' }, 'Cluster')
-    await view.select({ label: 'Edit as' }, 'uri')
+    await view.press({ type: 'Button', text: 'Connection string' })
     await view.type({ label: 'Connection string' }, 'mongodb://bob:pa%24s@a:1,b:2/shop?replicaSet=rs9&tls=true', { replace: true })
-    await view.select({ label: 'Edit as' }, 'form')
+    await view.press({ type: 'Button', text: 'Form' })
     assert.equal(view.valueOf({ label: 'Replica set name' }), 'rs9')
     assert.equal(view.valueOf({ label: 'Use TLS' }), true)
     await view.press({ text: 'Save' })
@@ -165,7 +173,7 @@ describe('connection form', () => {
   test('a bad connection string says why', async () => {
     const view = await mount(panel, { host: mockHost({ requests: { 'connections.state': emptyState } }) })
     await view.press({ text: 'New connection' })
-    await view.select({ label: 'Edit as' }, 'uri')
+    await view.press({ type: 'Button', text: 'Connection string' })
     await view.type({ label: 'Connection string' }, 'mysql://nope', { replace: true })
     assert.ok(view.find({ text: /starts with mongodb:\/\// }))
   })
@@ -183,7 +191,11 @@ describe('connection form', () => {
     await view.press({ text: 'New connection' })
     await view.press({ text: 'Test connection' })
     assert.ok(view.find({ type: 'Callout', label: 'Failed at "Reach each host"' }))
-    assert.ok(view.find({ text: /Nothing is listening there/ }))
+    const steps = view.find({ type: 'Waterfall', label: 'Test steps' })!.props.steps as { title: string; status: string; ms: number; detail: string }[]
+    assert.deepEqual(steps.map((s) => [s.title, s.status, s.ms]), [['Resolve host names', 'ok', 2], ['Reach each host', 'failed', 1]])
+    assert.match(steps[1]!.detail, /connect ECONNREFUSED Nothing is listening there\./, 'the hint follows the detail')
+    const bars = [...document.querySelectorAll<HTMLElement>('.ms-wf-track > i')].map((b) => [b.style.left, b.style.width])
+    assert.deepEqual(bars, [['0%', '66.66666666666666%'], ['66.66666666666666%', '33.33333333333333%']], 'each step on one timeline')
   })
 
   test('saved secrets are write-only and can be forgotten', async () => {
@@ -252,6 +264,49 @@ describe('connections tree', () => {
     await view.press({ text: 'Delete connection' })
     assert.equal(deleted, 'c1')
     assert.ok(view.find({ type: 'EmptyState' }))
+  })
+
+  test('a connection shows a dot for its status and its environment and read only as tags; a kind shows as a tag, its figures on the right', async () => {
+    const state: ConnectionsState = {
+      ...oneConn,
+      connections: [
+        { ...oneConn.connections[0]!, connected: true, environment: 'production', readOnly: true },
+        { ...oneConn.connections[0]!, id: 'c2', name: 'Scratch', group: 'Local' }
+      ]
+    }
+    const host = mockHost({
+      requests: {
+        'connections.state': state,
+        'tree.children': ({ key }) =>
+          key === 'conn:c1'
+            ? { nodes: [{ key: 'conn:c1/db:shop', kind: 'db', label: 'shop', description: '3 MB', hasChildren: true }] }
+            : {
+                nodes: [
+                  { key: 'conn:c1/db:shop/coll:events', kind: 'coll', label: 'events', description: '3,000 docs · 205 KB · capped', hasChildren: true },
+                  { key: 'conn:c1/db:shop/view:gold', kind: 'view', label: 'gold', description: 'view on customers', hasChildren: false }
+                ]
+              },
+        'tree.details': { title: 'x', subtitle: 'Connection', items: [] }
+      }
+    })
+    const view = await mount(panel, { host })
+    const tree = { type: 'Tree' }
+    await view.expand(tree, 'conn:c1')
+    await view.expand(tree, 'conn:c1/db:shop')
+    const all = (items: readonly TreeItem[]): TreeItem[] => items.flatMap((i) => [i, ...all(i.children ?? [])])
+    const items = all(view.find(tree)!.props.items as TreeItem[])
+    const at = (key: string) => items.find((i) => i.key === key)!
+    const c1 = at('conn:c1')
+    assert.deepEqual([c1.status, c1.tags, c1.description], [{ on: true, label: 'Connected' }, [{ label: 'prod', tone: 'danger' }, { label: 'read only' }], 'localhost'])
+    assert.deepEqual(at('conn:c2').status, { on: false, label: 'Not connected' })
+    assert.deepEqual(at('conn:c2').tags, [])
+    assert.equal(items.find((i) => i.label === 'Local')!.heading, true, 'a group heads its connections')
+    assert.deepEqual([at('conn:c1/db:shop').iconTone, at('conn:c1/db:shop/coll:events').iconTone], ['blue', 'accent'])
+    assert.deepEqual([at('conn:c1/db:shop/coll:events').tags, at('conn:c1/db:shop/coll:events').description], [[{ label: 'capped' }], '3,000 docs · 205 KB'])
+    assert.deepEqual([at('conn:c1/db:shop/view:gold').tags, at('conn:c1/db:shop/view:gold').description], [[{ label: 'view' }], 'on customers'])
+    assert.ok(document.querySelector('.ms-treeitem[data-key="conn:c1"] .ms-status-dot[data-on=true]'))
+    assert.deepEqual([...document.querySelectorAll('.ms-treeitem[data-key="conn:c1"] .ms-tree-tag')].map((t) => [t.textContent, t.getAttribute('data-tone')]), [['prod', 'danger'], ['read only', 'neutral']])
+    assert.deepEqual(view.errors, [])
   })
 
   test('a failed load shows the reason in the tree', async () => {

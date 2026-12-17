@@ -9,6 +9,7 @@ import {
   IconButton,
   Input,
   KeyValue,
+  PageHeader,
   read,
   Row,
   Select,
@@ -128,13 +129,12 @@ export function UsersTabView({ id }: { id: string }): UiNode {
   const ro = isReadOnly(t.connectionId)
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{`Users and roles in ${t.db}`}</Text>
-          <PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />
-        </Box>
-        <IconButton icon="close" label={`Close users and roles of ${t.db}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="users"
+        title={`Users and roles in ${t.db}`}
+        place={<PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />}
+        actions={<IconButton icon="close" label={`Close users and roles of ${t.db}`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      />
       <Toolbar label="Users and roles actions" gap="xs">
         {ro ? null : <Button size="sm" icon="add" onPress={() => newUser(t.id)}>New user</Button>}
         {ro ? null : <Button size="sm" icon="add" variant="ghost" onPress={() => newRole(t.id)}>New role</Button>}

@@ -255,6 +255,36 @@ describe('notice places', () => {
 })
 
 describe('collection tabs', () => {
+  test("the header says where the tab works, whether its connection is up, and the collection's figures as the tree read them", async () => {
+    const { host } = setup({
+      'tree.children': ({ key }: { key: string }) =>
+        key === 'conn:c1'
+          ? { nodes: [{ key: 'conn:c1/db:shop', kind: 'db', label: 'shop', hasChildren: true }] }
+          : { nodes: [{ key: 'conn:c1/db:shop/coll:orders', kind: 'coll', label: 'orders', description: '20,000 docs · 9.6 MB · capped', hasChildren: true }] }
+    })
+    const view = await openOrders(host)
+    const header = view.find({ type: 'PageHeader' })!
+    assert.equal(header.props.title, 'shop.orders')
+    assert.equal(header.props.icon, 'file-text')
+    assert.deepEqual(header.props.stats, [{ value: '20,000', label: 'docs' }, { value: '9.6', label: 'MB' }, { label: 'capped' }])
+    assert.deepEqual(view.find({ type: 'StatusDot' })!.props, { on: true, label: 'Connected' })
+    assert.ok(view.find({ text: 'Local dev' }), 'the place, above the title')
+  })
+
+  test('the query and the results are cards; the pages sit in the results footer, the actions in groups', async () => {
+    const { host } = setup()
+    const view = await openOrders(host)
+    assert.ok(document.querySelector('section.ms-section[aria-label=Query] [role=toolbar][aria-label="Query actions"]'))
+    const results = document.querySelector<HTMLElement>('section.ms-section[aria-label=Results]')!
+    assert.ok(results.querySelector('.ms-section-foot [role=toolbar][aria-label=Pages]'), 'the pages in the footer')
+    assert.ok(results.querySelector('.ms-section-actions [role=toolbar][aria-label="Show results as"]'), 'Table, Tree, JSON in the head')
+    assert.deepEqual(
+      [...document.querySelectorAll('section[aria-label=Query] .ms-btn-group')].map((g) => g.getAttribute('aria-label')),
+      ['Look at the query', 'Write', 'The collection']
+    )
+    assert.ok(view.find({ type: 'Section', label: 'Results' }))
+  })
+
   test('opening a collection runs it and shows a table with the count', async () => {
     const { host, calls } = setup()
     const view = await openOrders(host)
@@ -263,8 +293,18 @@ describe('collection tabs', () => {
     assert.deepEqual(calls.runs[0]!.spec, { filter: {}, skip: 0, limit: 0 })
     assert.equal(calls.runs[0]!.text, undefined, 'opening is not recorded in the history')
     assert.deepEqual(view.columnsOf(table), ['_id', 'status', 'total', 'qty', 'payment', 'createdAt'])
-    const rows = view.find(table)!.props.rows as { cells: Record<string, string> }[]
-    assert.deepEqual(rows[0]!.cells, { _id: 'ObjectId(6542f1a2b3c4d5e6f7a8b900)', status: 'shipped', total: '10.5', qty: '1', payment: '{2 fields}', createdAt: '2026-11-16T12:34:56.789Z' })
+    const rows = view.find(table)!.props.rows as { cells: Record<string, { text: string; kind: string }> }[]
+    const cells = Object.fromEntries(Object.entries(rows[0]!.cells).map(([k, c]) => [k, `${c.kind}: ${c.text}`]))
+    assert.deepEqual(cells, {
+      _id: 'id: 6542f1a2b3c4d5e6f7a8b900',
+      status: 'string: shipped',
+      total: 'number: 10.5',
+      qty: 'number: 1',
+      payment: 'object: {2 fields}',
+      createdAt: 'date: 2026-11-16T12:34:56.789Z'
+    }, 'each value coloured by its kind')
+    const align = Object.fromEntries((view.find(table)!.props.columns as { key: string; align?: string }[]).map((c) => [c.key, c.align ?? 'start']))
+    assert.deepEqual(align, { _id: 'start', status: 'start', total: 'end', qty: 'end', payment: 'start', createdAt: 'start' }, 'columns of numbers line up on the right')
     assert.ok(view.find({ text: '1–3 of 4' }))
     assert.ok(view.find({ type: 'Text', text: 'shop.orders' }))
     assert.ok(view.find({ type: 'Text', text: 'Local dev' }), 'under its namespace, the tab names its connection')
@@ -322,7 +362,8 @@ describe('collection tabs', () => {
     const view = await openOrders(host)
     assert.ok(view.find({ type: 'CodeInput', label: 'Filter' }))
     assert.ok(view.find({ type: 'CodeInput', label: 'Sort' }))
-    assert.ok(view.find({ text: 'Ctrl+Enter or Cmd+Enter runs the query.' }))
+    const hints = view.find({ type: 'KeyHints' })?.element?.textContent ?? ''
+    assert.match(hints, /Ctrl\+?Enter\s*Run/, 'the filter shows its shortcuts as keys')
     await view.type({ label: 'Filter' }, "{status:'shipped',total:{$gt:100}}")
     await view.press({ type: 'IconButton', label: 'Format the filter' })
     assert.equal(view.valueOf({ label: 'Filter' }), "{\n  status: 'shipped',\n  total: { $gt: 100 }\n}")
@@ -447,9 +488,9 @@ describe('collection tabs', () => {
     assert.deepEqual(labels.slice(0, 11), ['_id', ...Array.from({ length: 10 }, (_, i) => `options.o${i}`)], 'the sub-document asked for keeps its columns')
     const keys = cols().map((c) => c.key)
     assert.equal(new Set(keys).size, keys.length, 'a top-level "options.o1" next to options.o1 gets its own key')
-    const rows = view.find(table)!.props.rows as { key: string; cells: Record<string, string> }[]
+    const rows = view.find(table)!.props.rows as { key: string; cells: Record<string, { text: string }> }[]
     assert.deepEqual(rows.map((r) => r.key), [JSON.stringify(oid(0)), '#1'], 'a repeated _id gets its place as a key')
-    assert.equal(rows[0]!.cells[keys[labels.indexOf('options.o3')]!], '3')
+    assert.equal(rows[0]!.cells[keys[labels.indexOf('options.o3')]!]!.text, '3')
     await view.selectRows(table, ['#1'])
     assert.equal(item(tableMenuOf(TAB, { row: '#1' }), 'Edit document').disabled, undefined)
     assert.deepEqual(view.errors, [])
@@ -703,8 +744,8 @@ describe('collection tabs', () => {
     await view.press({ text: 'Tree' })
     const tree = { type: 'Tree', label: 'Documents' }
     await view.expand(tree, 'r0')
-    const items = view.find(tree)!.props.items as { label: string; children?: { label: string; description: string }[] }[]
-    assert.deepEqual(items[0]!.children!.slice(0, 3).map((c) => [c.label, c.description]), [
+    const items = view.find(tree)!.props.items as { label: string; children?: { label: string; field: { tag: string } }[] }[]
+    assert.deepEqual(items[0]!.children!.slice(0, 3).map((c) => [c.label, c.field.tag]), [
       ['_id: ObjectId(6542f1a2b3c4d5e6f7a8b900)', 'ObjectId'],
       ['status: shipped', 'String'],
       ['total: 10.5', 'Decimal128']
@@ -938,7 +979,8 @@ describe('collection tabs', () => {
     assert.deepEqual(gets, [oid(1)], 'the document is read whole from the server')
     assert.equal(view.find({ label: 'Filter' }), null, 'a document tab has no query')
     assert.ok(view.find({ text: "ObjectId('6542f1a2b3c4d5e6f7a8b901')" }))
-    assert.ok(view.find({ text: 'Local dev › shop.orders · 6 fields' }))
+    assert.ok(view.find({ text: 'Local dev › shop.orders' }))
+    assert.deepEqual(view.find({ type: 'PageHeader' })!.props.stats, [{ value: '6', label: 'fields' }])
     const fields = { type: 'Tree', label: 'Fields' }
     const labels = (): string[] => (view.find(fields)!.props.items as { label: string }[]).map((i) => i.label)
     assert.deepEqual(labels().slice(0, 3), ['_id: ObjectId(6542f1a2b3c4d5e6f7a8b901)', 'status: pending', 'total: 20.5'])
@@ -1473,7 +1515,7 @@ describe('shell statements in the query bar', () => {
   { "$sort": { "len": -1 } }
 ])`
   const filter = { label: 'Filter' }
-  const stages = { type: 'Table', label: 'Stages' }
+  const stages = { type: 'Steps', label: 'Stages' }
 
   function statements(extra: MockRequests = {}) {
     const s = barSetup({
@@ -1611,10 +1653,10 @@ describe('shell statements in the query bar', () => {
 
 describe('Shell mode', () => {
   const statement = { type: 'CodeInput', label: 'Statement' }
-  // The Shell / Filter, projection, sort switch: the chosen segment is the filled button.
+  // The Shell / Filter, projection, sort switch: the chosen segment is the pressed button.
   const MODE_LABELS = { shell: 'Shell', fields: 'Filter, projection, sort' } as const
   const modeOf = (view: { find(q: object): { props: Record<string, unknown> } | null }) =>
-    view.find({ type: 'Button', text: MODE_LABELS.shell })?.props.variant === 'solid' ? 'shell' : 'fields'
+    view.find({ type: 'Button', text: MODE_LABELS.shell })?.props.pressed === true ? 'shell' : 'fields'
   const pickMode = (view: { press(q: object): Promise<unknown> }, mode: keyof typeof MODE_LABELS) => view.press({ type: 'Button', text: MODE_LABELS[mode] })
 
   async function shellTab(host: ReturnType<typeof barSetup>['host'], collection = 'orders') {

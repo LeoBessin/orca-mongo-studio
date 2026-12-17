@@ -9,6 +9,7 @@ import {
   Collapsible,
   IconButton,
   Input,
+  PageHeader,
   RadioGroup,
   read,
   Row,
@@ -125,13 +126,12 @@ export function ImportTabView({ id }: { id: string }): UiNode {
   const ro = isReadOnly(t.connectionId)
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>Import</Text>
-          <PlaceLine places={importPlaces(t)} />
-        </Box>
-        <IconButton icon="close" label="Close the import" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="download"
+        title="Import"
+        place={<PlaceLine places={importPlaces(t)} />}
+        actions={<IconButton icon="close" label="Close the import" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      />
       <Box columns={2} gap="xs">
         <Input label="Database" value={t.db} onChange={(v) => setImport(t.id, { db: v })} />
         <Input label="Collection" value={t.collection} placeholder={folder ? 'One per file' : 'Name'} disabled={folder} onChange={(v) => setImport(t.id, { collection: v })} />

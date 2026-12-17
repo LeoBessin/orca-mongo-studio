@@ -11,16 +11,20 @@ import {
   IconButton,
   Input,
   KeyValue,
+  PageHeader,
   read,
   RelativeTime,
   Row,
   Skeleton,
+  StatGrid,
   Switch,
   Table,
   Text,
   Toolbar,
-  type UiNode
+  type UiNode,
+  type StatTile
 } from '../ui'
+import type { ServerStatus } from '../protocol'
 import { formatBytes } from '../shared/nodes'
 import { adminTabs, aguard, changeAdmin, closeAdmin, isReadOnly, numberText, type ServerTab } from './admin-state'
 import { NoticeBar } from './admin-notice'
@@ -30,6 +34,31 @@ import { GAP } from './layout'
 
 function rateText(n: number): string {
   return n >= 100 ? numberText(Math.round(n)) : String(Math.round(n * 10) / 10)
+}
+
+const OPS = ['insert', 'query', 'update', 'delete', 'getmore', 'command']
+const opsPerSec = (r: Record<string, number>): number => OPS.reduce((n, k) => n + (r[`op.${k}`] ?? 0), 0)
+const itemOf = (s: ServerStatus, section: string, label: string) => s.sections.find((x) => x.title === section)?.items.find((i) => i.label === label)?.value
+
+/** The figures to watch as tiles: operations and traffic per second (with their trend while live
+ *  refresh runs), open connections and uptime. Every figure stays in the sections under them. */
+function ServerTiles({ t, s }: { t: ServerTab; s: ServerStatus }): UiNode {
+  const r = rates(t)
+  const h = t.history ?? []
+  const tiles: StatTile[] = []
+  if (r) {
+    tiles.push({ label: 'Operations / s', value: rateText(opsPerSec(r)), trend: h.map(opsPerSec) })
+    if (r['net.in'] !== undefined) {
+      const [value, unit] = formatBytes(r['net.in']).split(' ')
+      tiles.push({ label: 'Received / s', value: value!, ...(unit ? { unit } : {}), detail: `sent ${formatBytes(r['net.out'] ?? 0)}/s`, trend: h.map((x) => x['net.in'] ?? 0) })
+    }
+  }
+  const open = itemOf(s, 'Connections', 'Open')
+  const available = itemOf(s, 'Connections', 'Available')
+  if (open !== undefined) tiles.push({ label: 'Connections', value: String(open), ...(available !== undefined ? { detail: `${String(available)} available` } : {}) })
+  const up = itemOf(s, 'Server', 'Up for')
+  if (up !== undefined) tiles.push({ label: 'Up for', value: String(up) })
+  return tiles.length ? <StatGrid label="Server figures" items={tiles} /> : null
 }
 
 function Rates({ t }: { t: ServerTab }): UiNode {
@@ -129,19 +158,19 @@ export function ServerTabView({ id }: { id: string }): UiNode {
   const s = t.status
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>Server</Text>
-          <PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />
-          {s ? (
-            <Row gap="xs" align="center">
-              <Text size="xs" muted>Read</Text>
-              <RelativeTime at={s.at} muted />
-            </Row>
-          ) : null}
-        </Box>
-        <IconButton icon="close" label="Close the server status" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="server"
+        title="Server"
+        place={<PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />}
+        actions={<IconButton icon="close" label="Close the server status" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      >
+        {s ? (
+          <Row gap="xs" align="center">
+            <Text size="xs" muted>Read</Text>
+            <RelativeTime at={s.at} muted />
+          </Row>
+        ) : null}
+      </PageHeader>
       <Row gap="xs" align="center" justify="between" wrap>
         <Toolbar label="Server actions" gap="xs">
           <Button size="sm" icon="refresh" variant="ghost" disabled={t.loading || t.live} onPress={aguard(t.id, () => loadStatus(t.id))}>Refresh</Button>
@@ -153,6 +182,7 @@ export function ServerTabView({ id }: { id: string }): UiNode {
       {!s && !t.statusError ? <Skeleton lines={6} label="Reading the server status" /> : null}
       {s ? (
         <Box gap="sm">
+          <ServerTiles t={t} s={s} />
           <Rates t={t} />
           <Grid minItemWidth="md" gap="sm">
             {s.sections.map((sec) => (

@@ -7,6 +7,7 @@ import {
   Field,
   IconButton,
   Input,
+  PageHeader,
   RadioGroup,
   read,
   Row,
@@ -148,13 +149,12 @@ export function ExportTabView({ id }: { id: string }): UiNode {
   const copied = t.job?.state?.status === 'done' && t.format === 'collection' && !many
   return (
     <Box gap={GAP.section}>
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{t.format === 'collection' ? 'Copy' : 'Export'}</Text>
-          <PlaceLine places={exportPlaces(t)} detail={sourceDetail(t)} />
-        </Box>
-        <IconButton icon="close" label="Close the export" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon={t.format === 'collection' ? 'copy' : 'upload'}
+        title={t.format === 'collection' ? 'Copy' : 'Export'}
+        place={<PlaceLine places={exportPlaces(t)} detail={sourceDetail(t)} />}
+        actions={<IconButton icon="close" label="Close the export" variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      />
       <QueryFields t={t} />
       {t.from.kind === 'pipeline' ? <Text size="xs" muted>The pipeline as it was when Export was pressed. Export again from the aggregation tab after changing it.</Text> : null}
       <RadioGroup label="Format" value={t.format} options={FORMATS} onChange={(v) => setExport(t.id, { format: v as ExportTab['format'] })} />

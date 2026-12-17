@@ -121,7 +121,9 @@ async function openAggregation(host: ReturnType<typeof setup>['host']) {
   return view
 }
 
-const stages = { type: 'Table', label: 'Stages' }
+const stages = { type: 'Steps', label: 'Stages' }
+type Step = { key: string; title: string; summary?: string; on?: boolean; error?: string; note?: string }
+const stepsOf = (view: { find(q: object): { props: Record<string, unknown> } | null }): Step[] => view.find(stages)!.props.items as Step[]
 const value = { type: 'CodeInput', label: 'Value' }
 
 /** Types at the end of a code field as a person does, so its suggestions open. */
@@ -173,10 +175,24 @@ describe('aggregation tabs', () => {
     assert.deepEqual(calls.previews, [{ before: [], stage: { $match: {} }, size: 10, options: {} }])
     assert.equal(view.find({ type: 'CodeView', label: 'Stage output' })!.props.code, "[\n  {\n    _id: 'shipped',\n    n: 5\n  }\n]")
     assert.ok(view.find({ text: 'Output: 1 document.' }))
+    assert.equal(stepsOf(view)[0]!.note, 'Preview: 2+ in → 1 out', "the selected card shows its preview's flow")
     await view.press({ text: 'Input' })
     assert.ok(view.find({ text: 'Input: the first 2 documents.' }))
     assert.deepEqual(view.errors, [])
     assert.deepEqual(view.warnings, [])
+  })
+
+  test("a stage's card turns it off and on with its switch, and the selected card holds the editor", async () => {
+    const { host } = setup()
+    const view = await openAggregation(host)
+    const card = (): HTMLElement => document.querySelector<HTMLElement>('.ms-steps .ms-step')!
+    assert.ok(card().querySelector('.ms-step-body [role=toolbar][aria-label="Stage actions"]'), 'the editor sits in the selected card')
+    await view.click(card().querySelector('[role=switch]')!)
+    assert.equal(stepsOf(view)[0]!.on, false)
+    assert.equal(card().getAttribute('data-on'), 'false')
+    await view.click(card().querySelector('[role=switch]')!)
+    assert.equal(stepsOf(view)[0]!.on, true)
+    assert.deepEqual(view.errors, [])
   })
 
   test('stages are added after the selected one, moved, turned off, duplicated and removed', async () => {
@@ -188,9 +204,9 @@ describe('aggregation tabs', () => {
     assert.deepEqual(calls.previews.at(-1), { before: [{ $match: { status: 'shipped' } }], stage: { $group: { _id: '$field', count: { $sum: int(1) } } }, size: 10, options: {} })
     await view.type(value, "{ _id: '$status', n: { $sum: 1 } }", { replace: true })
     await view.select({ label: 'Add a stage' }, '$limit')
-    const rows = () => (view.find(stages)!.props.rows as { cells: Record<string, string> }[]).map((r) => `${r.cells.n} ${r.cells.op} ${r.cells.body}`)
+    const rows = () => stepsOf(view).map((s, i) => `${i + 1}${s.error ? ' ⚠' : ''} ${s.on ? s.title : `${s.title} (off)`} ${s.summary}`)
     assert.deepEqual(rows(), ["1 $match { status: 'shipped' }", "2 $group { _id: '$status', n: { $sum: 1 } }", '3 $limit 10'])
-    await view.press({ text: 'Up' })
+    await view.press({ label: 'Move the stage up' })
     assert.deepEqual(rows().map((r) => r.split(' ')[1]), ['$match', '$limit', '$group'])
     await view.press({ label: 'Turn the stage off' })
     assert.ok(rows()[1]!.startsWith('2 $limit (off)'))
@@ -200,12 +216,12 @@ describe('aggregation tabs', () => {
     assert.deepEqual(rows().map((r) => r.split(' ').slice(1, 3).join(' ')), ['$match {', '$limit (off)', '$limit (off)', '$group {'])
     await view.press({ label: 'Remove the stage' })
     assert.deepEqual(rows().map((r) => r.split(' ')[1]), ['$match', '$limit', '$group'], 'the copy is removed')
-    const keys = (view.find(stages)!.props.rows as { key: string }[]).map((r) => r.key)
-    assert.deepEqual(view.find(stages)!.props.selected, [keys[2]], 'the next stage is selected')
+    const keys = stepsOf(view).map((s) => s.key)
+    assert.equal(view.find(stages)!.props.selected, keys[2], 'the next stage is selected')
     await view.selectRows(stages, [keys[1]!])
     await view.press({ label: 'Remove the stage' })
     assert.deepEqual(rows().map((r) => r.split(' ')[1]), ['$match', '$group'])
-    assert.ok(view.find({ text: '2 of 2 stages on' }))
+    assert.deepEqual(view.find({ type: 'PageHeader' })!.props.stats, [{ value: '2 of 2', label: 'stages on' }])
     // Changing the operator keeps what was typed.
     await view.select({ label: 'Stage' }, '$project')
     assert.equal(view.valueOf(value), "{ _id: '$status', n: { $sum: 1 } }")
@@ -232,7 +248,7 @@ describe('aggregation tabs', () => {
     await view.press({ text: 'Run' })
     assert.equal(calls.runs.length, 0)
     assert.ok(view.find({ text: /Stage 1 \(\$match\) does not parse/ }))
-    assert.ok((view.find(stages)!.props.rows as { cells: { n: string } }[])[0]!.cells.n.endsWith('⚠'))
+    assert.ok(stepsOf(view)[0]!.error, 'the stage is marked with its error')
     assert.equal(marks(view.editorOf(value)).length, 1, 'where it stops parsing is underlined')
   })
 
@@ -407,7 +423,7 @@ describe('aggregation tabs', () => {
     await view.type({ label: 'Sort' }, '{ _id: -1 }', { replace: true })
     await view.press({ label: 'Open in the aggregation editor' })
     assert.equal(view.valueOf({ type: 'Tabs' }), AGG)
-    assert.deepEqual((view.find(stages)!.props.rows as { cells: { op: string; body: string } }[]).map((r) => `${r.cells.op} ${r.cells.body}`), ["$match { status: 'shipped' }", '$sort { _id: -1 }'])
+    assert.deepEqual(stepsOf(view).map((s) => `${s.title} ${s.summary}`), ["$match { status: 'shipped' }", '$sort { _id: -1 }'])
     assert.ok(view.find({ text: 'Started from the query bar.' }))
     assert.equal(calls.previews.length, 1)
     assert.equal(view.findAll({ type: 'Tab' }).length, 3)
@@ -444,7 +460,9 @@ describe('explain', () => {
     await view.press({ label: 'Explain the query' })
     assert.deepEqual(calls.explains, [{ kind: 'find', input: { ns, spec: { filter: { status: 'shipped' }, skip: 0, limit: 0 }, verbosity: 'executionStats' } }])
     const kv = view.find({ type: 'KeyValue', label: 'Explain summary' })!.props.items as { label: string; value: unknown }[]
-    assert.deepEqual(kv.slice(0, 4).map((i) => [i.label, i.value]), [['Plan', 'Collection scan'], ['Returned', '10'], ['Index keys examined', '0'], ['Documents examined', '20,000']])
+    assert.deepEqual(kv[0], { label: 'Plan', value: 'Collection scan', tone: 'warning' })
+    const tiles = view.find({ type: 'StatGrid', label: 'Explain figures' })!.props.items as { label: string; value: string }[]
+    assert.deepEqual(tiles.slice(0, 3).map((i) => [i.label, i.value]), [['Returned', '10'], ['Index keys examined', '0'], ['Documents examined', '20,000']])
     assert.ok(view.find({ type: 'Callout', text: /A collection scan reads every document/ }))
     assert.ok(view.find({ type: 'Callout', text: /examined 20,000 documents to return 10/ }))
     const plan = { type: 'Tree', label: 'Plan stages' }

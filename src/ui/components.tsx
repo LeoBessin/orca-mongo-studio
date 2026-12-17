@@ -6,11 +6,11 @@ import type { ComponentChildren, JSX } from 'preact'
 import { Component } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type {
-  BadgeProps, BoxProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, CollapsibleProps, EmptyStateProps, FieldProps,
-  GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
-  MarkdownProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
-  SkeletonProps, SliderProps, SpinnerProps, StackProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
-  TextProps, TipProps, ToolbarProps, TreeItem, TreeProps
+  BadgeProps, BoxProps, ButtonGroupProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, DangerActionProps, DangerZoneProps, CollapsibleProps, EmptyStateProps, FieldProps,
+  GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyHintsProps, KeysProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
+  MarkdownProps, MeterProps, PageHeaderProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
+  SectionProps, SegmentedProps, SettingsGroupProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatGridProps, StatusDotProps, StepsProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
+  TextProps, TipProps, ToolbarProps, TreeItem, TreeProps, ValueCell, WaterfallProps
 } from './types'
 import { Icon } from './icons'
 import { openExternal } from './services'
@@ -18,6 +18,9 @@ import { isMenuKey, openFromKey, openFromMouse, type Menu } from './menu'
 
 type Kids = { children?: ComponentChildren }
 const IS_MAC = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac')
+/** The key the panel's shortcuts are held with: ⌘ on a Mac, Ctrl elsewhere (CodeMirror's `Mod`,
+ *  and what the Table reads to add a row to a selection). */
+export const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl'
 
 const same = (a: unknown, b: unknown): boolean =>
   Object.is(a, b) || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => Object.is(x, b[i])))
@@ -200,12 +203,30 @@ export function Button(props: ButtonProps & Kids) {
       data-variant={buttonVariant(props, 'outline')}
       data-size={props.size ?? 'sm'}
       disabled={props.disabled}
+      aria-pressed={props.pressed}
       title={props.tooltip}
       onClick={() => props.onPress?.()}
     >
       {props.icon ? <Icon name={props.icon} /> : null}
       {props.children}
     </button>
+  )
+}
+
+/** A choice between a few views of one thing (Table, Tree or JSON): the options side by side on a
+ *  sunken track, the chosen one raised. A Toolbar names it and moves between them with the arrow
+ *  keys; pressing the chosen one again does nothing. */
+export function Segmented<T extends string>({ label, value, options, onChange, fill }: SegmentedProps<T>) {
+  return (
+    <Toolbar label={label} gap="none">
+      <div class="ms-seg" data-fill={fill ?? false}>
+        {options.map((o) => (
+          <Button key={o.value} size="sm" variant="ghost" pressed={o.value === value} disabled={o.disabled} onPress={() => o.value !== value && onChange(o.value)}>
+            {o.label}
+          </Button>
+        ))}
+      </div>
+    </Toolbar>
   )
 }
 
@@ -247,6 +268,206 @@ export function Badge({ tone, children }: BadgeProps & Kids) {
 }
 
 // ---- Containers ----
+
+/** A tab's header. The title is a heading for assistive technology, drawn by Text. */
+export function PageHeader({ icon, title, place, stats, actions, children }: PageHeaderProps & Kids) {
+  const kids = flatten(children)
+  return (
+    <header class="ms-page-header">
+      <span class="ms-page-tile" aria-hidden="true"><Icon name={icon} /></span>
+      <div class="ms-page-heading">
+        {place ? <div class="ms-page-place">{place}</div> : null}
+        <div role="heading" aria-level={1} class="ms-page-title">
+          <Text size="md" weight="semibold" truncate>{title}</Text>
+        </div>
+        {stats?.length || kids.length ? (
+          <div class="ms-page-chips">
+            {(stats ?? []).map((s, i) => (
+              <span key={i} class="ms-stat">{s.value ? <b>{s.value}</b> : null}{s.label}</span>
+            ))}
+            {children}
+          </div>
+        ) : null}
+      </div>
+      {actions ? <div class="ms-page-actions">{actions}</div> : null}
+    </header>
+  )
+}
+
+export function Section({ label, title, count, actions, footer, children }: SectionProps & Kids) {
+  return (
+    <section class="ms-section" aria-label={label}>
+      {title || count || actions ? (
+        <div class="ms-section-head">
+          {title ? <h2 class="ms-section-title">{title}</h2> : null}
+          {count ? <span class="ms-section-count">{count}</span> : null}
+          {actions ? <div class="ms-section-actions">{actions}</div> : null}
+        </div>
+      ) : null}
+      <div class="ms-section-body">{children}</div>
+      {footer ? <div class="ms-section-foot">{footer}</div> : null}
+    </section>
+  )
+}
+
+/** Drawn only when one of its buttons is; inside a Toolbar the arrow keys still go through all. */
+export function ButtonGroup({ label, children }: ButtonGroupProps & Kids) {
+  if (!flatten(children).length) return null
+  return <div class="ms-btn-group" role="group" aria-label={label}>{children}</div>
+}
+
+/** A trend as a line across a tile's foot, scaled to its own range. */
+function Trend({ values }: { values: readonly number[] }) {
+  if (values.length < 2) return null
+  const lo = Math.min(...values)
+  const span = Math.max(...values) - lo || 1
+  const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${22 - ((v - lo) / span) * 20}`).join(' ')
+  return (
+    <svg class="ms-trend" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={points} fill="none" vector-effect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+export function StatGrid({ label, items }: StatGridProps) {
+  return (
+    <div class="ms-stats" role="list" aria-label={label}>
+      {items.map((s) => (
+        <div key={s.label} class="ms-stat-tile" role="listitem" data-tone={s.tone}>
+          <span class="ms-stat-label">{s.label}</span>
+          <span class="ms-stat-value">
+            {s.value}
+            {s.unit ? <small>{s.unit}</small> : null}
+          </span>
+          {s.detail ? <span class="ms-stat-detail">{s.detail}</span> : null}
+          {s.trend ? <Trend values={s.trend} /> : null}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const pct = (part: number, whole: number): number => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0)
+
+export function Meter({ label, segments, total }: MeterProps) {
+  const whole = total ?? segments.reduce((n, s) => n + s.value, 0)
+  const words = segments.map((s) => `${s.label} ${pct(s.value, whole)}%`).join(', ')
+  return (
+    <div class="ms-meter-box">
+      <div class="ms-meter" role="img" aria-label={`${label}: ${words}`}>
+        {segments.map((s) => <span key={s.label} data-kind={s.kind} style={{ width: `${pct(s.value, whole)}%` }} />)}
+      </div>
+      <ul class="ms-legend" aria-hidden="true">
+        {segments.map((s) => (
+          <li key={s.label} data-kind={s.kind}>{`${s.label} ${pct(s.value, whole)}%`}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Drawn only when it holds an action. */
+export function DangerZone({ label, children }: DangerZoneProps & Kids) {
+  if (!flatten(children).length) return null
+  return (
+    <section class="ms-danger" aria-label={label ?? 'Danger zone'}>
+      <div class="ms-danger-head"><Icon name="warning" />Danger zone</div>
+      {children}
+    </section>
+  )
+}
+
+export function DangerAction({ title, description, action, children }: DangerActionProps & Kids) {
+  return (
+    <div class="ms-danger-item">
+      <div class="ms-danger-row">
+        <div class="ms-danger-text">
+          <span class="ms-danger-title">{title}</span>
+          <span class="ms-danger-desc">{description}</span>
+        </div>
+        <div class="ms-danger-action">{action}</div>
+      </div>
+      {flatten(children).length ? <div class="ms-danger-confirm">{children}</div> : null}
+    </div>
+  )
+}
+
+export function Steps({ label, items, selected, emptyText, footer, onSelect, onToggle, children }: StepsProps & Kids) {
+  return (
+    <ol class="ms-steps" aria-label={label}>
+      {items.length === 0 && emptyText ? <li class="ms-steps-empty">{emptyText}</li> : null}
+      {items.map((s, i) => {
+        const current = s.key === selected
+        const on = s.on ?? true
+        return (
+          <li key={s.key} class="ms-step" data-on={on} data-current={current} data-error={Boolean(s.error)}>
+            <div class="ms-step-rail" aria-hidden="true">
+              <span class="ms-step-no">{i + 1}</span>
+              <span class="ms-step-line" />
+            </div>
+            <div class="ms-step-card">
+              <div class="ms-step-head">
+                <button type="button" class="ms-step-select ms-focus" data-key={s.key} aria-current={current ? 'step' : undefined} onClick={() => !current && onSelect?.(s.key)}>
+                  <span class="ms-step-title">{s.title}</span>
+                  {s.summary ? <span class="ms-step-summary">{s.summary}</span> : null}
+                </button>
+                {s.error ? <span class="ms-step-error" role="img" aria-label={s.error} title={s.error}><Icon name="warning" /></span> : null}
+                {onToggle ? (
+                  <button type="button" role="switch" class="ms-switch" aria-checked={on} aria-label={`Stage ${i + 1} ${s.title} on`} onClick={() => onToggle(s.key, !on)} />
+                ) : null}
+              </div>
+              {s.note ? <div class="ms-step-note">{s.note}</div> : null}
+              {current && flatten(children).length ? <div class="ms-step-body">{children}</div> : null}
+            </div>
+          </li>
+        )
+      })}
+      {footer ? (
+        <li class="ms-step ms-step-foot">
+          <div class="ms-step-rail" aria-hidden="true"><span class="ms-step-no"><Icon name="add" /></span></div>
+          <div class="ms-step-card">{footer}</div>
+        </li>
+      ) : null}
+    </ol>
+  )
+}
+
+export function SettingsGroup({ label, children }: SettingsGroupProps & Kids) {
+  return <div class="ms-settings" role="group" aria-label={label}>{children}</div>
+}
+
+const STEP_ICONS = { ok: 'check', warning: 'warning', failed: 'error', skipped: 'remove' } as const
+
+export function Waterfall({ label, steps }: WaterfallProps) {
+  const total = Math.max(1, steps.reduce((n, s) => n + (s.status === 'skipped' ? 0 : s.ms ?? 0), 0))
+  let at = 0
+  return (
+    <ol class="ms-waterfall" aria-label={label}>
+      {steps.map((s) => {
+        const ms = s.status === 'skipped' ? 0 : s.ms ?? 0
+        const left = (at / total) * 100
+        at += ms
+        return (
+          <li key={s.key} class="ms-wf-step" data-status={s.status}>
+            <Icon name={STEP_ICONS[s.status]} class="ms-wf-icon" />
+            <span class="ms-wf-text">
+              <span class="ms-wf-title">{s.title}</span>
+              {s.detail ? <span class="ms-wf-detail">{s.detail}</span> : null}
+            </span>
+            <span class="ms-wf-track" aria-hidden="true">
+              {s.status === 'skipped' ? null : <i style={{ left: `${left}%`, width: `${Math.max((ms / total) * 100, 1.5)}%` }} />}
+            </span>
+            <span class="ms-wf-ms">{s.status === 'skipped' ? 'skipped' : `${ms} ms`}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+export function StatusDot({ on, label }: StatusDotProps) {
+  return <span class="ms-status-dot" data-on={on} role="img" aria-label={label} title={label} />
+}
 
 export function Card({ title, description, children }: CardProps & Kids) {
   return (
@@ -313,7 +534,8 @@ const tipsShown = new Set<string>()
 export function Tip({ id, label, title, lines, onDismiss }: TipProps) {
   const fresh = useRef(!tipsShown.has(id))
   tipsShown.add(id)
-  let key = 0
+  // Each line's first key, counted across the lines: a fresh tip presses them one after the other.
+  const firsts = lines.map((_, i) => lines.slice(0, i).reduce((n, l) => n + l.keys.reduce((m, c) => m + c.length, 0), 0))
   return (
     <aside class="ms-tip" aria-label={label} data-fresh={fresh.current}>
       <div class="ms-tip-head">
@@ -324,24 +546,48 @@ export function Tip({ id, label, title, lines, onDismiss }: TipProps) {
       <dl class="ms-tip-lines">
         {lines.map((line, i) => (
           <div key={i} class="ms-tip-line">
-            <dt>
-              {line.keys.map((combo, a) => (
-                <span key={a} class="ms-tip-combo">
-                  {a ? <span class="ms-tip-or">or</span> : null}
-                  {combo.map((k, j) => (
-                    <span key={j} class="ms-tip-combo">
-                      {j ? <span class="ms-tip-plus">+</span> : null}
-                      <kbd class="ms-kbd" style={{ '--i': key++ }}>{k}</kbd>
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </dt>
+            <dt><Keys combos={line.keys} from={firsts[i]} /></dt>
             <dd>{line.does}</dd>
           </div>
         ))}
       </dl>
     </aside>
+  )
+}
+
+/** Keys as keycaps: the keys of a combination joined by +, alternatives by "or". */
+export function Keys({ combos, from }: KeysProps) {
+  let n = from ?? 0
+  return (
+    <span class="ms-keys">
+      {combos.map((combo, a) => (
+        <span key={a} class="ms-keys-combo">
+          {a ? <span class="ms-keys-sep">or</span> : null}
+          {combo.map((k, j) => (
+            <span key={j} class="ms-keys-combo">
+              {j ? <span class="ms-keys-sep">+</span> : null}
+              <kbd class="ms-kbd" style={from === undefined ? undefined : { '--i': n++ }}>{k}</kbd>
+            </span>
+          ))}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** A control's shortcuts as keycaps and a few words each, where a sentence spelled them out
+ *  ("Ctrl+Enter or Cmd+Enter runs it"). */
+export function KeyHints({ hints, note }: KeyHintsProps) {
+  return (
+    <div class="ms-hints">
+      {note ? <span>{note}</span> : null}
+      {hints.map((h, i) => (
+        <span key={i} class="ms-hint">
+          <Keys combos={h.keys} />
+          <span>{h.does}</span>
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -452,7 +698,7 @@ function Labelled({ id, label, hidden, children }: { id: string; label: string; 
   )
 }
 
-export function Field({ label, description, error, required, children }: FieldProps & Kids) {
+export function Field({ label, description, error, hints, required, children }: FieldProps & Kids) {
   const id = useId()
   return (
     <div class="ms-field" role="group" aria-labelledby={`${id}-l`} aria-invalid={error ? true : undefined}>
@@ -462,7 +708,7 @@ export function Field({ label, description, error, required, children }: FieldPr
       </span>
       {description ? <span class="ms-field-desc">{description}</span> : null}
       <div class="ms-field-body">{children}</div>
-      {error ? <span class="ms-field-error" role="alert">{error}</span> : null}
+      {error ? <span class="ms-field-error" role="alert">{error}</span> : hints?.length ? <KeyHints hints={hints} /> : null}
     </div>
   )
 }
@@ -690,14 +936,16 @@ export function Collapsible(props: CollapsibleProps & Kids) {
   const { value, change, readOnly } = useHostValue(props.open, props.defaultOpen, false, props.onChange)
   return (
     <div class="ms-stack" data-gap="none">
-      <button type="button" class="ms-coll-trigger ms-focus" aria-expanded={value} disabled={props.disabled || readOnly} onClick={() => change(!value)}>
+      <button type="button" class="ms-coll-trigger ms-focus" aria-expanded={value} data-row={props.icon ? true : undefined} disabled={props.disabled || readOnly} onClick={() => change(!value)}>
+        {props.icon ? <span class="ms-coll-tile"><Icon name={props.icon} /></span> : null}
         <span class="ms-stack" style={{ gap: '2px', minWidth: 0 }}>
           <span class="ms-row" data-gap="xs" data-align="center" style={{ gap: '6px' }}>
             <span class="ms-truncate">{props.title}</span>
-            <Icon name="ms-chevron" class="ms-chev" />
+            {props.icon ? null : <Icon name="ms-chevron" class="ms-chev" />}
           </span>
           {props.description ? <span class="ms-truncate ms-xs ms-muted" style={{ fontWeight: 400 }}>{props.description}</span> : null}
         </span>
+        {props.icon ? <Icon name="ms-chevron" class="ms-chev" /> : null}
       </button>
       {value ? <div class="ms-coll-content">{props.children}</div> : null}
     </div>
@@ -715,8 +963,19 @@ function visibleColumns(columns: readonly TableColumn[], width: number): TableCo
   return columns.filter((c) => !(c.hideBelow === 'sm' && width < 360) && !(c.hideBelow === 'md' && width < 480))
 }
 
+/** A value coloured by its kind; an id is cut from its start (`<bdi>` keeps its own order inside
+ *  the right-to-left span that does the cutting). */
+function Value({ value }: { value: ValueCell }) {
+  return value.kind === 'id' ? (
+    <span class="ms-value ms-truncate-start" data-kind="id" title={value.title ?? value.text}><bdi>{value.text}</bdi></span>
+  ) : (
+    <span class="ms-value ms-truncate" data-kind={value.kind} title={value.title ?? value.text}>{value.text}</span>
+  )
+}
+
 function CellValue({ value }: { value: TableCell | undefined }) {
   if (value === true) return <Icon name="check" />
+  if (typeof value === 'object' && value !== null && value.type === 'value') return <Value value={value} />
   if (typeof value === 'object' && value !== null) return <span class="ms-truncate"><RelativeTime at={value.at} {...(value.format ? { format: value.format } : {})} /></span>
   if (value === false || value === null || value === undefined || value === '') return <span class="ms-muted">{value === false ? '' : '–'}</span>
   return <span class="ms-truncate" title={String(value)}>{String(value)}</span>
@@ -1068,6 +1327,7 @@ export function Tree(props: TreeProps) {
             aria-disabled={row.item.disabled || undefined}
             tabIndex={row === tabStop ? 0 : -1}
             data-current={selection.value === row.item.key}
+            data-heading={row.item.heading || undefined}
             style={{ paddingLeft: `${(row.level - 1) * 12 + 4}px` }}
             onFocus={() => setFocused(row.item.key)}
             onContextMenu={(e) => {
@@ -1112,9 +1372,24 @@ export function Tree(props: TreeProps) {
             >
               {row.expandable ? <Icon name="ms-chevron" /> : null}
             </span>
-            {row.item.icon ? <Icon name={row.item.icon} /> : null}
-            <span class="ms-truncate">{row.item.label}</span>
-            {row.item.description ? <span class="ms-truncate ms-xs ms-muted">{row.item.description}</span> : null}
+            {row.item.status ? (
+              <span class="ms-tree-status"><StatusDot on={row.item.status.on} label={row.item.status.label} /></span>
+            ) : row.item.icon ? (
+              <Icon name={row.item.icon} {...(row.item.iconTone ? { class: `ms-tone-${row.item.iconTone}` } : {})} />
+            ) : null}
+            {row.item.field ? (
+              <>
+                <span class="ms-tree-name">{row.item.field.name}</span>
+                <Value value={row.item.field.value} />
+                {row.item.field.tag ? <span class="ms-type-tag" data-kind={row.item.field.value.kind}>{row.item.field.tag}</span> : null}
+              </>
+            ) : (
+              <>
+                <span class="ms-truncate">{row.item.label}</span>
+                {row.item.tags?.map((tag) => <span key={tag.label} class="ms-tree-tag" data-tone={tag.tone ?? 'neutral'}>{tag.label}</span>)}
+                {row.item.description ? <span class="ms-tree-desc ms-truncate">{row.item.description}</span> : null}
+              </>
+            )}
           </div>
         )
       )}

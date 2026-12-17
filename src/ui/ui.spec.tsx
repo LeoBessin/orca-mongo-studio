@@ -4,7 +4,7 @@
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
 import { acceptCompletion, currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
-import { Tabs, Tab, Tip, Tree, Table } from './components'
+import { ButtonGroup, Collapsible, DangerAction, DangerZone, Field, Meter, SettingsGroup, StatGrid, Steps, Waterfall, KeyHints, PageHeader, Section, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
 
@@ -235,6 +235,191 @@ describe('Tip', () => {
     await view.settled()
     assert.equal(el().getAttribute('data-fresh'), 'false', 'coming back to it, it sits still')
     assert.equal(view.find({ type: 'Button', text: 'Got it' }), null, 'no Got it without onDismiss')
+  })
+})
+
+describe('values coloured by kind', () => {
+  test('a table cell and a tree field carry their kind; an id is cut from its start; a field shows its name, value and type apart', async () => {
+    const view = await page(() => (
+      <>
+        <Table
+          label="Docs"
+          columns={[{ key: 'id', label: '_id' }, { key: 'n', label: 'n', align: 'end' }]}
+          rows={[{ key: 'a', cells: { id: { type: 'value', text: '6542f1a2b3c4d5e6f7a8b900', kind: 'id', title: 'ObjectId(6542f1a2b3c4d5e6f7a8b900)' }, n: { type: 'value', text: '42', kind: 'number' } } }]}
+        />
+        <Tree label="Fields" items={[{ key: 'f', label: 'status: shipped', field: { name: 'status', value: { type: 'value', text: 'shipped', kind: 'string' }, tag: 'String' } }]} />
+      </>
+    ))
+    const id = document.querySelector<HTMLElement>('.ms-grid-td[data-col=id] .ms-value')!
+    assert.equal(id.getAttribute('data-kind'), 'id')
+    assert.ok(id.classList.contains('ms-truncate-start') && id.querySelector('bdi')?.textContent === '6542f1a2b3c4d5e6f7a8b900', 'cut from the start, in its own order')
+    assert.equal(id.title, 'ObjectId(6542f1a2b3c4d5e6f7a8b900)', 'the whole id as its tooltip')
+    assert.equal(document.querySelector('.ms-grid-td[data-col=n] .ms-value')?.getAttribute('data-kind'), 'number')
+    const field = document.querySelector<HTMLElement>('.ms-treeitem[data-key=f]')!
+    assert.deepEqual(
+      [field.querySelector('.ms-tree-name')?.textContent, field.querySelector('.ms-value')?.textContent, field.querySelector('.ms-type-tag')?.textContent],
+      ['status', 'shipped', 'String']
+    )
+    assert.equal(field.querySelector('.ms-type-tag')?.getAttribute('data-kind'), 'string')
+    assert.ok(view.find({ type: 'Table', text: /6542f1a2b3c4d5e6f7a8b900/ }), 'found by its text')
+  })
+})
+
+describe('SettingsGroup and Waterfall', () => {
+  test('collapsibles with icons are rows of one list; a waterfall puts each step on one timeline, a skipped one without a bar', async () => {
+    const view = await page(() => (
+      <>
+        <SettingsGroup label="Settings">
+          <Collapsible icon="server" title="Server" description="Replica set · localhost" defaultOpen><span>hosts</span></Collapsible>
+          <Collapsible icon="key" title="Authentication" description="None"><span>method</span></Collapsible>
+        </SettingsGroup>
+        <Waterfall label="Steps" steps={[{ key: 'dns', title: 'DNS', status: 'ok', ms: 1 }, { key: 'ssh', title: 'SSH', status: 'skipped' }, { key: 'hs', title: 'Handshake', status: 'ok', ms: 3 }]} />
+      </>
+    ))
+    const rows = [...document.querySelectorAll<HTMLElement>('.ms-settings > * > .ms-coll-trigger')]
+    assert.deepEqual(rows.map((r) => [r.hasAttribute('data-row'), Boolean(r.querySelector('.ms-coll-tile svg')), r.getAttribute('aria-expanded')]), [[true, true, 'true'], [true, true, 'false']])
+    assert.ok(rows[0]!.lastElementChild!.classList.contains('ms-chev'), 'the chevron at the end of the row')
+    await view.toggle({ type: 'Collapsible', label: 'Authentication' })
+    assert.ok([...document.querySelectorAll('.ms-settings .ms-coll-content')].some((c) => c.textContent === 'method'), 'it opens in place')
+    const steps = [...document.querySelectorAll<HTMLElement>('.ms-wf-step')]
+    assert.deepEqual(steps.map((s) => [s.getAttribute('data-status'), s.querySelector('.ms-wf-ms')?.textContent, s.querySelector<HTMLElement>('.ms-wf-track > i')?.style.left ?? null]), [['ok', '1 ms', '0%'], ['skipped', 'skipped', null], ['ok', '3 ms', '25%']])
+  })
+})
+
+describe('Steps', () => {
+  test('numbered cards on a rail: pressing one selects it, its switch turns it off, the selected one holds the editor, the last slot is the footer', async () => {
+    const selected = atom('a')
+    const toggled: [string, boolean][] = []
+    const view = await page(() => (
+      <Steps
+        label="Stages"
+        items={[{ key: 'a', title: '$match', summary: '{ ok: 1 }', note: 'Preview: 2 in → 1 out' }, { key: 'b', title: '$limit', summary: '10', on: false, error: 'Expected a number' }]}
+        selected={read(selected)}
+        onSelect={(k) => set(selected, k)}
+        onToggle={(k, on) => toggled.push([k, on])}
+        footer={<span>Add a stage</span>}
+      >
+        <span class="editor">editor</span>
+      </Steps>
+    ))
+    const steps = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.ms-step:not(.ms-step-foot)')]
+    assert.deepEqual(steps().map((s) => [s.querySelector('.ms-step-no')?.textContent, s.querySelector('.ms-step-title')?.textContent, s.getAttribute('data-on'), s.getAttribute('data-error')]), [['1', '$match', 'true', 'false'], ['2', '$limit', 'false', 'true']])
+    assert.equal(steps()[0]!.querySelector('.ms-step-note')?.textContent, 'Preview: 2 in → 1 out')
+    assert.ok(steps()[0]!.querySelector('.ms-step-body .editor'), 'the selected card holds the editor')
+    await view.click(steps()[1]!.querySelector('[role=switch]')!)
+    assert.deepEqual(toggled, [['b', true]])
+    await view.selectRows({ type: 'Steps' }, ['b'])
+    assert.equal(read(selected), 'b')
+    assert.ok(steps()[1]!.querySelector('.ms-step-body .editor'))
+    assert.equal(steps()[1]!.querySelector('.ms-step-select')?.getAttribute('aria-current'), 'step')
+    assert.equal(document.querySelector('.ms-step-foot .ms-step-card')?.textContent, 'Add a stage')
+  })
+})
+
+describe('StatGrid, Meter and DangerZone', () => {
+  test('tiles with units, tones and a trend; a meter of shares with its legend; a danger zone only with actions', async () => {
+    await page(() => (
+      <>
+        <StatGrid label="Figures" items={[{ label: 'Documents', value: '20,000' }, { label: 'Data size', value: '9.6', unit: 'MB', tone: 'warning', trend: [1, 3, 2] }]} />
+        <Meter label="total types" segments={[{ label: 'Decimal128', value: 46, kind: 'number' }, { label: 'Null', value: 4, kind: 'null' }]} total={100} />
+        <DangerZone>
+          <DangerAction title="Drop the collection" description="Removes it." action={<button type="button">Drop</button>}>
+            <span class="confirm">Sure?</span>
+          </DangerAction>
+        </DangerZone>
+        <DangerZone label="Empty">{null}</DangerZone>
+      </>
+    ))
+    const tiles = [...document.querySelectorAll<HTMLElement>('.ms-stat-tile')]
+    assert.deepEqual(tiles.map((t) => [t.querySelector('.ms-stat-label')?.textContent, t.querySelector('.ms-stat-value')?.textContent, t.getAttribute('data-tone')]), [['Documents', '20,000', null], ['Data size', '9.6MB', 'warning']])
+    assert.ok(tiles[1]!.querySelector('svg.ms-trend polyline'), 'a trend line')
+    assert.equal(tiles[0]!.querySelector('svg'), null, 'no trend without readings')
+    const meter = document.querySelector<HTMLElement>('.ms-meter')!
+    assert.equal(meter.getAttribute('aria-label'), 'total types: Decimal128 46%, Null 4%', 'shares of the whole, the rest missing')
+    assert.deepEqual([...meter.children].map((s) => (s as HTMLElement).style.width), ['46%', '4%'])
+    assert.deepEqual([...document.querySelectorAll('.ms-danger')].map((z) => z.getAttribute('aria-label')), ['Danger zone'], 'an empty zone is left out')
+    assert.equal(document.querySelector('.ms-danger-confirm')?.textContent, 'Sure?')
+  })
+})
+
+describe('Section and ButtonGroup', () => {
+  test('a card with a titled head, a count, actions and a footer; a group draws only when it holds a button', async () => {
+    await page(() => (
+      <>
+        <Section label="Results" title="Results" count="3,378" actions={<span>Table</span>} footer={<span>1–50</span>}>
+          <span>rows</span>
+        </Section>
+        <ButtonGroup label="Read"><button type="button">Explain</button></ButtonGroup>
+        <ButtonGroup label="Write">{null}{false}</ButtonGroup>
+      </>
+    ))
+    const s = document.querySelector<HTMLElement>('section.ms-section[aria-label=Results]')!
+    assert.deepEqual(
+      ['.ms-section-title', '.ms-section-count', '.ms-section-actions', '.ms-section-body', '.ms-section-foot'].map((q) => s.querySelector(q)?.textContent),
+      ['Results', '3,378', 'Table', 'rows', '1–50']
+    )
+    assert.deepEqual([...document.querySelectorAll('.ms-btn-group')].map((g) => g.getAttribute('aria-label')), ['Read'], 'an empty group is left out')
+  })
+})
+
+describe('PageHeader', () => {
+  test('a tile, the place above a level-1 heading, figures and badges as chips, and its actions apart', async () => {
+    await page(() => (
+      <PageHeader icon="file-text" title="shop.orders" place={<span>Local dev</span>} stats={[{ value: '20,000', label: 'docs' }, { label: 'capped' }]} actions={<button type="button">Close</button>}>
+        <span class="badge">View</span>
+      </PageHeader>
+    ))
+    const h = document.querySelector<HTMLElement>('.ms-page-header')!
+    assert.ok(h.querySelector('.ms-page-tile svg'), 'the icon in its tile')
+    assert.equal(h.querySelector('.ms-page-place')?.textContent, 'Local dev')
+    assert.equal(h.querySelector('[role=heading][aria-level="1"]')?.textContent, 'shop.orders')
+    assert.deepEqual([...h.querySelectorAll('.ms-page-chips > *')].map((c) => c.textContent), ['20,000docs', 'capped', 'View'])
+    assert.equal(h.querySelector('.ms-page-actions')?.textContent, 'Close')
+  })
+})
+
+describe('Keys and KeyHints', () => {
+  test('shortcuts show as keycaps with a few words, under a field until it has an error', async () => {
+    const error = atom<string | undefined>(undefined)
+    const hints = [{ keys: [['Ctrl', 'Enter']], does: 'Run' }, { keys: [['Enter'], ['Double-click']], does: 'Open' }]
+    const view = await page(() => (
+      <>
+        <KeyHints note="Shell syntax." hints={hints} />
+        <Field label="Filter" hints={hints} {...(read(error) ? { error: read(error) } : {})}>
+          <span>field</span>
+        </Field>
+      </>
+    ))
+    const lines = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.ms-hints')]
+    const [loose] = lines()
+    assert.deepEqual([...loose!.querySelectorAll('kbd')].map((k) => k.textContent), ['Ctrl', 'Enter', 'Enter', 'Double-click'])
+    assert.match(loose!.textContent ?? '', /^Shell syntax\.Ctrl\+EnterRunEnteror\s*Double-clickOpen$/)
+    assert.ok(![...loose!.querySelectorAll<HTMLElement>('kbd')].some((k) => k.style.getPropertyValue('--i')), 'only a Tip numbers its keys')
+    assert.equal(lines().length, 2, 'the field shows its hints')
+    set(error, 'Not JSON.')
+    await view.settled()
+    assert.equal(lines().length, 1, 'an error takes their place')
+    assert.equal(document.querySelector('.ms-field-error')?.textContent, 'Not JSON.')
+  })
+})
+
+describe('Segmented', () => {
+  test('the chosen option is the pressed one; pressing another changes it, pressing it again or a disabled one does nothing', async () => {
+    const chosen = atom<'table' | 'tree' | 'json'>('table')
+    const changes: string[] = []
+    const options = [{ value: 'table', label: 'Table' }, { value: 'tree', label: 'Tree' }, { value: 'json', label: 'JSON', disabled: true }] as const
+    const view = await page(() => (
+      <Segmented label="Show as" value={read(chosen)} options={options} onChange={(v) => { changes.push(v); set(chosen, v) }} />
+    ))
+    const pressed = (): string[] => [...view.find({ type: 'Segmented' })!.element!.querySelectorAll('[aria-pressed=true]')].map((b) => b.textContent ?? '')
+    assert.deepEqual(pressed(), ['Table'])
+    await view.press({ type: 'Button', text: 'Table' })
+    assert.deepEqual(changes, [], 'the chosen option again')
+    await view.press({ type: 'Button', text: 'Tree' })
+    assert.deepEqual(changes, ['tree'])
+    assert.deepEqual(pressed(), ['Tree'])
+    assert.equal(view.find({ type: 'Button', text: 'JSON' })!.disabled, true)
+    assert.ok(view.find({ type: 'Toolbar', label: 'Show as' }), 'named, and moved through with the arrow keys, as a toolbar')
   })
 })
 

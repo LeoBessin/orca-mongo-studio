@@ -8,6 +8,8 @@ import {
   EmptyState,
   IconButton,
   Row,
+  Section,
+  Segmented,
   Select,
   Skeleton,
   Switch,
@@ -20,7 +22,7 @@ import {
   type TableRow,
   type TreeItem
 } from '../ui'
-import { BSON_TYPE_LABELS, bsonType, isContainer, toJsonText, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
+import { bsonType, isContainer, toJsonText, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import { QUERY_TEXT_MAX } from '../shared/host-size'
 import { PAGE_SIZES } from '../shared/settings'
 import { filterablePath, filterFromRows, projectionKeeps } from '../shared/table-filter'
@@ -61,6 +63,7 @@ import { arrayText, shortenLongStrings } from '../shared/shown-docs'
 import { LongValues } from './long-values-view'
 import { GAP } from './layout'
 import { ResultsTreeTip, TableTip } from './tips'
+import { allNumbers, fieldOf, valueCell } from './values'
 
 // Errors from acting on results show under the results, where the action was pressed.
 const guard = guardAt('results')
@@ -159,7 +162,14 @@ function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): UiNode {
   const docs = t.page?.docs ?? []
   const { columns: shown, total } = cols
   const colKeys = columnKeys(shown)
-  const columns: TableColumn[] = shown.map((c, i) => ({ key: colKeys[i]!, label: c.name || '(empty name)', sortable: true, minWidth: c.field === '_id' ? 'md' : 'sm' }))
+  // A column of numbers only (on this page) lines up on the right, as figures do.
+  const columns: TableColumn[] = shown.map((c, i) => ({
+    key: colKeys[i]!,
+    label: c.name || '(empty name)',
+    sortable: true,
+    minWidth: c.field === '_id' ? 'md' : 'sm',
+    ...(allNumbers(docs.map((d) => columnValue(d, c))) ? { align: 'end' as const } : {})
+  }))
   // Keys come from the page's own order, so selection and row actions find the same document
   // however the header has the rows sorted.
   const keys = rowKeys(docs)
@@ -170,7 +180,7 @@ function ResultTable({ t, cols }: { t: CollTab; cols: Columns }): UiNode {
     const cells: TableRow['cells'] = {}
     shown.forEach((c, j) => {
       const v = columnValue(docs[i]!, c)
-      cells[colKeys[j]!] = v === undefined ? '' : valueText(v, 80)
+      cells[colKeys[j]!] = v === undefined ? '' : valueCell(v, 80)
     })
     return { key: keys[i]!, cells }
   })
@@ -241,8 +251,7 @@ function fieldItem(row: number, path: Path, v: JsonValue, expanded: Set<string>)
   const item: TreeItem = {
     key,
     label: `${typeof name === 'number' ? `[${name}]` : name}: ${valueText(v, 80)}`,
-    description: BSON_TYPE_LABELS[bsonType(v)],
-    icon: container ? (Array.isArray(v) ? 'layers' : 'folder') : 'file'
+    field: fieldOf(name, v, 80)
   }
   if (container && childEntries(v).length) {
     if (expanded.has(key)) item.children = childEntries(v).map(([k, x]) => fieldItem(row, [...path, k], x, expanded))
@@ -372,25 +381,35 @@ function HeaderSortNote({ t }: { t: CollTab }): UiNode {
 
 const VIEWS = Object.entries(RESULT_VIEWS).map(([value, label]) => ({ value: value as ResultView, label }))
 
+/** The results in a card of their own: how they show and how long they took in its head, the
+ *  pages in its footer, which stays in view while a long page scrolls past. */
 export function Results({ t }: { t: CollTab }): UiNode {
-  if (!t.page && t.loading) return <Skeleton lines={6} label="Running the query" />
+  if (!t.page && t.loading) {
+    return (
+      <Section label="Results" title="Results">
+        <Skeleton lines={6} label="Running the query" />
+      </Section>
+    )
+  }
   if (!t.page) return null
   const p = t.page
   // Worked out once: the table and its Filter by both use the columns.
   const cols = t.resultView === 'table' ? tableColumns(t) : undefined
+  const c = t.count
+  const total = c && c !== 'counting' && c.count !== null ? `${c.approximate ? '~' : ''}${c.count.toLocaleString('en-US')}` : undefined
   return (
-    <Box gap={GAP.section}>
-      <Row gap="xs" align="center" justify="between" wrap>
-        <Toolbar label="Show results as" gap="xs">
-          {VIEWS.map((v) => (
-            <Button key={v.value} size="sm" variant={t.resultView === v.value ? 'solid' : 'ghost'} tone={t.resultView === v.value ? 'accent' : 'neutral'} onPress={() => setResultView(t.id, v.value)}>
-              {v.label}
-            </Button>
-          ))}
-        </Toolbar>
-        <Text size="xs" muted>{`${p.ms.toLocaleString('en-US')} ms`}</Text>
-      </Row>
-      <Pager t={t} />
+    <Section
+      label="Results"
+      title="Results"
+      {...(total ? { count: total } : {})}
+      actions={
+        <>
+          <Segmented label="Show results as" value={t.resultView} options={VIEWS} onChange={(v) => setResultView(t.id, v)} />
+          <Text size="xs" muted>{`${p.ms.toLocaleString('en-US')} ms`}</Text>
+        </>
+      }
+      footer={<Pager t={t} />}
+    >
       <HeaderSortNote t={t} />
       {p.stoppedForSize ? <Text size="xs" muted>This page holds fewer documents than the page size, to stay under the size Orca lets a panel receive. Next page goes on from here.</Text> : null}
       {p.truncated.length ? <Text size="xs" muted>{`${p.truncated.length} document${p.truncated.length === 1 ? ' has' : 's have'} long values cut short here. Editing loads the whole document.`}</Text> : null}
@@ -405,6 +424,6 @@ export function Results({ t }: { t: CollTab }): UiNode {
       )}
       {p.docs.length && cols && selectedDocs(t).length ? <FilterBySelection t={t} docs={selectedDocs(t)} cols={cols} /> : null}
       {p.docs.length && t.resultView === 'tree' ? <ResultsTreeTip writable={!t.readOnly} filterable={canFilterBySelection(t)} /> : null}
-    </Box>
+    </Section>
   )
 }

@@ -11,20 +11,19 @@ import {
   Heading,
   Input,
   KeyValue,
-  List,
-  ListItem,
   RadioGroup,
   read,
   Row,
+  Segmented,
   Select,
   set,
+  SettingsGroup,
   Switch,
   Text,
   Textarea,
-  type IconName,
+  Waterfall,
   type UiNode
 } from '../ui'
-import type { TestStep } from '../protocol'
 import {
   AUTH_LABELS,
   DEFAULT_PORT,
@@ -33,6 +32,7 @@ import {
   usesPassword,
   type AuthMechanism,
   type ConnectionDef,
+  type Environment,
   type HostPort,
   type PemSource,
   type ReadPreferenceMode,
@@ -176,7 +176,7 @@ function serverSection(def: ConnectionDef): UiNode {
   const t = def.topology
   const first = def.hosts[0] ?? { host: '' }
   return (
-    <Collapsible title="Server" description={`${TOPOLOGY_LABELS[t]} · ${def.hosts.map(hostLabel).join(', ')}`} defaultOpen>
+    <Collapsible icon="server" title="Server" description={`${TOPOLOGY_LABELS[t]} · ${def.hosts.map(hostLabel).join(', ')}`} defaultOpen>
       <Box gap="sm">
         <Select
           label="Type"
@@ -222,7 +222,7 @@ function authSection(def: ConnectionDef): UiNode {
   const a = def.auth
   const m = a.mechanism
   return (
-    <Collapsible title="Authentication" description={AUTH_LABELS[m]} defaultOpen={m !== 'none'}>
+    <Collapsible icon="key" title="Authentication" description={AUTH_LABELS[m]} defaultOpen={m !== 'none'}>
       <Box gap="sm">
         <Select
           label="Method"
@@ -314,7 +314,7 @@ function authSection(def: ConnectionDef): UiNode {
 function tlsSection(def: ConnectionDef): UiNode {
   const tls = def.tls
   return (
-    <Collapsible title="TLS" description={tls.enabled ? 'On' : 'Off'} defaultOpen={tls.enabled}>
+    <Collapsible icon="shield" title="TLS" description={tls.enabled ? 'On' : 'Off'} defaultOpen={tls.enabled}>
       <Box gap="sm">
         <Switch label="Use TLS" checked={tls.enabled} onChange={(v) => edit((d) => (d.tls.enabled = v))} />
         {errorFor('tls.enabled') ? <Text tone="danger" size="xs">{errorFor('tls.enabled')}</Text> : null}
@@ -335,7 +335,7 @@ function tlsSection(def: ConnectionDef): UiNode {
 function sshSection(def: ConnectionDef): UiNode {
   const s = def.ssh
   return (
-    <Collapsible title="SSH tunnel" description={s.enabled ? `${s.username}@${s.host}` : 'None'} defaultOpen={s.enabled}>
+    <Collapsible icon="network" title="SSH tunnel" description={s.enabled ? `${s.username}@${s.host}` : 'None'} defaultOpen={s.enabled}>
       <Box gap="sm">
         <Switch label="Connect through an SSH server" checked={s.enabled} onChange={(v) => edit((d) => (d.ssh.enabled = v))} />
         {s.enabled ? (
@@ -381,7 +381,7 @@ function sshSection(def: ConnectionDef): UiNode {
 function advancedSection(def: ConnectionDef): UiNode {
   const o = def.options
   return (
-    <Collapsible title="Advanced" description={`Read preference: ${o.readPreference}`}>
+    <Collapsible icon="sliders" title="Advanced" description={`Read preference: ${o.readPreference}`}>
       <Box gap="sm">
         <Select label="Read preference" value={o.readPreference} options={READ_PREFS.map((r) => ({ value: r, label: r }))} onChange={(v) => edit((d) => (d.options.readPreference = v as ReadPreferenceMode))} />
         {textInput('Default database', o.defaultDatabase, (v) => edit((d) => (d.options.defaultDatabase = v)), { placeholder: 'None' })}
@@ -397,7 +397,6 @@ function advancedSection(def: ConnectionDef): UiNode {
   )
 }
 
-const STEP_ICON: Record<TestStep['status'], IconName> = { ok: 'check', warning: 'warning', failed: 'error', skipped: 'remove' }
 
 function testResult(): UiNode {
   if (read(testing)) {
@@ -408,16 +407,17 @@ function testResult(): UiNode {
   const failed = report.steps.find((s) => s.status === 'failed')
   const warned = report.steps.some((s) => s.status === 'warning')
   const tone = failed ? 'danger' : warned ? 'warning' : 'success'
-  const title = failed ? `Failed at "${failed.title}"` : warned ? 'Connected, with warnings' : 'Connected'
+  const total = report.steps.reduce((n, s) => n + (s.status === 'skipped' ? 0 : s.ms), 0)
+  const title = failed ? `Failed at "${failed.title}"` : warned ? `Connected in ${total} ms, with warnings` : `Connected in ${total} ms`
+  // Each step's time on one timeline, so a slow DNS, tunnel or TLS step stands out.
   return (
     <Callout tone={tone} icon={failed ? 'error' : warned ? 'warning' : 'check'} title={title}>
       <Box gap={GAP.group}>
         {report.server ? <Text size="sm">MongoDB {report.server.version}, {report.server.topology}.</Text> : null}
-        <List label="Test steps">
-          {report.steps.map((s) => (
-            <ListItem key={s.id} icon={STEP_ICON[s.status]} title={`${s.title}${s.status === 'skipped' ? '' : ` · ${s.ms} ms`}`} description={s.hint ? `${s.detail} ${s.hint}` : s.detail} />
-          ))}
-        </List>
+        <Waterfall
+          label="Test steps"
+          steps={report.steps.map((s) => ({ key: s.id, title: s.title, status: s.status, ms: s.ms, detail: s.hint ? `${s.detail} ${s.hint}` : s.detail }))}
+        />
       </Box>
     </Callout>
   )
@@ -448,6 +448,13 @@ function groupField(def: ConnectionDef): UiNode {
   )
 }
 
+const ENVIRONMENT_OPTIONS: { value: Environment; label: string }[] = [
+  { value: '', label: 'None' },
+  { value: 'development', label: 'Development' },
+  { value: 'staging', label: 'Staging' },
+  { value: 'production', label: 'Production' }
+]
+
 export function ConnectionForm(): UiNode {
   const def = read(formDef)
   if (!def) return null
@@ -466,11 +473,14 @@ export function ConnectionForm(): UiNode {
           <Switch label="Read only" checked={def.readOnly} onChange={(v) => editMeta((d) => (d.readOnly = v))} />
           <Text muted size="xs">Mongo Studio refuses every change through this connection: edits, imports, copies into it, administration and shell writes. Reading, exporting and comparing still work.</Text>
         </Box>
-        <RadioGroup
+        <Field label="Environment" description="A tag on the connection in the tree: production in red, staging in amber, development in green.">
+          <Segmented label="Environment" value={def.environment} options={ENVIRONMENT_OPTIONS} fill onChange={(v) => editMeta((d) => (d.environment = v))} />
+        </Field>
+        <Segmented
           label="Edit as"
-          orientation="horizontal"
           value={mode}
           options={[{ value: 'form', label: 'Form' }, { value: 'uri', label: 'Connection string' }]}
+          fill
           onChange={(v) => set(formMode, v === 'uri' ? 'uri' : 'form')}
         />
       </Box>
@@ -483,13 +493,13 @@ export function ConnectionForm(): UiNode {
           <Text muted size="sm">Set the SSH tunnel, pasted certificates and AWS keys in Form mode.</Text>
         </Box>
       ) : (
-        <Box gap={GAP.group}>
+        <SettingsGroup label="Connection settings">
           {serverSection(def)}
           {authSection(def)}
           {tlsSection(def)}
           {sshSection(def)}
           {advancedSection(def)}
-        </Box>
+        </SettingsGroup>
       )}
       {mode === 'form' ? (
         <CodeView label="Connection string" code={buildConnectionString(def, hasPassword ? { maskPassword: true } : {})} language="text" wrap />

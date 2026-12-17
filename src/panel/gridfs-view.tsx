@@ -9,6 +9,7 @@ import {
   IconButton,
   Input,
   KeyValue,
+  PageHeader,
   RadioGroup,
   read,
   Row,
@@ -154,13 +155,12 @@ export function GridfsTabView({ id }: { id: string }): UiNode {
   const files = t.files ?? []
   return (
     <Box gap="sm">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{`GridFS ${t.db}.${t.bucket}`}</Text>
-          <PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />
-        </Box>
-        <IconButton icon="close" label={`Close the ${t.bucket} files`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />
-      </Row>
+      <PageHeader
+        icon="package"
+        title={`GridFS ${t.db}.${t.bucket}`}
+        place={<PlaceLine places={[{ connectionId: t.connectionId, writes: true }]} />}
+        actions={<IconButton icon="close" label={`Close the ${t.bucket} files`} variant="ghost" size="sm" onPress={() => closeAdmin(t.id)} />}
+      />
       <Row gap="xs" align="end">
         <Box grow>
           <Input label="Name contains" type="search" value={t.filter} placeholder="invoice" onChange={(v) => changeAdmin(t.id, 'gridfs', () => ({ filter: v }))} onSubmit={() => void aguard(t.id, () => loadFiles(t.id))()} />

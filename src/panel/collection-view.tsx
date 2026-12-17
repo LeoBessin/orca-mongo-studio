@@ -4,18 +4,25 @@ import {
   Badge,
   Box,
   Button,
+  ButtonGroup,
   Callout,
   Collapsible,
   Field,
   IconButton,
   Input,
+  MOD_KEY,
+  PageHeader,
   read,
   Row,
+  Section,
+  Segmented,
   Select,
   Separator,
   Table,
   Text,
   Toolbar,
+  type KeyHint,
+  type Segment,
   type UiNode
 } from '../ui'
 import type { QueryText } from '../protocol'
@@ -57,7 +64,6 @@ import { runBar, setQueryMode, setShellText, syncFromShell } from './statement-s
 import { StatementOfferView } from './statement-view'
 import { isShellStatement } from '../shared/shell-call'
 import { DocumentView } from './document-view'
-import { Segmented, type Segment } from './segmented'
 import { QueryCodeInput } from './code-input'
 import { DraftView, Editors } from './editors-view'
 import { UpdateMany } from './update-view'
@@ -67,10 +73,14 @@ import { guard } from './guard'
 import { CodeSection, tabOperation } from './shell-view'
 import { Results } from './results-view'
 import { connections } from './state'
-import { PlaceLine } from './place-view'
+import { collectionStats, PlaceLine } from './place-view'
 import { settings } from './settings-state'
 import { COLLECTION_PLACES, TabNoticeView } from './notice-view'
 import { GAP } from './layout'
+
+/** The query bar's shortcuts, under the statement and the filter. Ctrl+Space is CodeMirror's on
+ *  every platform, a Mac's too. */
+const RUN_HINTS: readonly KeyHint[] = [{ keys: [[MOD_KEY, 'Enter']], does: 'Run' }, { keys: [['Ctrl', 'Space']], does: 'Suggestions' }]
 
 function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: QueryField; label: string; placeholder: string }): UiNode {
   const error = t.fieldErrors[field]
@@ -82,7 +92,7 @@ function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: Query
   const input = kind ? <QueryCodeInput box={box} kind={kind} multi fields={sampledFields(t)} error={error} /> : <Input {...box} />
   const statement = field === 'filter' && !t.shell && isShellStatement(value)
   // Said once, under the first field, rather than under each box.
-  const hint = statement ? { description: 'A shell statement: Run reads it into the query bar, or opens it where it belongs.' } : field === 'filter' ? { description: 'Ctrl+Enter or Cmd+Enter runs the query.' } : {}
+  const hint = statement ? { description: 'A shell statement: Run reads it into the query bar, or opens it where it belongs.' } : field === 'filter' ? { hints: RUN_HINTS } : {}
   return (
     <Field label={label} {...(error ? { error } : hint)}>
       {kind && settings().formatButtons ? (
@@ -105,7 +115,7 @@ const QUERY_MODES: Segment<QueryMode>[] = [
 /** Shell mode: the query as one statement, `db.getCollection("orders").find({})` to start with. */
 function ShellInput({ t }: { t: CollTab }): UiNode {
   return (
-    <Field label="Statement" {...(t.shellError ? { error: t.shellError } : { description: 'find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct. Ctrl+Enter or Cmd+Enter runs it.' })}>
+    <Field label="Statement" {...(t.shellError ? { error: t.shellError } : { description: 'find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct.', hints: RUN_HINTS })}>
       <QueryCodeInput
         box={{
           label: 'Statement',
@@ -128,7 +138,7 @@ function ShellInput({ t }: { t: CollTab }): UiNode {
 function QueryBar({ t }: { t: CollTab }): UiNode {
   const extras = [t.text.collation && 'collation', t.text.skip && `skip ${t.text.skip}`, t.text.limit && `limit ${t.text.limit}`].filter(Boolean).join(', ')
   const modes = hasShellMode(t)
-  const switcher = modes ? <Segmented label="Query as" value={t.queryMode} options={QUERY_MODES} onChange={(v) => setQueryMode(t.id, v)} /> : null
+  const switcher = modes ? <Segmented label="Query as" value={t.queryMode} options={QUERY_MODES} fill onChange={(v) => setQueryMode(t.id, v)} /> : null
   if (modes && t.queryMode === 'shell') {
     return (
       <Box gap={GAP.group}>
@@ -349,42 +359,50 @@ export function CollectionTab({ id }: { id: string }): UiNode {
   // error; the results with what acts on them; then the sections that open on demand.
   return (
     <Box gap="md">
-      <Row gap="xs" align="center" justify="between">
-        <Box gap="none" grow>
-          <Text weight="semibold" truncate>{nsLabel(t.ns)}</Text>
-          <PlaceLine places={[{ connectionId: t.ns.connectionId, writes: t.kind !== 'view' }]} />
-          {KIND_LABEL[t.kind] ? <Row gap="xs"><Badge tone={t.kind === 'view' ? 'warning' : 'neutral'}>{KIND_LABEL[t.kind]}</Badge></Row> : null}
-        </Box>
-        <IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />
-      </Row>
-      <Box gap="sm">
+      <PageHeader
+        icon={t.kind === 'view' ? 'eye' : t.kind === 'timeseries' ? 'activity' : 'file-text'}
+        title={nsLabel(t.ns)}
+        place={<PlaceLine places={[{ connectionId: t.ns.connectionId, writes: t.kind !== 'view' }]} />}
+        stats={collectionStats(t.ns)}
+        actions={<IconButton icon="close" label={`Close ${t.title}`} variant="ghost" size="sm" onPress={() => closeTab(t.id)} />}
+      >
+        {KIND_LABEL[t.kind] ? <Badge tone={t.kind === 'view' ? 'warning' : 'neutral'}>{KIND_LABEL[t.kind]}</Badge> : null}
+      </PageHeader>
+      <Section label="Query">
         <QueryBar t={t} />
-        <Toolbar label="Query actions" gap="xs">
+        {/* Run; then what reads the query (explain, aggregate, export, schema, compare); then
+            what writes to the collection, and the collection's own tabs. */}
+        <Toolbar label="Query actions" gap="sm">
           <Button variant="solid" tone="accent" icon="play" disabled={t.loading} onPress={guard(t.id, () => runBar(t.id))}>
             {t.loading ? 'Running…' : 'Run'}
           </Button>
           <IconButton icon="refresh" label="Reset the query" variant="ghost" onPress={guard(t.id, () => resetQuery(t.id))} />
-          <IconButton icon="gauge" label="Explain the query" variant="ghost" onPress={guard(t.id, () => {
-            syncFromShell(t.id)
-            return runExplain(t.id)
-          })} />
-          <IconButton icon="layers" label="Open in the aggregation editor" variant="ghost" onPress={guard(t.id, () => openAsAggregation(t))} />
-          {t.shell ? null : <IconButton icon="upload" label="Export this query: JSON, CSV, BSON or another collection" variant="ghost" onPress={guard(t.id, () => exportQuery(t))} />}
-          {t.shell ? null : <IconButton icon="bar-chart-3" label="Schema of this collection" variant="ghost" onPress={guard(t.id, () => openSchema(t.ns, t.kind))} />}
-          {t.shell ? null : <IconButton icon="branch" label="Compare with another collection" variant="ghost" onPress={() => openCompare(t.ns, t.kind)} />}
+          <ButtonGroup label="Look at the query">
+            <IconButton icon="gauge" label="Explain the query" variant="ghost" onPress={guard(t.id, () => {
+              syncFromShell(t.id)
+              return runExplain(t.id)
+            })} />
+            <IconButton icon="layers" label="Open in the aggregation editor" variant="ghost" onPress={guard(t.id, () => openAsAggregation(t))} />
+            {t.shell ? null : <IconButton icon="upload" label="Export this query: JSON, CSV, BSON or another collection" variant="ghost" onPress={guard(t.id, () => exportQuery(t))} />}
+            {t.shell ? null : <IconButton icon="bar-chart-3" label="Schema of this collection" variant="ghost" onPress={guard(t.id, () => openSchema(t.ns, t.kind))} />}
+            {t.shell ? null : <IconButton icon="branch" label="Compare with another collection" variant="ghost" onPress={() => openCompare(t.ns, t.kind)} />}
+          </ButtonGroup>
         </Toolbar>
-        <Toolbar label="Collection actions" gap="xs">
-          {!t.readOnly ? <Button size="sm" icon="add" variant="ghost" onPress={() => insertDocument(t.id)}>Insert document</Button> : null}
-          {canUpdateMany(t) ? <Button size="sm" icon="edit" variant="ghost" onPress={() => openUpdateMany(t.id)}>Update many</Button> : null}
-          {t.shell || t.readOnly ? null : <IconButton icon="download" label="Import into this collection" variant="ghost" size="sm" onPress={() => openImport(t.ns)} />}
-          {t.shell ? null : <IconButton icon="settings" label="Manage: indexes, validation, rename, drop" variant="ghost" size="sm" onPress={guard(t.id, () => openManage(t.ns, t.kind))} />}
+        <Toolbar label="Collection actions" gap="sm">
+          <ButtonGroup label="Write">
+            {!t.readOnly ? <Button size="sm" icon="add" variant="ghost" onPress={() => insertDocument(t.id)}>Insert document</Button> : null}
+            {canUpdateMany(t) ? <Button size="sm" icon="edit" variant="ghost" onPress={() => openUpdateMany(t.id)}>Update many</Button> : null}
+          </ButtonGroup>
+          <ButtonGroup label="The collection">
+            {t.shell || t.readOnly ? null : <IconButton icon="download" label="Import into this collection" variant="ghost" size="sm" onPress={() => openImport(t.ns)} />}
+            {t.shell ? null : <IconButton icon="settings" label="Manage: indexes, validation, rename, drop" variant="ghost" size="sm" onPress={guard(t.id, () => openManage(t.ns, t.kind))} />}
+          </ButtonGroup>
         </Toolbar>
         <StatementOfferView t={t} />
         <TabNoticeView id={t.id} at="top" places={COLLECTION_PLACES} />
         {t.error ? <Callout tone="danger" icon="error" title="The query failed">{t.error}</Callout> : null}
         <Builder t={t} />
-      </Box>
-      {t.page || t.loading ? <Separator /> : null}
+      </Section>
       <Box gap={GAP.section}>
         <Results t={t} />
         <TabNoticeView id={t.id} at="results" places={COLLECTION_PLACES} />
