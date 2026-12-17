@@ -4,7 +4,7 @@
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
 import { acceptCompletion, currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
-import { ButtonGroup, DangerAction, DangerZone, Field, Meter, StatGrid, KeyHints, PageHeader, Section, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
+import { ButtonGroup, DangerAction, DangerZone, Field, Meter, StatGrid, Steps, KeyHints, PageHeader, Section, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
 
@@ -262,6 +262,36 @@ describe('values coloured by kind', () => {
     )
     assert.equal(field.querySelector('.ms-type-tag')?.getAttribute('data-kind'), 'string')
     assert.ok(view.find({ type: 'Table', text: /6542f1a2b3c4d5e6f7a8b900/ }), 'found by its text')
+  })
+})
+
+describe('Steps', () => {
+  test('numbered cards on a rail: pressing one selects it, its switch turns it off, the selected one holds the editor, the last slot is the footer', async () => {
+    const selected = atom('a')
+    const toggled: [string, boolean][] = []
+    const view = await page(() => (
+      <Steps
+        label="Stages"
+        items={[{ key: 'a', title: '$match', summary: '{ ok: 1 }', note: 'Preview: 2 in → 1 out' }, { key: 'b', title: '$limit', summary: '10', on: false, error: 'Expected a number' }]}
+        selected={read(selected)}
+        onSelect={(k) => set(selected, k)}
+        onToggle={(k, on) => toggled.push([k, on])}
+        footer={<span>Add a stage</span>}
+      >
+        <span class="editor">editor</span>
+      </Steps>
+    ))
+    const steps = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.ms-step:not(.ms-step-foot)')]
+    assert.deepEqual(steps().map((s) => [s.querySelector('.ms-step-no')?.textContent, s.querySelector('.ms-step-title')?.textContent, s.getAttribute('data-on'), s.getAttribute('data-error')]), [['1', '$match', 'true', 'false'], ['2', '$limit', 'false', 'true']])
+    assert.equal(steps()[0]!.querySelector('.ms-step-note')?.textContent, 'Preview: 2 in → 1 out')
+    assert.ok(steps()[0]!.querySelector('.ms-step-body .editor'), 'the selected card holds the editor')
+    await view.click(steps()[1]!.querySelector('[role=switch]')!)
+    assert.deepEqual(toggled, [['b', true]])
+    await view.selectRows({ type: 'Steps' }, ['b'])
+    assert.equal(read(selected), 'b')
+    assert.ok(steps()[1]!.querySelector('.ms-step-body .editor'))
+    assert.equal(steps()[1]!.querySelector('.ms-step-select')?.getAttribute('aria-current'), 'step')
+    assert.equal(document.querySelector('.ms-step-foot .ms-step-card')?.textContent, 'Add a stage')
   })
 })
 

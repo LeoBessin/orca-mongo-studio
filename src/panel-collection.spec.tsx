@@ -1515,7 +1515,7 @@ describe('shell statements in the query bar', () => {
   { "$sort": { "len": -1 } }
 ])`
   const filter = { label: 'Filter' }
-  const stages = { type: 'Table', label: 'Stages' }
+  const stages = { type: 'Steps', label: 'Stages' }
 
   function statements(extra: MockRequests = {}) {
     const s = barSetup({

@@ -386,6 +386,40 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-danger-desc { font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
 .ms-danger-action { flex: none; }
 
+/* Steps: numbered cards on a rail. A step that is on has the accent's edge round its number; one
+   that is off is dashed and its operator struck through. The selected card is ringed in the
+   accent and holds its editor; the last slot (Add a stage) is dashed. */
+.ms-steps { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ms-steps-empty { padding: 8px 0; font-size: 12px; color: var(--ms-muted-text); }
+.ms-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 10px; min-width: 0; }
+.ms-step-rail { display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
+.ms-step-no {
+  flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--orca-foreground); background: var(--ms-sunken); border: 1px solid var(--ms-field-border);
+}
+.ms-step-no .ms-icon { width: 13px; height: 13px; color: var(--ms-muted-text); }
+.ms-step[data-on=true]:not(.ms-step-foot) .ms-step-no { border-color: transparent; background: linear-gradient(var(--ms-sunken), var(--ms-sunken)) padding-box, var(--ms-brand-edge) border-box; }
+.ms-step[data-error=true]:not(.ms-step-foot) .ms-step-no { border-color: var(--ms-danger); background: var(--ms-danger-bg); color: var(--ms-danger-text); }
+.ms-step-line { flex: 1; width: 2px; min-height: 8px; margin: 3px 0; border-radius: 2px; background: var(--orca-border); }
+.ms-step-card { min-width: 0; margin-bottom: 8px; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 3px); background: var(--ms-surface); }
+.ms-step[data-current=true] .ms-step-card { border-color: color-mix(in srgb, var(--ms-brand) 60%, var(--orca-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-brand) 14%, transparent); }
+.ms-step[data-on=false] .ms-step-card { border-style: dashed; }
+.ms-step-foot .ms-step-no { border-style: dashed; }
+.ms-step-foot .ms-step-card { border-style: dashed; background: transparent; padding: 6px 8px; }
+.ms-step-head { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px 4px 4px; }
+.ms-step-select {
+  flex: 1; display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 4px 6px; border: 0; border-radius: var(--ms-radius);
+  background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.ms-step-select:hover { background: var(--ms-hover); }
+.ms-step-title { flex: none; font: 600 12.5px/18px var(--ms-mono); color: var(--ms-syn-keyword); }
+.ms-step[data-on=false] .ms-step-title { color: var(--ms-muted-text); text-decoration: line-through; }
+.ms-step-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/18px var(--ms-mono); color: var(--ms-muted-text); }
+.ms-step-error { display: flex; color: var(--ms-danger); }
+.ms-step-error .ms-icon { width: 15px; height: 15px; }
+.ms-step-note { padding: 0 12px 6px 14px; font-size: 12px; line-height: 16px; color: var(--ms-muted-text); font-variant-numeric: tabular-nums; }
+.ms-step-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 10px 12px 12px; border-top: 1px solid var(--orca-border); }
+
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }
 .ms-card-title { font-size: 14px; font-weight: 600; }

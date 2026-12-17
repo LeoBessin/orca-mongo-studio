@@ -9,7 +9,7 @@ import type {
   BadgeProps, BoxProps, ButtonGroupProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, DangerActionProps, DangerZoneProps, CollapsibleProps, EmptyStateProps, FieldProps,
   GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyHintsProps, KeysProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
   MarkdownProps, MeterProps, PageHeaderProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
-  SectionProps, SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatGridProps, StatusDotProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
+  SectionProps, SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatGridProps, StatusDotProps, StepsProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
   TextProps, TipProps, ToolbarProps, TreeItem, TreeProps, ValueCell
 } from './types'
 import { Icon } from './icons'
@@ -389,6 +389,46 @@ export function DangerAction({ title, description, action, children }: DangerAct
       </div>
       {flatten(children).length ? <div class="ms-danger-confirm">{children}</div> : null}
     </div>
+  )
+}
+
+export function Steps({ label, items, selected, emptyText, footer, onSelect, onToggle, children }: StepsProps & Kids) {
+  return (
+    <ol class="ms-steps" aria-label={label}>
+      {items.length === 0 && emptyText ? <li class="ms-steps-empty">{emptyText}</li> : null}
+      {items.map((s, i) => {
+        const current = s.key === selected
+        const on = s.on ?? true
+        return (
+          <li key={s.key} class="ms-step" data-on={on} data-current={current} data-error={Boolean(s.error)}>
+            <div class="ms-step-rail" aria-hidden="true">
+              <span class="ms-step-no">{i + 1}</span>
+              <span class="ms-step-line" />
+            </div>
+            <div class="ms-step-card">
+              <div class="ms-step-head">
+                <button type="button" class="ms-step-select ms-focus" data-key={s.key} aria-current={current ? 'step' : undefined} onClick={() => !current && onSelect?.(s.key)}>
+                  <span class="ms-step-title">{s.title}</span>
+                  {s.summary ? <span class="ms-step-summary">{s.summary}</span> : null}
+                </button>
+                {s.error ? <span class="ms-step-error" role="img" aria-label={s.error} title={s.error}><Icon name="warning" /></span> : null}
+                {onToggle ? (
+                  <button type="button" role="switch" class="ms-switch" aria-checked={on} aria-label={`Stage ${i + 1} ${s.title} on`} onClick={() => onToggle(s.key, !on)} />
+                ) : null}
+              </div>
+              {s.note ? <div class="ms-step-note">{s.note}</div> : null}
+              {current && flatten(children).length ? <div class="ms-step-body">{children}</div> : null}
+            </div>
+          </li>
+        )
+      })}
+      {footer ? (
+        <li class="ms-step ms-step-foot">
+          <div class="ms-step-rail" aria-hidden="true"><span class="ms-step-no"><Icon name="add" /></span></div>
+          <div class="ms-step-card">{footer}</div>
+        </li>
+      ) : null}
+    </ol>
   )
 }
 

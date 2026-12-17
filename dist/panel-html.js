@@ -1945,6 +1945,37 @@ function DangerAction({ title, description, action, children: children2 }) {
     flatten(children2).length ? /* @__PURE__ */ u3("div", { class: "ms-danger-confirm", children: children2 }) : null
   ] });
 }
+function Steps({ label, items: items2, selected: selected2, emptyText: emptyText2, footer, onSelect, onToggle, children: children2 }) {
+  return /* @__PURE__ */ u3("ol", { class: "ms-steps", "aria-label": label, children: [
+    items2.length === 0 && emptyText2 ? /* @__PURE__ */ u3("li", { class: "ms-steps-empty", children: emptyText2 }) : null,
+    items2.map((s3, i4) => {
+      const current = s3.key === selected2;
+      const on = s3.on ?? true;
+      return /* @__PURE__ */ u3("li", { class: "ms-step", "data-on": on, "data-current": current, "data-error": Boolean(s3.error), children: [
+        /* @__PURE__ */ u3("div", { class: "ms-step-rail", "aria-hidden": "true", children: [
+          /* @__PURE__ */ u3("span", { class: "ms-step-no", children: i4 + 1 }),
+          /* @__PURE__ */ u3("span", { class: "ms-step-line" })
+        ] }),
+        /* @__PURE__ */ u3("div", { class: "ms-step-card", children: [
+          /* @__PURE__ */ u3("div", { class: "ms-step-head", children: [
+            /* @__PURE__ */ u3("button", { type: "button", class: "ms-step-select ms-focus", "data-key": s3.key, "aria-current": current ? "step" : void 0, onClick: () => !current && onSelect?.(s3.key), children: [
+              /* @__PURE__ */ u3("span", { class: "ms-step-title", children: s3.title }),
+              s3.summary ? /* @__PURE__ */ u3("span", { class: "ms-step-summary", children: s3.summary }) : null
+            ] }),
+            s3.error ? /* @__PURE__ */ u3("span", { class: "ms-step-error", role: "img", "aria-label": s3.error, title: s3.error, children: /* @__PURE__ */ u3(Icon, { name: "warning" }) }) : null,
+            onToggle ? /* @__PURE__ */ u3("button", { type: "button", role: "switch", class: "ms-switch", "aria-checked": on, "aria-label": `Stage ${i4 + 1} ${s3.title} on`, onClick: () => onToggle(s3.key, !on) }) : null
+          ] }),
+          s3.note ? /* @__PURE__ */ u3("div", { class: "ms-step-note", children: s3.note }) : null,
+          current && flatten(children2).length ? /* @__PURE__ */ u3("div", { class: "ms-step-body", children: children2 }) : null
+        ] })
+      ] }, s3.key);
+    }),
+    footer ? /* @__PURE__ */ u3("li", { class: "ms-step ms-step-foot", children: [
+      /* @__PURE__ */ u3("div", { class: "ms-step-rail", "aria-hidden": "true", children: /* @__PURE__ */ u3("span", { class: "ms-step-no", children: /* @__PURE__ */ u3(Icon, { name: "add" }) }) }),
+      /* @__PURE__ */ u3("div", { class: "ms-step-card", children: footer })
+    ] }) : null
+  ] });
+}
 function StatusDot({ on, label }) {
   return /* @__PURE__ */ u3("span", { class: "ms-status-dot", "data-on": on, role: "img", "aria-label": label, title: label });
 }
@@ -41147,43 +41178,36 @@ function ShellTab() {
 }
 
 // src/panel/aggregate-view.tsx
-function StageList({ t: t4, a: a3 }) {
+function flowNote(a3) {
+  const r3 = a3.preview?.stageId === a3.selected ? a3.preview?.result : void 0;
+  if (!r3) return void 0;
+  const n3 = (p3) => `${p3.docs.length}${p3.more ? "+" : ""}`;
+  return r3.output ? `Preview: ${n3(r3.input)} in → ${n3(r3.output)} out` : `Preview: ${n3(r3.input)} in`;
+}
+function StageChain({ t: t4, a: a3 }) {
   const at = a3.stages.findIndex((s3) => s3.id === a3.selected);
   const sel = a3.stages[at];
-  return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
-    /* @__PURE__ */ u3(
-      Table,
-      {
-        label: "Stages",
-        columns: [
-          { key: "n", label: "#", width: "xs" },
-          { key: "op", label: "Stage", width: "sm" },
-          { key: "body", label: "Value" }
-        ],
-        rows: a3.stages.map((s3, i4) => ({
-          key: s3.id,
-          cells: { n: `${i4 + 1}${a3.errors[s3.id] ? " ⚠" : ""}`, op: s3.enabled ? s3.op : `${s3.op} (off)`, body: stageSummary(s3) }
-        })),
-        selectionMode: "single",
-        selected: sel ? [sel.id] : [],
-        emptyText: "No stages: the pipeline passes every document. Add a stage.",
-        maxHeight: "sm",
-        onSelectionChange: ({ keys }) => {
-          if (keys[0]) void guard(t4.id, () => selectStage(t4.id, keys[0]))();
-        }
-      }
-    ),
-    /* @__PURE__ */ u3(Row, { gap: "xs", align: "end", wrap: true, children: [
-      /* @__PURE__ */ u3(Select, { label: "Add a stage", labelHidden: true, value: "", placeholder: sel ? `Add a stage after ${at + 1}…` : "Add a stage…", options: STAGE_OPTIONS, onChange: (op) => void guard(t4.id, () => addStage(t4.id, op))() }),
-      sel ? /* @__PURE__ */ u3(Toolbar, { label: "Stage actions", gap: "xs", children: [
-        /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", disabled: at === 0, onPress: guard(t4.id, () => moveStage(t4.id, sel.id, -1)), children: "Up" }),
-        /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", disabled: at === a3.stages.length - 1, onPress: guard(t4.id, () => moveStage(t4.id, sel.id, 1)), children: "Down" }),
-        /* @__PURE__ */ u3(IconButton, { icon: sel.enabled ? "pause" : "play", label: sel.enabled ? "Turn the stage off" : "Turn the stage on", size: "sm", variant: "ghost", onPress: guard(t4.id, () => toggleStage(t4.id, sel.id)) }),
-        /* @__PURE__ */ u3(IconButton, { icon: "copy", label: "Duplicate the stage", size: "sm", variant: "ghost", onPress: guard(t4.id, () => duplicateStage(t4.id, sel.id)) }),
-        /* @__PURE__ */ u3(IconButton, { icon: "delete", label: "Remove the stage", size: "sm", variant: "ghost", tone: "danger", onPress: guard(t4.id, () => removeStage(t4.id, sel.id)) })
-      ] }) : null
-    ] })
-  ] });
+  const note2 = flowNote(a3);
+  return /* @__PURE__ */ u3(
+    Steps,
+    {
+      label: "Stages",
+      items: a3.stages.map((s3) => ({
+        key: s3.id,
+        title: s3.op,
+        summary: stageSummary(s3),
+        on: s3.enabled,
+        ...a3.errors[s3.id] ? { error: a3.errors[s3.id] } : {},
+        ...s3.id === a3.selected && note2 ? { note: note2 } : {}
+      })),
+      ...sel ? { selected: sel.id } : {},
+      emptyText: "No stages: the pipeline passes every document. Add a stage.",
+      onSelect: (key2) => void guard(t4.id, () => selectStage(t4.id, key2))(),
+      onToggle: (key2) => void guard(t4.id, () => toggleStage(t4.id, key2))(),
+      footer: /* @__PURE__ */ u3(Select, { label: "Add a stage", labelHidden: true, value: "", placeholder: sel ? `Add a stage after ${at + 1}…` : "Add a stage…", options: STAGE_OPTIONS, onChange: (op) => void guard(t4.id, () => addStage(t4.id, op))() }),
+      children: sel ? /* @__PURE__ */ u3(StageEditor, { t: t4, a: a3 }) : null
+    }
+  );
 }
 function PreviewCode({ label, p: p3 }) {
   return /* @__PURE__ */ u3(CodeView, { label, code: arrayText(p3.docs.map((d3) => toShell(d3))), language: "javascript", maxHeight: "md" });
@@ -41234,8 +41258,22 @@ function StageEditor({ t: t4, a: a3 }) {
   const error = a3.errors[s3.id];
   const info = STAGE_TEMPLATES.find((x2) => x2.op === s3.op)?.info;
   const options4 = STAGE_OPTIONS.some((o3) => o3.value === s3.op) ? STAGE_OPTIONS : [...STAGE_OPTIONS, { value: s3.op, label: s3.op }];
-  return /* @__PURE__ */ u3(Card, { title: `Stage ${at + 1}: ${s3.op}`, ...s3.enabled ? {} : { description: "Off: the pipeline runs without it." }, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-    /* @__PURE__ */ u3(Select, { label: "Stage", value: s3.op, options: options4, onChange: (op) => setStageOp(t4.id, s3.id, op) }),
+  return /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+    /* @__PURE__ */ u3(Row, { gap: "xs", align: "end", wrap: true, children: [
+      /* @__PURE__ */ u3(Box, { grow: true, children: /* @__PURE__ */ u3(Select, { label: "Stage", value: s3.op, options: options4, onChange: (op) => setStageOp(t4.id, s3.id, op) }) }),
+      /* @__PURE__ */ u3(Toolbar, { label: "Stage actions", gap: "xs", children: [
+        /* @__PURE__ */ u3(ButtonGroup, { label: "Move", children: [
+          /* @__PURE__ */ u3(IconButton, { icon: "collapse", label: "Move the stage up", size: "sm", variant: "ghost", disabled: at === 0, onPress: guard(t4.id, () => moveStage(t4.id, s3.id, -1)) }),
+          /* @__PURE__ */ u3(IconButton, { icon: "expand", label: "Move the stage down", size: "sm", variant: "ghost", disabled: at === a3.stages.length - 1, onPress: guard(t4.id, () => moveStage(t4.id, s3.id, 1)) })
+        ] }),
+        /* @__PURE__ */ u3(ButtonGroup, { label: "Stage", children: [
+          /* @__PURE__ */ u3(IconButton, { icon: s3.enabled ? "pause" : "play", label: s3.enabled ? "Turn the stage off" : "Turn the stage on", size: "sm", variant: "ghost", onPress: guard(t4.id, () => toggleStage(t4.id, s3.id)) }),
+          /* @__PURE__ */ u3(IconButton, { icon: "copy", label: "Duplicate the stage", size: "sm", variant: "ghost", onPress: guard(t4.id, () => duplicateStage(t4.id, s3.id)) }),
+          /* @__PURE__ */ u3(IconButton, { icon: "delete", label: "Remove the stage", size: "sm", variant: "ghost", tone: "danger", onPress: guard(t4.id, () => removeStage(t4.id, s3.id)) })
+        ] })
+      ] })
+    ] }),
+    s3.enabled ? null : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Off: the pipeline runs without it." }),
     info ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: info }) : null,
     /* @__PURE__ */ u3(
       PipelineCodeInput,
@@ -41250,7 +41288,7 @@ function StageEditor({ t: t4, a: a3 }) {
     error ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: error }) : /* @__PURE__ */ u3(KeyHints, { note: "Shell syntax.", hints: [{ keys: [[MOD_KEY, "Enter"]], does: "Update the preview" }] }),
     /* @__PURE__ */ u3(Row, { gap: "xs", children: /* @__PURE__ */ u3(Button, { size: "sm", icon: "refresh", onPress: guard(t4.id, () => refreshPreview(t4.id)), children: "Update preview" }) }),
     /* @__PURE__ */ u3(Preview2, { t: t4, a: a3 })
-  ] }) });
+  ] });
 }
 function TextEditor({ t: t4, a: a3 }) {
   const off = a3.stages.filter((s3) => !s3.enabled).length;
@@ -41360,10 +41398,7 @@ function AggregationTab({ id: id2 }) {
       t4.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "The pipeline failed", children: t4.error }) : null
     ] }),
     /* @__PURE__ */ u3(Separator, {}),
-    a3.textMode ? /* @__PURE__ */ u3(TextEditor, { t: t4, a: a3 }) : /* @__PURE__ */ u3(Box, { gap: "sm", children: [
-      /* @__PURE__ */ u3(StageList, { t: t4, a: a3 }),
-      /* @__PURE__ */ u3(StageEditor, { t: t4, a: a3 })
-    ] }),
+    a3.textMode ? /* @__PURE__ */ u3(TextEditor, { t: t4, a: a3 }) : /* @__PURE__ */ u3(StageChain, { t: t4, a: a3 }),
     /* @__PURE__ */ u3(Box, { gap: GAP.section, children: [
       /* @__PURE__ */ u3(Results2, { t: t4 }),
       /* @__PURE__ */ u3(TabNoticeView, { id: t4.id, at: "results", places: AGGREGATION_PLACES })
@@ -43589,6 +43624,40 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-danger-title { font-size: 13px; font-weight: 600; }
 .ms-danger-desc { font-size: 12px; line-height: 16px; color: var(--ms-muted-text); }
 .ms-danger-action { flex: none; }
+
+/* Steps: numbered cards on a rail. A step that is on has the accent's edge round its number; one
+   that is off is dashed and its operator struck through. The selected card is ringed in the
+   accent and holds its editor; the last slot (Add a stage) is dashed. */
+.ms-steps { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ms-steps-empty { padding: 8px 0; font-size: 12px; color: var(--ms-muted-text); }
+.ms-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 10px; min-width: 0; }
+.ms-step-rail { display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
+.ms-step-no {
+  flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--orca-foreground); background: var(--ms-sunken); border: 1px solid var(--ms-field-border);
+}
+.ms-step-no .ms-icon { width: 13px; height: 13px; color: var(--ms-muted-text); }
+.ms-step[data-on=true]:not(.ms-step-foot) .ms-step-no { border-color: transparent; background: linear-gradient(var(--ms-sunken), var(--ms-sunken)) padding-box, var(--ms-brand-edge) border-box; }
+.ms-step[data-error=true]:not(.ms-step-foot) .ms-step-no { border-color: var(--ms-danger); background: var(--ms-danger-bg); color: var(--ms-danger-text); }
+.ms-step-line { flex: 1; width: 2px; min-height: 8px; margin: 3px 0; border-radius: 2px; background: var(--orca-border); }
+.ms-step-card { min-width: 0; margin-bottom: 8px; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 3px); background: var(--ms-surface); }
+.ms-step[data-current=true] .ms-step-card { border-color: color-mix(in srgb, var(--ms-brand) 60%, var(--orca-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-brand) 14%, transparent); }
+.ms-step[data-on=false] .ms-step-card { border-style: dashed; }
+.ms-step-foot .ms-step-no { border-style: dashed; }
+.ms-step-foot .ms-step-card { border-style: dashed; background: transparent; padding: 6px 8px; }
+.ms-step-head { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px 4px 4px; }
+.ms-step-select {
+  flex: 1; display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 4px 6px; border: 0; border-radius: var(--ms-radius);
+  background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.ms-step-select:hover { background: var(--ms-hover); }
+.ms-step-title { flex: none; font: 600 12.5px/18px var(--ms-mono); color: var(--ms-syn-keyword); }
+.ms-step[data-on=false] .ms-step-title { color: var(--ms-muted-text); text-decoration: line-through; }
+.ms-step-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/18px var(--ms-mono); color: var(--ms-muted-text); }
+.ms-step-error { display: flex; color: var(--ms-danger); }
+.ms-step-error .ms-icon { width: 15px; height: 15px; }
+.ms-step-note { padding: 0 12px 6px 14px; font-size: 12px; line-height: 16px; color: var(--ms-muted-text); font-variant-numeric: tabular-nums; }
+.ms-step-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 10px 12px 12px; border-top: 1px solid var(--orca-border); }
 
 /* Cards, callouts, lists, key-value */
 .ms-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--orca-card); color: var(--orca-card-foreground); padding: 14px; }

@@ -770,7 +770,15 @@ export async function mount(panel: PanelModule, opts: MountOptions = {}): Promis
       await act(() => clickOn(th))
     },
     async selectRows(target, keys) {
-      const n = resolve(target, 'selectRows', ['Table'])
+      const n = resolve(target, 'selectRows', ['Table', 'Steps'])
+      if (n.type === 'Steps') {
+        // A step is selected by pressing its card, one at a time.
+        if (keys.length !== 1) throw new Error('selectRows: a Steps selects one step')
+        const button = withData(dom(n, 'selectRows'), '.ms-step-select', 'data-key', keys[0]!)
+        if (!button) throw new Error(`selectRows: the Steps has no step "${keys[0]}"`)
+        await act(() => clickOn(button))
+        return
+      }
       const mode = (n.props.selectionMode as string | undefined) ?? 'none'
       if (mode === 'none' || (mode === 'single' && keys.length > 1)) throw new Error(`selectRows: the Table's selectionMode is ${mode}`)
       const rows = n.props.rows as TableRow[]
@@ -823,7 +831,9 @@ export async function mount(panel: PanelModule, opts: MountOptions = {}): Promis
       return (n.props.columns as TableColumn[]).filter((c) => !(c.hideBelow === 'sm' && width < 360) && !(c.hideBelow === 'md' && width < 480)).map((c) => c.key)
     },
     rowsOf(target) {
-      return (resolve(target, 'rowsOf', ['Table']).props.rows as TableRow[]).map((r) => r.key)
+      const n = resolve(target, 'rowsOf', ['Table', 'Steps'])
+      if (n.type === 'Steps') return (n.props.items as { key: string }[]).map((s) => s.key)
+      return (n.props.rows as TableRow[]).map((r) => r.key)
     },
     valueOf(target) {
       const n = resolve(target, 'valueOf')

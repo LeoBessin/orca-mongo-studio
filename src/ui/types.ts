@@ -154,6 +154,24 @@ export type MeterProps = Leaf & { label: string; segments: readonly MeterSegment
 export type DangerZoneProps = WithChildren & { label?: string }
 /** One action of a DangerZone: what it does, its button, and its confirmation (children) under it. */
 export type DangerActionProps = WithChildren & { title: string; description: string; action: UiNode }
+/** One step of a Steps chain: its `title` (a pipeline stage's operator), a short `summary` of its
+ *  value, whether it is `on`, an `error` that marks it, and a `note` under it (its preview's flow). */
+export type StepItem = { key: string; title: string; summary?: string; on?: boolean; error?: string; note?: string }
+/**
+ * Steps as numbered cards on a rail, one after the other (a pipeline's stages). Pressing a card
+ * selects it, and the selected card holds `children`, its editor. With `onToggle`, each card has a
+ * switch that turns it on or off. `footer` is a last, dashed slot at the end of the rail (Add a
+ * stage).
+ */
+export type StepsProps = WithChildren & {
+  label: string
+  items: readonly StepItem[]
+  selected?: string
+  emptyText?: string
+  footer?: UiNode
+  onSelect?: (key: string) => void
+  onToggle?: (key: string, on: boolean) => void
+}
 /** A figure in a PageHeader: `20,000` `docs`; a label alone (`capped`) is a fact without one. */
 export type PageStat = { value?: string; label: string }
 /**
