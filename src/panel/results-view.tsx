@@ -8,6 +8,7 @@ import {
   EmptyState,
   IconButton,
   Row,
+  Segmented,
   Select,
   Skeleton,
   Switch,
@@ -381,13 +382,7 @@ export function Results({ t }: { t: CollTab }): UiNode {
   return (
     <Box gap={GAP.section}>
       <Row gap="xs" align="center" justify="between" wrap>
-        <Toolbar label="Show results as" gap="xs">
-          {VIEWS.map((v) => (
-            <Button key={v.value} size="sm" variant={t.resultView === v.value ? 'solid' : 'ghost'} tone={t.resultView === v.value ? 'accent' : 'neutral'} onPress={() => setResultView(t.id, v.value)}>
-              {v.label}
-            </Button>
-          ))}
-        </Toolbar>
+        <Segmented label="Show results as" value={t.resultView} options={VIEWS} onChange={(v) => setResultView(t.id, v)} />
         <Text size="xs" muted>{`${p.ms.toLocaleString('en-US')} ms`}</Text>
       </Row>
       <Pager t={t} />

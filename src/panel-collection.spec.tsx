@@ -1611,10 +1611,10 @@ describe('shell statements in the query bar', () => {
 
 describe('Shell mode', () => {
   const statement = { type: 'CodeInput', label: 'Statement' }
-  // The Shell / Filter, projection, sort switch: the chosen segment is the filled button.
+  // The Shell / Filter, projection, sort switch: the chosen segment is the pressed button.
   const MODE_LABELS = { shell: 'Shell', fields: 'Filter, projection, sort' } as const
   const modeOf = (view: { find(q: object): { props: Record<string, unknown> } | null }) =>
-    view.find({ type: 'Button', text: MODE_LABELS.shell })?.props.variant === 'solid' ? 'shell' : 'fields'
+    view.find({ type: 'Button', text: MODE_LABELS.shell })?.props.pressed === true ? 'shell' : 'fields'
   const pickMode = (view: { press(q: object): Promise<unknown> }, mode: keyof typeof MODE_LABELS) => view.press({ type: 'Button', text: MODE_LABELS[mode] })
 
   async function shellTab(host: ReturnType<typeof barSetup>['host'], collection = 'orders') {

@@ -1740,6 +1740,7 @@ function Button(props) {
       "data-variant": buttonVariant(props, "outline"),
       "data-size": props.size ?? "sm",
       disabled: props.disabled,
+      "aria-pressed": props.pressed,
       title: props.tooltip,
       onClick: () => props.onPress?.(),
       children: [
@@ -1748,6 +1749,9 @@ function Button(props) {
       ]
     }
   );
+}
+function Segmented({ label, value, options: options4, onChange, fill }) {
+  return /* @__PURE__ */ u3(Toolbar, { label, gap: "none", children: /* @__PURE__ */ u3("div", { class: "ms-seg", "data-fill": fill ?? false, children: options4.map((o3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", pressed: o3.value === value, disabled: o3.disabled, onPress: () => o3.value !== value && onChange(o3.value), children: o3.label }, o3.value)) }) });
 }
 function IconButton(props) {
   return /* @__PURE__ */ u3(
@@ -28215,13 +28219,18 @@ var SYNTAX = {
   light: { keyword: "#a626a4", string: "#347233", number: "#845b01", function: "#0d58ee", property: "#016d9e", type: "#a24a00" },
   dark: { keyword: "#ca80df", string: "#98c379", number: "#d19a66", function: "#61afef", property: "#56b6c2", type: "#e5c07b" }
 };
-var vars = (palette) => Object.entries(palette).map(([k3, v3]) => `--ms-syn-${k3}: ${v3};`).join(" ");
-var SYNTAX_CSS = `
-:root { ${vars(SYNTAX.light)} }
-html.dark { ${vars(SYNTAX.dark)} }
+var BRAND = {
+  light: { teal: "#0f766e", violet: "#7c3aed", on: "#ffffff" },
+  dark: { teal: "#2dd4bf", violet: "#a78bfa", on: "#042f2e" }
+};
+var vars = (prefix, palette) => Object.entries(palette).map(([k3, v3]) => `--ms-${prefix}${k3}: ${v3};`).join(" ");
+var brand = (palette) => `--ms-brand: ${palette.teal}; --ms-brand-violet: ${palette.violet}; --ms-brand-on: ${palette.on};`;
+var PALETTE_CSS = `
+:root { ${vars("syn-", SYNTAX.light)} ${brand(BRAND.light)} }
+html.dark { ${vars("syn-", SYNTAX.dark)} ${brand(BRAND.dark)} }
 `;
 var ACTIVE_LINE_PCT = 6;
-var PAGE_CSS = SYNTAX_CSS + `
+var PAGE_CSS = PALETTE_CSS + `
 :root {
   color-scheme: light dark;
   /* The toolbar and the Output pane sit on the theme's muted grey, apart from the code on its
@@ -28263,8 +28272,8 @@ input.field { width: 160px; }
 .btn:hover:not(:disabled) { background: var(--orca-accent); color: var(--orca-accent-foreground); }
 /* Greyed by colour, not faded, so the label stays readable. */
 .btn:disabled, .btn.danger:disabled, .btn.primary:disabled { cursor: default; color: var(--orca-muted-foreground); background: transparent; border-style: dashed; border-color: var(--orca-border); }
-.btn.primary { background: var(--orca-primary); color: var(--orca-primary-foreground); border-color: transparent; }
-.btn.primary:hover:not(:disabled) { background: var(--orca-primary); color: var(--orca-primary-foreground); filter: brightness(1.1); }
+.btn.primary { background: var(--ms-brand); color: var(--ms-brand-on); border-color: transparent; font-weight: 500; }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ms-brand) 85%, var(--orca-foreground)); color: var(--ms-brand-on); }
 .btn.danger { color: var(--orca-destructive); }
 .status { font-size: 12px; color: var(--orca-muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .status.error { color: var(--orca-destructive); }
@@ -28278,7 +28287,7 @@ input.field { width: 160px; }
   border: 0; background: none; padding: 4px 10px; cursor: pointer; color: var(--orca-muted-foreground);
   border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
-.tab[aria-selected="true"] { color: var(--orca-foreground); border-bottom-color: var(--orca-primary); }
+.tab[aria-selected="true"] { color: var(--orca-foreground); border-bottom-color: var(--ms-brand); }
 .tabpanel { flex: 1; overflow: auto; padding: 8px; }
 .tabpanel[hidden] { display: none; }
 .mono, pre, textarea.sql { font-family: var(--ms-font, var(--font-mono, ui-monospace, monospace)); font-size: var(--ms-font-size, 13px); }
@@ -37323,7 +37332,15 @@ function Results({ t: t4 }) {
     equal ? /* @__PURE__ */ u3(Callout, { tone: "success", icon: "check", children: `Every document matches${t4.ran.filter ? " the filter" : ""} on both sides.` }) : null,
     !equal ? /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
       /* @__PURE__ */ u3(Box, { gap: GAP.tight, children: [
-        /* @__PURE__ */ u3(Toolbar, { label: "Show", gap: "xs", children: SHOW.map((s3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: t4.show === s3.value ? "solid" : "ghost", tone: t4.show === s3.value ? "accent" : "neutral", disabled: counts[s3.value] === 0, onPress: () => changeAdmin(t4.id, "compare", () => ({ show: s3.value, selected: void 0, diff: void 0 })), children: s3.label(counts[s3.value]) }, s3.value)) }),
+        /* @__PURE__ */ u3(
+          Segmented,
+          {
+            label: "Show",
+            value: t4.show,
+            options: SHOW.map((s3) => ({ value: s3.value, label: s3.label(counts[s3.value]), disabled: counts[s3.value] === 0 })),
+            onChange: (show2) => changeAdmin(t4.id, "compare", () => ({ show: show2, selected: void 0, diff: void 0 }))
+          }
+        ),
         /* @__PURE__ */ u3(
           Table,
           {
@@ -38548,6 +38565,7 @@ function guardAt(at) {
 
 // src/panel/explain-view.tsx
 var fmt2 = (n3) => n3.toLocaleString("en-US");
+var PLAN_MODES = [{ value: "visual", label: "Visual" }, { value: "raw", label: "Raw" }];
 function planText(s3) {
   if (s3.indexes.length) return { label: "Plan", value: `${s3.indexes.length === 1 ? "Index" : "Indexes"} ${s3.indexes.join(", ")}${s3.collectionScan ? ", and a collection scan" : ""}`, tone: s3.collectionScan ? "warning" : "success" };
   if (s3.collectionScan) return { label: "Plan", value: "Collection scan", tone: "warning" };
@@ -38630,7 +38648,7 @@ function ExplainSection({ t: t4 }) {
     ex.loading && !r3 ? /* @__PURE__ */ u3(Skeleton, { lines: 5, label: "Explaining" }) : null,
     r3 ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
       /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-        /* @__PURE__ */ u3(Toolbar, { label: "Show the plan as", gap: "xs", children: ["visual", "raw"].map((m4) => /* @__PURE__ */ u3(Button, { size: "sm", variant: ex.mode === m4 ? "solid" : "ghost", tone: ex.mode === m4 ? "accent" : "neutral", onPress: () => changeExplain(t4.id, { mode: m4 }), children: m4 === "visual" ? "Visual" : "Raw" }, m4)) }),
+        /* @__PURE__ */ u3(Segmented, { label: "Show the plan as", value: ex.mode, options: PLAN_MODES, onChange: (mode) => changeExplain(t4.id, { mode }) }),
         /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `${fmt2(r3.ms)} ms` })
       ] }),
       r3.note ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: r3.note }) : null,
@@ -39497,7 +39515,7 @@ function Results2({ t: t4 }) {
   const cols = t4.resultView === "table" ? tableColumns(t4) : void 0;
   return /* @__PURE__ */ u3(Box, { gap: GAP.section, children: [
     /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-      /* @__PURE__ */ u3(Toolbar, { label: "Show results as", gap: "xs", children: VIEWS.map((v3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: t4.resultView === v3.value ? "solid" : "ghost", tone: t4.resultView === v3.value ? "accent" : "neutral", onPress: () => setResultView(t4.id, v3.value), children: v3.label }, v3.value)) }),
+      /* @__PURE__ */ u3(Segmented, { label: "Show results as", value: t4.resultView, options: VIEWS, onChange: (v3) => setResultView(t4.id, v3) }),
       /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: `${p3.ms.toLocaleString("en-US")} ms` })
     ] }),
     /* @__PURE__ */ u3(Pager, { t: t4 }),
@@ -40798,8 +40816,16 @@ function Preview2({ t: t4, a: a3 }) {
   const docs2 = r3 ? side === "output" ? r3.output : r3.input : void 0;
   return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
     /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-      /* @__PURE__ */ u3(Toolbar, { label: "Preview", gap: "xs", children: [
-        ["input", "output"].map((s3) => /* @__PURE__ */ u3(Button, { size: "sm", disabled: s3 === "output" && Boolean(r3) && !r3.output, variant: side === s3 ? "solid" : "ghost", tone: side === s3 ? "accent" : "neutral", onPress: () => changeAgg(t4.id, () => ({ previewSide: s3 })), children: s3 === "input" ? "Input" : "Output" }, s3)),
+      /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", children: [
+        /* @__PURE__ */ u3(
+          Segmented,
+          {
+            label: "Preview",
+            value: side,
+            options: [{ value: "input", label: "Input" }, { value: "output", label: "Output", disabled: Boolean(r3) && !r3.output }],
+            onChange: (previewSide) => changeAgg(t4.id, () => ({ previewSide }))
+          }
+        ),
         /* @__PURE__ */ u3(IconButton, { icon: "refresh", label: "Preview again", size: "sm", variant: "ghost", disabled: p3.loading, onPress: guard(t4.id, () => refreshPreview(t4.id)) })
       ] }),
       /* @__PURE__ */ u3(Select, { label: "Preview size", labelHidden: true, value: String(a3.previewSize), options: PREVIEW_SIZES.map((n3) => ({ value: String(n3), label: `${n3} documents` })), onChange: (v3) => void guard(t4.id, () => setPreviewSize(t4.id, Number(v3)))() })
@@ -41210,7 +41236,7 @@ function DocumentView({ t: t4 }) {
       /* @__PURE__ */ u3(DocEditorForm, { t: t4, e: editing })
     ] }) : f4.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Could not read the document", children: f4.error }) : !doc3 ? /* @__PURE__ */ u3(Skeleton, { lines: 8, label: "Reading the document" }) : /* @__PURE__ */ u3(Box, { gap: "sm", children: [
       /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", justify: "between", wrap: true, children: [
-        /* @__PURE__ */ u3(Toolbar, { label: "Show the document as", gap: "xs", children: VIEWS2.map((v3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: f4.view === v3.value ? "solid" : "ghost", tone: f4.view === v3.value ? "accent" : "neutral", onPress: () => setDocView(t4.id, v3.value), children: v3.label }, v3.value)) }),
+        /* @__PURE__ */ u3(Segmented, { label: "Show the document as", value: f4.view, options: VIEWS2, onChange: (v3) => setDocView(t4.id, v3) }),
         /* @__PURE__ */ u3(Row, { gap: "xs", align: "center", children: [
           t4.readOnly ? /* @__PURE__ */ u3(Badge, { tone: "warning", children: "Read only" }) : null,
           /* @__PURE__ */ u3(Button, { size: "sm", icon: "copy", variant: "ghost", onPress: guard(t4.id, () => copyAsJson(t4.id, [doc3], f4.relaxed)), children: "Copy as JSON" })
@@ -41225,12 +41251,6 @@ function DocumentView({ t: t4 }) {
       ] }) : null
     ] })
   ] });
-}
-
-// src/panel/segmented.tsx
-function Segmented({ label, value, options: options4, onChange }) {
-  const columns = Math.min(6, Math.max(1, options4.length));
-  return /* @__PURE__ */ u3(Toolbar, { label, gap: "none", children: /* @__PURE__ */ u3(Box, { grow: true, columns, gap: "xs", padding: "xs", border: true, radius: "md", children: options4.map((o3) => /* @__PURE__ */ u3(Button, { size: "sm", variant: o3.value === value ? "solid" : "ghost", onPress: () => o3.value !== value && onChange(o3.value), children: o3.label }, o3.value)) }) });
 }
 
 // src/panel/update-view.tsx
@@ -41380,7 +41400,7 @@ function ShellInput({ t: t4 }) {
 function QueryBar({ t: t4 }) {
   const extras = [t4.text.collation && "collation", t4.text.skip && `skip ${t4.text.skip}`, t4.text.limit && `limit ${t4.text.limit}`].filter(Boolean).join(", ");
   const modes = hasShellMode(t4);
-  const switcher = modes ? /* @__PURE__ */ u3(Segmented, { label: "Query as", value: t4.queryMode, options: QUERY_MODES, onChange: (v3) => setQueryMode(t4.id, v3) }) : null;
+  const switcher = modes ? /* @__PURE__ */ u3(Segmented, { label: "Query as", value: t4.queryMode, options: QUERY_MODES, fill: true, onChange: (v3) => setQueryMode(t4.id, v3) }) : null;
   if (modes && t4.queryMode === "shell") {
     return /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
       switcher,
@@ -42789,20 +42809,18 @@ var STATUS = {
   light: { info: "#2563eb", success: "#15803d", warning: "#b45309" },
   dark: { info: "#60a5fa", success: "#4ade80", warning: "#fbbf24" }
 };
-var TIP = {
-  light: { violet: "#7c3aed", teal: "#0f766e" },
-  dark: { violet: "#a78bfa", teal: "#2dd4bf" }
-};
 var STATUS_TEXT_PCT = 80;
 var STATUS_TINT_PCT = 10;
 var MUTED_TEXT_PCT = 75;
-var SELECTED_PCT = 16;
+var SELECTED_PCT = 22;
+var SELECTED_HOVER_PCT = 28;
+var SUNKEN_PCT = 6;
+var RAISED_DARK_PCT = 14;
 var FIELD_FILL_PCT = 4;
 var FIELD_BORDER_PCT = 45;
 var statusVars = (palette) => Object.entries(palette).map(([k3, v3]) => `--ms-${k3}: ${v3};`).join(" ");
-var tipVars = (palette) => Object.entries(palette).map(([k3, v3]) => `--ms-tip-${k3}: ${v3};`).join(" ");
 var derived2 = ["info", "success", "warning", "danger"].map((k3) => `--ms-${k3}-text: color-mix(in srgb, var(--ms-${k3}) ${STATUS_TEXT_PCT}%, var(--orca-foreground)); --ms-${k3}-bg: color-mix(in srgb, var(--ms-${k3}) ${STATUS_TINT_PCT}%, var(--orca-background));`).join("\n  ");
-var PANEL_CSS = SYNTAX_CSS + `
+var PANEL_CSS = PALETTE_CSS + `
 :root {
   color-scheme: light dark;
   --ms-radius: var(--orca-radius, 6px);
@@ -42812,8 +42830,8 @@ var PANEL_CSS = SYNTAX_CSS + `
      is its muted grey in Orca's light theme and barely shows. Selected is a flat fill twice as
      strong as hover; focus is a 2px ring a step darker (or lighter) than the theme's. */
   --ms-hover: color-mix(in srgb, var(--orca-foreground) 7%, transparent);
-  --ms-selected: color-mix(in srgb, var(--orca-primary) ${SELECTED_PCT}%, transparent);
-  --ms-selected-hover: color-mix(in srgb, var(--orca-primary) 20%, transparent);
+  --ms-selected: color-mix(in srgb, var(--ms-brand) ${SELECTED_PCT}%, transparent);
+  --ms-selected-hover: color-mix(in srgb, var(--ms-brand) ${SELECTED_HOVER_PCT}%, transparent);
   --ms-focus: color-mix(in srgb, var(--orca-ring) 55%, var(--orca-foreground));
   /* Secondary text (hints, descriptions, headers, captions): the theme's muted colour a step
      toward its text colour, so it stays at 4.5:1 on cards, tints and selected rows as well. */
@@ -42827,12 +42845,22 @@ var PANEL_CSS = SYNTAX_CSS + `
   ${statusVars(STATUS.light)}
   --ms-danger: var(--orca-destructive, #dc2626);
   ${derived2}
-  /* Tip: a neutral fill inside a blue → violet → teal edge, its own button in violet. */
-  ${tipVars(TIP.light)}
+  /* The accent's edge, blue → violet → teal: a tip's border and the open tab's underline. */
+  --ms-brand-edge: linear-gradient(120deg, var(--ms-info), var(--ms-brand-violet), var(--ms-brand));
+  /* Surfaces, and the shadow under a raised one: a hairline and a soft drop on a light theme,
+     a top highlight and a darker drop on a dark one. */
+  --ms-sunken: color-mix(in srgb, var(--orca-foreground) ${SUNKEN_PCT}%, var(--orca-background));
+  --ms-raised: var(--orca-background);
+  --ms-raised-shadow: 0 0 0 1px color-mix(in srgb, var(--orca-foreground) 8%, transparent), 0 1px 2px color-mix(in srgb, #000 12%, transparent);
+  /* Tip: a neutral fill inside the accent's edge, its own button in violet. */
   --ms-tip-bg: color-mix(in srgb, var(--orca-foreground) 3%, var(--orca-background));
-  --ms-tip-text: color-mix(in srgb, var(--ms-tip-violet) ${STATUS_TEXT_PCT}%, var(--orca-foreground));
+  --ms-tip-text: color-mix(in srgb, var(--ms-brand-violet) ${STATUS_TEXT_PCT}%, var(--orca-foreground));
 }
-html.dark { ${statusVars(STATUS.dark)} ${tipVars(TIP.dark)} }
+html.dark {
+  ${statusVars(STATUS.dark)}
+  --ms-raised: color-mix(in srgb, var(--orca-foreground) ${RAISED_DARK_PCT}%, var(--orca-background));
+  --ms-raised-shadow: inset 0 1px 0 color-mix(in srgb, var(--orca-foreground) 8%, transparent), 0 1px 3px color-mix(in srgb, #000 60%, transparent);
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -42932,8 +42960,12 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-btn[data-variant=outline]:hover, .ms-btn[data-variant=ghost]:hover { background: var(--ms-hover); }
 .ms-btn[data-variant=secondary] { background: var(--orca-secondary); color: var(--orca-secondary-foreground); }
 .ms-btn[data-variant=secondary]:hover { background: color-mix(in srgb, var(--orca-secondary) 80%, var(--orca-foreground)); }
-.ms-btn[data-variant=default] { background: var(--orca-primary); color: var(--orca-primary-foreground); }
-.ms-btn[data-variant=default]:hover { background: color-mix(in srgb, var(--orca-primary) 90%, var(--orca-background)); }
+/* The main action of a view, in the accent, lifted by a highlight along its top edge. */
+.ms-btn[data-variant=default] {
+  background: var(--ms-brand); color: var(--ms-brand-on);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent), 0 1px 2px color-mix(in srgb, var(--ms-brand) 30%, transparent);
+}
+.ms-btn[data-variant=default]:hover { background: color-mix(in srgb, var(--ms-brand) 85%, var(--orca-foreground)); }
 .ms-btn[data-variant=destructive] { background: var(--ms-danger); color: var(--orca-destructive-foreground, #fff); }
 .ms-btn[data-variant=destructive]:hover { background: color-mix(in srgb, var(--ms-danger) 90%, var(--orca-background)); }
 .ms-btn[data-variant=destructive-chip] { color: var(--ms-danger-text); border-color: color-mix(in srgb, var(--ms-danger) 45%, transparent); background: var(--ms-danger-bg); }
@@ -42942,7 +42974,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
    muted grey, Orca checks) on that grey, behind a dashed edge, so they read as inactive and stay
    readable. Ghost buttons have no background or edge to change. */
 .ms-btn:disabled { cursor: default; pointer-events: none; color: var(--orca-muted-foreground); }
-.ms-btn:disabled:not([data-variant=ghost]) { background: var(--orca-muted); border: 1px dashed var(--orca-border); }
+.ms-btn:disabled:not([data-variant=ghost]) { background: var(--orca-muted); border: 1px dashed var(--orca-border); box-shadow: none; }
 
 /* Badges */
 .ms-badge { display: inline-flex; align-items: center; gap: 4px; flex: none; width: fit-content; white-space: nowrap; border-radius: 6px; border: 1px solid transparent; padding: 1px 7px; font-size: 12px; line-height: 16px; font-weight: 500; }
@@ -42951,6 +42983,19 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .ms-badge[data-variant=destructive] { background: var(--ms-danger); color: var(--orca-destructive-foreground, #fff); }
 .ms-badge[data-variant=outline] { border-color: var(--orca-border); }
 .ms-dot { width: 6px; height: 6px; border-radius: 9999px; }
+
+/* Segmented: the options on a sunken track, the chosen one raised on it. Its buttons are ghost
+   buttons; the track, not each button, has the edge, so a disabled option is only greyed. */
+.ms-seg {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px; min-width: 0; max-width: 100%;
+  border-radius: calc(var(--ms-radius) + 2px); background: var(--ms-sunken);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, #000 10%, transparent);
+}
+.ms-seg[data-fill=true] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 1; }
+.ms-seg > .ms-btn { height: 26px; padding: 0 12px; border: 0; color: var(--ms-muted-text); transition: background-color .15s, color .15s, box-shadow .15s; }
+.ms-seg > .ms-btn:hover { color: var(--orca-foreground); background: color-mix(in srgb, var(--orca-foreground) 5%, transparent); }
+.ms-seg > .ms-btn[aria-pressed=true] { color: var(--orca-foreground); background: var(--ms-raised); box-shadow: var(--ms-raised-shadow); }
+.ms-seg > .ms-btn:disabled { color: var(--orca-muted-foreground); background: transparent; }
 
 /* Form controls */
 .ms-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -42973,21 +43018,21 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .ms-select option { background: var(--orca-popover); color: var(--orca-popover-foreground); }
 .ms-check { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-.ms-check input { margin: 3px 0 0; width: 15px; height: 15px; accent-color: var(--orca-primary); flex: none; cursor: pointer; }
+.ms-check input { margin: 3px 0 0; width: 15px; height: 15px; accent-color: var(--ms-brand); flex: none; cursor: pointer; }
 .ms-radios { display: flex; flex-direction: column; gap: 8px; }
 .ms-radios[data-orientation=horizontal] { flex-direction: row; flex-wrap: wrap; gap: 6px 16px; }
 .ms-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 .ms-switch { position: relative; flex: none; width: 32px; height: 18px; border-radius: 9999px; border: 1px solid transparent; padding: 0; cursor: pointer; background: var(--ms-field-border); transition: background-color .15s; }
-.ms-switch[aria-checked=true] { background: var(--orca-primary); }
+.ms-switch[aria-checked=true] { background: var(--ms-brand); }
 .ms-switch::after { content: ''; position: absolute; top: 1px; left: 1px; width: 14px; height: 14px; border-radius: 9999px; background: var(--orca-background); transition: transform .15s; }
 .ms-switch[aria-checked=true]::after { transform: translateX(14px); }
 .ms-switch:disabled { cursor: not-allowed; background: var(--orca-muted); border: 1px dashed var(--orca-muted-foreground); }
 .ms-switch:disabled::after { background: var(--orca-muted-foreground); }
-.ms-switch[aria-checked=true]:disabled { background: color-mix(in srgb, var(--orca-primary) 30%, var(--orca-muted)); }
+.ms-switch[aria-checked=true]:disabled { background: color-mix(in srgb, var(--ms-brand) 30%, var(--orca-muted)); }
 .ms-check input:disabled { cursor: not-allowed; }
 .ms-check:has(input:disabled) .ms-label-control { color: var(--orca-muted-foreground); cursor: not-allowed; }
-.ms-progress { height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--orca-primary) 20%, transparent); overflow: hidden; }
-.ms-progress > div { height: 100%; background: var(--orca-primary); transition: width .2s; }
+.ms-progress { height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--ms-brand) 20%, transparent); overflow: hidden; }
+.ms-progress > div { height: 100%; background: var(--ms-brand); transition: width .2s; }
 .ms-progress[data-indeterminate] > div { width: 30%; animation: ms-slide 1.2s ease-in-out infinite; }
 @keyframes ms-slide { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
 .ms-spin { animation: ms-rotate 1s linear infinite; }
@@ -43007,13 +43052,15 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-tablist { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; gap: 2px 4px; }
 .ms-tabactions { display: flex; align-items: center; gap: 2px; flex: none; height: 32px; }
 .ms-tab {
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; margin-bottom: -1px; max-width: 220px;
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; margin-bottom: -1px; max-width: 220px;
   border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font-size: 13px; font-weight: 500;
   color: var(--ms-muted-text); border-radius: 4px 4px 0 0;
 }
 .ms-tab > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-tab:hover { color: var(--orca-foreground); }
-.ms-tab[aria-selected=true] { color: var(--orca-foreground); border-bottom-color: var(--orca-foreground); }
+.ms-tab[aria-selected=true] { color: var(--orca-foreground); }
+/* The open tab's underline is the accent's edge, drawn over the strip's own border. */
+.ms-tab[aria-selected=true]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; border-radius: 2px; background: var(--ms-brand-edge); }
 .ms-tab:disabled { cursor: not-allowed; color: var(--orca-muted-foreground); text-decoration: line-through; }
 .ms-tabpanel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
@@ -43047,7 +43094,7 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
 .ms-listitem { display: flex; width: 100%; align-items: flex-start; gap: 8px; border-radius: var(--ms-radius); padding: 6px 8px; text-align: left; border: 0; background: none; }
 button.ms-listitem { cursor: pointer; } button.ms-listitem:hover { background: var(--ms-hover); }
-.ms-listitem[data-current=true] { background: var(--ms-selected); }
+.ms-listitem[data-current=true] { background: var(--ms-selected); box-shadow: inset 2px 0 0 var(--ms-brand); }
 button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hover); }
 .ms-kv { margin: 0; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 6px 12px; font-size: 14px; min-width: 0; }
 .ms-kv dt { color: var(--ms-muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -43060,13 +43107,13 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
   position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; min-width: 0;
   margin: 8px 12px 4px; padding: 12px 16px; border-radius: calc(var(--ms-radius) + 2px); border: 1px solid transparent;
   background: linear-gradient(var(--ms-tip-bg), var(--ms-tip-bg)) padding-box,
-    linear-gradient(120deg, var(--ms-info), var(--ms-tip-violet), var(--ms-tip-teal)) border-box;
+    var(--ms-brand-edge) border-box;
 }
 .ms-tip-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ms-tip-icon { color: var(--ms-warning); }
 .ms-tip-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--orca-foreground); }
-.ms-tip-head .ms-btn { border-radius: 9999px; border-color: color-mix(in srgb, var(--ms-tip-violet) 45%, var(--orca-border)); color: var(--ms-tip-text); }
-.ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-tip-violet) 16%, var(--orca-background)); }
+.ms-tip-head .ms-btn { border-radius: 9999px; border-color: color-mix(in srgb, var(--ms-brand-violet) 45%, var(--orca-border)); color: var(--ms-tip-text); }
+.ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-brand-violet) 16%, var(--orca-background)); }
 .ms-tip-lines { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 8px 20px; align-items: baseline; }
 .ms-tip-line { display: contents; }
 .ms-tip-line dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
@@ -43081,7 +43128,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-tip[data-fresh=true] { animation: ms-tip-in .4s cubic-bezier(.2, .8, .2, 1) both; }
 .ms-tip[data-fresh=true]::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
-  background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--ms-tip-violet) 22%, transparent) 50%, transparent 75%);
+  background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--ms-brand-violet) 22%, transparent) 50%, transparent 75%);
   animation: ms-tip-shine 1.1s .35s ease-in-out both;
 }
 .ms-tip[data-fresh=true] .ms-tip-icon { animation: ms-tip-glow 1.2s .3s ease-in-out both; }
@@ -43091,7 +43138,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 @keyframes ms-tip-glow { 0%, 100% { transform: none; } 30% { transform: scale(1.35) rotate(-12deg); filter: drop-shadow(0 0 6px var(--ms-warning)); } 60% { transform: scale(1.1) rotate(8deg); } }
 @keyframes ms-key-press {
   0%, 100% { transform: none; }
-  45% { transform: translateY(1px); border-bottom-width: 1px; margin-bottom: 1px; background: color-mix(in srgb, var(--ms-tip-violet) 22%, var(--orca-background)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-tip-violet) 25%, transparent); }
+  45% { transform: translateY(1px); border-bottom-width: 1px; margin-bottom: 1px; background: color-mix(in srgb, var(--ms-brand-violet) 22%, var(--orca-background)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ms-brand-violet) 25%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ms-tip[data-fresh=true], .ms-tip[data-fresh=true]::after, .ms-tip[data-fresh=true] .ms-tip-icon, .ms-tip[data-fresh=true] .ms-kbd { animation: none; }
@@ -43116,7 +43163,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-grid-row { position: absolute; left: 0; right: 0; display: grid; align-items: center; height: 32px; cursor: default; border-bottom: 1px solid color-mix(in srgb, var(--orca-border) 60%, transparent); }
 .ms-grid:focus-visible { border-color: var(--ms-focus); }
 .ms-grid-row:hover { background: var(--ms-hover); }
-.ms-grid-row[data-current=true] { background: var(--ms-selected); }
+.ms-grid-row[data-current=true] { background: var(--ms-selected); box-shadow: inset 2px 0 0 var(--ms-brand); }
 .ms-grid-row[data-current=true]:hover { background: var(--ms-selected-hover); }
 /* The keyboard's row, or its cell when it is on one. */
 .ms-grid:focus-visible .ms-grid-row[data-active=true]:not(:has([data-active-cell=true])) { box-shadow: inset 0 0 0 2px var(--ms-focus); }
@@ -43131,7 +43178,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-tree[data-max-height=sm] { max-height: 16rem; } .ms-tree[data-max-height=md] { max-height: 24rem; } .ms-tree[data-max-height=lg] { max-height: 32rem; }
 .ms-treeitem { display: flex; align-items: center; gap: 4px; height: 28px; min-width: 0; padding-right: 8px; border-radius: var(--ms-radius); cursor: pointer; outline: none; flex: none; }
 .ms-treeitem:hover { background: var(--ms-hover); }
-.ms-treeitem[data-current=true] { background: var(--ms-selected); }
+.ms-treeitem[data-current=true] { background: var(--ms-selected); box-shadow: inset 2px 0 0 var(--ms-brand); }
 .ms-treeitem[data-current=true]:hover { background: var(--ms-selected-hover); }
 .ms-treeitem:focus-visible { box-shadow: inset 0 0 0 2px var(--ms-focus); }
 .ms-treeitem[aria-disabled=true] { cursor: not-allowed; color: var(--orca-muted-foreground); }
@@ -43190,7 +43237,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-menu-item[data-danger] .ms-icon { color: currentColor; }
 .ms-menu-item[aria-disabled=true] { color: var(--orca-muted-foreground); }
 .ms-menu-sep { height: 1px; margin: 4px -4px; background: var(--orca-border); }
-.ms-grid-td[data-menu-cell=true] { background: color-mix(in srgb, var(--orca-primary) 16%, transparent); box-shadow: inset 0 0 0 1px var(--orca-primary); }
+.ms-grid-td[data-menu-cell=true] { background: var(--ms-selected); box-shadow: inset 0 0 0 1px var(--ms-brand); }
 .ms-grid:focus-visible .ms-grid-td[data-active-cell=true] { box-shadow: inset 0 0 0 2px var(--ms-focus); }
 `;
 

@@ -11,11 +11,13 @@ import {
   Input,
   read,
   Row,
+  Segmented,
   Select,
   Separator,
   Table,
   Text,
   Toolbar,
+  type Segment,
   type UiNode
 } from '../ui'
 import type { QueryText } from '../protocol'
@@ -57,7 +59,6 @@ import { runBar, setQueryMode, setShellText, syncFromShell } from './statement-s
 import { StatementOfferView } from './statement-view'
 import { isShellStatement } from '../shared/shell-call'
 import { DocumentView } from './document-view'
-import { Segmented, type Segment } from './segmented'
 import { QueryCodeInput } from './code-input'
 import { DraftView, Editors } from './editors-view'
 import { UpdateMany } from './update-view'
@@ -128,7 +129,7 @@ function ShellInput({ t }: { t: CollTab }): UiNode {
 function QueryBar({ t }: { t: CollTab }): UiNode {
   const extras = [t.text.collation && 'collation', t.text.skip && `skip ${t.text.skip}`, t.text.limit && `limit ${t.text.limit}`].filter(Boolean).join(', ')
   const modes = hasShellMode(t)
-  const switcher = modes ? <Segmented label="Query as" value={t.queryMode} options={QUERY_MODES} onChange={(v) => setQueryMode(t.id, v)} /> : null
+  const switcher = modes ? <Segmented label="Query as" value={t.queryMode} options={QUERY_MODES} fill onChange={(v) => setQueryMode(t.id, v)} /> : null
   if (modes && t.queryMode === 'shell') {
     return (
       <Box gap={GAP.group}>

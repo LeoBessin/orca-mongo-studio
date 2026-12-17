@@ -16,17 +16,31 @@ export const SYNTAX = {
   dark: { keyword: '#ca80df', string: '#98c379', number: '#d19a66', function: '#61afef', property: '#56b6c2', type: '#e5c07b' }
 } as const
 
-const vars = (palette: Record<string, string>): string => Object.entries(palette).map(([k, v]) => `--ms-syn-${k}: ${v};`).join(' ')
+/**
+ * Mongo Studio's own accent: the teal and violet of its icon. Teal marks where the eye should
+ * land (the main action of a view, the open tab, the selected row, a switch that is on); violet
+ * only joins it in the gradient edge (`--ms-brand-edge`) a tip and the open tab are drawn with.
+ * `on` is the text on a teal fill. Light themes take darker shades so the text and the edges
+ * read on white; `src/ui/contrast.spec.ts` checks them.
+ */
+export const BRAND = {
+  light: { teal: '#0f766e', violet: '#7c3aed', on: '#ffffff' },
+  dark: { teal: '#2dd4bf', violet: '#a78bfa', on: '#042f2e' }
+} as const
 
-export const SYNTAX_CSS = `
-:root { ${vars(SYNTAX.light)} }
-html.dark { ${vars(SYNTAX.dark)} }
+const vars = (prefix: string, palette: Record<string, string>): string => Object.entries(palette).map(([k, v]) => `--ms-${prefix}${k}: ${v};`).join(' ')
+const brand = (palette: { teal: string; violet: string; on: string }): string => `--ms-brand: ${palette.teal}; --ms-brand-violet: ${palette.violet}; --ms-brand-on: ${palette.on};`
+
+/** The colours the panel and the editor share: syntax and the accent. */
+export const PALETTE_CSS = `
+:root { ${vars('syn-', SYNTAX.light)} ${brand(BRAND.light)} }
+html.dark { ${vars('syn-', SYNTAX.dark)} ${brand(BRAND.dark)} }
 `
 
 /** How much of the text colour tints the line holding the cursor. */
 export const ACTIVE_LINE_PCT = 6
 
-export const PAGE_CSS = SYNTAX_CSS + `
+export const PAGE_CSS = PALETTE_CSS + `
 :root {
   color-scheme: light dark;
   /* The toolbar and the Output pane sit on the theme's muted grey, apart from the code on its
@@ -68,8 +82,8 @@ input.field { width: 160px; }
 .btn:hover:not(:disabled) { background: var(--orca-accent); color: var(--orca-accent-foreground); }
 /* Greyed by colour, not faded, so the label stays readable. */
 .btn:disabled, .btn.danger:disabled, .btn.primary:disabled { cursor: default; color: var(--orca-muted-foreground); background: transparent; border-style: dashed; border-color: var(--orca-border); }
-.btn.primary { background: var(--orca-primary); color: var(--orca-primary-foreground); border-color: transparent; }
-.btn.primary:hover:not(:disabled) { background: var(--orca-primary); color: var(--orca-primary-foreground); filter: brightness(1.1); }
+.btn.primary { background: var(--ms-brand); color: var(--ms-brand-on); border-color: transparent; font-weight: 500; }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ms-brand) 85%, var(--orca-foreground)); color: var(--ms-brand-on); }
 .btn.danger { color: var(--orca-destructive); }
 .status { font-size: 12px; color: var(--orca-muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .status.error { color: var(--orca-destructive); }
@@ -83,7 +97,7 @@ input.field { width: 160px; }
   border: 0; background: none; padding: 4px 10px; cursor: pointer; color: var(--orca-muted-foreground);
   border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
-.tab[aria-selected="true"] { color: var(--orca-foreground); border-bottom-color: var(--orca-primary); }
+.tab[aria-selected="true"] { color: var(--orca-foreground); border-bottom-color: var(--ms-brand); }
 .tabpanel { flex: 1; overflow: auto; padding: 8px; }
 .tabpanel[hidden] { display: none; }
 .mono, pre, textarea.sql { font-family: var(--ms-font, var(--font-mono, ui-monospace, monospace)); font-size: var(--ms-font-size, 13px); }

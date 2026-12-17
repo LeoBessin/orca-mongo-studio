@@ -13,6 +13,7 @@ import {
   RadioGroup,
   read,
   Row,
+  Segmented,
   Select,
   Skeleton,
   Table,
@@ -72,13 +73,12 @@ function Results({ t }: { t: CompareTab }): UiNode {
       {!equal ? (
         <Box gap={GAP.group}>
           <Box gap={GAP.tight}>
-            <Toolbar label="Show" gap="xs">
-              {SHOW.map((s) => (
-                <Button key={s.value} size="sm" variant={t.show === s.value ? 'solid' : 'ghost'} tone={t.show === s.value ? 'accent' : 'neutral'} disabled={counts[s.value] === 0} onPress={() => changeAdmin(t.id, 'compare', () => ({ show: s.value, selected: undefined, diff: undefined }))}>
-                  {s.label(counts[s.value])}
-                </Button>
-              ))}
-            </Toolbar>
+            <Segmented
+              label="Show"
+              value={t.show}
+              options={SHOW.map((s) => ({ value: s.value, label: s.label(counts[s.value]), disabled: counts[s.value] === 0 }))}
+              onChange={(show) => changeAdmin(t.id, 'compare', () => ({ show, selected: undefined, diff: undefined }))}
+            />
             <Table
               label="Documents"
               columns={[{ key: 'id', label: '_id' }]}

@@ -4,7 +4,7 @@
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
 import { acceptCompletion, currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
-import { Tabs, Tab, Tip, Tree, Table } from './components'
+import { Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
 
@@ -235,6 +235,26 @@ describe('Tip', () => {
     await view.settled()
     assert.equal(el().getAttribute('data-fresh'), 'false', 'coming back to it, it sits still')
     assert.equal(view.find({ type: 'Button', text: 'Got it' }), null, 'no Got it without onDismiss')
+  })
+})
+
+describe('Segmented', () => {
+  test('the chosen option is the pressed one; pressing another changes it, pressing it again or a disabled one does nothing', async () => {
+    const chosen = atom<'table' | 'tree' | 'json'>('table')
+    const changes: string[] = []
+    const options = [{ value: 'table', label: 'Table' }, { value: 'tree', label: 'Tree' }, { value: 'json', label: 'JSON', disabled: true }] as const
+    const view = await page(() => (
+      <Segmented label="Show as" value={read(chosen)} options={options} onChange={(v) => { changes.push(v); set(chosen, v) }} />
+    ))
+    const pressed = (): string[] => [...view.find({ type: 'Segmented' })!.element!.querySelectorAll('[aria-pressed=true]')].map((b) => b.textContent ?? '')
+    assert.deepEqual(pressed(), ['Table'])
+    await view.press({ type: 'Button', text: 'Table' })
+    assert.deepEqual(changes, [], 'the chosen option again')
+    await view.press({ type: 'Button', text: 'Tree' })
+    assert.deepEqual(changes, ['tree'])
+    assert.deepEqual(pressed(), ['Tree'])
+    assert.equal(view.find({ type: 'Button', text: 'JSON' })!.disabled, true)
+    assert.ok(view.find({ type: 'Toolbar', label: 'Show as' }), 'named, and moved through with the arrow keys, as a toolbar')
   })
 })
 

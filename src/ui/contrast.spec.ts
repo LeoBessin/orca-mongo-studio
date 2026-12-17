@@ -2,8 +2,10 @@
 // light and dark themes (the values of Orca 1.4.311's renderer). WCAG AA asks 4.5:1 for normal
 // text. The theme's own pairs (text and muted text on its background and muted grey) are Orca's
 // to keep, and it checks them; these are the colours Mongo Studio picks itself.
-import { ACTIVE_LINE_PCT, SYNTAX } from '../editor/style'
-import { FIELD_BORDER_PCT, FIELD_FILL_PCT, MUTED_TEXT_PCT, SELECTED_PCT, STATUS, STATUS_TEXT_PCT, STATUS_TINT_PCT, TIP } from './style'
+import { ACTIVE_LINE_PCT, BRAND, SYNTAX } from '../editor/style'
+import {
+  FIELD_BORDER_PCT, FIELD_FILL_PCT, MUTED_TEXT_PCT, RAISED_DARK_PCT, SELECTED_HOVER_PCT, SELECTED_PCT, STATUS, STATUS_TEXT_PCT, STATUS_TINT_PCT, SUNKEN_PCT
+} from './style'
 import { assert, describe, test } from './testing'
 
 type Theme = { background: string; foreground: string; card: string; muted: string; mutedForeground: string; primary: string; ring: string; destructive: string }
@@ -85,13 +87,43 @@ describe('colour contrast', () => {
 
     test(`hover, selected and focus are told apart, ${theme}`, () => {
       const t = ORCA[theme]
+      const brand = BRAND[scheme].teal
       const hover = mix(t.foreground, 7, t.background)
-      const selected = mix(t.primary, SELECTED_PCT, t.background)
+      const selected = mix(brand, SELECTED_PCT, t.background)
       const focus = mix(t.ring, 55, t.foreground)
       assert.ok(contrast(hover, t.background) > 1.08, 'hover shows')
-      assert.ok(contrast(selected, hover) > 1.12, 'selected is not hover')
+      assert.ok(contrast(selected, hover) > 1.12, `selected is not hover: ${contrast(selected, hover).toFixed(2)}`)
       assert.ok(contrast(focus, t.background) >= 3 && contrast(focus, selected) >= 3, 'the focus ring shows (3:1), on a selected row too')
-      assert.ok(contrast(t.foreground, mix(t.primary, 20, t.background)) >= 4.5, 'text stays readable on a selected row under the mouse')
+      assert.ok(contrast(t.foreground, mix(brand, SELECTED_HOVER_PCT, t.background)) >= 4.5, 'text stays readable on a selected row under the mouse')
+      assert.ok(contrast(brand, selected) >= 3, `a selected row's accent edge shows on it: ${contrast(brand, selected).toFixed(2)}`)
+    })
+
+    test(`the accent's fill, its text and its edges read, ${theme}`, () => {
+      const t = ORCA[theme]
+      const { teal, violet, on } = BRAND[scheme]
+      const failures: string[] = []
+      for (const [what, fg, bg, need] of [
+        ['a main button\'s label', on, teal, 4.5],
+        ['a main button\'s label under the mouse', on, mix(teal, 85, t.foreground), 4.5],
+        ['the accent (an underline, a switch, a row\'s edge) on the background', teal, t.background, 3],
+        ['the accent on a card', teal, t.card, 3],
+        ['a switch\'s knob on the accent', t.background, teal, 3],
+        ['violet, in the accent\'s edge', violet, t.background, 3]
+      ] as const) {
+        if (contrast(fg, bg) < need) failures.push(`${what} ${fg} on ${bg}: ${contrast(fg, bg).toFixed(2)}`)
+      }
+      assert.deepEqual(failures, [])
+    })
+
+    test(`a segmented control's chosen option stands out from its track, and both read, ${theme}`, () => {
+      const t = ORCA[theme]
+      const sunken = mix(t.foreground, SUNKEN_PCT, t.background)
+      const raised = theme === 'light' ? t.background : mix(t.foreground, RAISED_DARK_PCT, t.background)
+      const muted = mix(t.mutedForeground, MUTED_TEXT_PCT, t.foreground)
+      assert.ok(contrast(sunken, t.background) > 1.08, `the track shows: ${contrast(sunken, t.background).toFixed(2)}`)
+      assert.ok(contrast(raised, sunken) > 1.1, `the chosen option is raised off the track: ${contrast(raised, sunken).toFixed(2)}`)
+      assert.ok(contrast(t.foreground, raised) >= 4.5, 'the chosen label')
+      assert.ok(contrast(muted, sunken) >= 4.5, `the other labels: ${contrast(muted, sunken).toFixed(2)}`)
     })
 
     test(`secondary text reaches 4.5:1 wherever it is drawn, and disabled controls stay readable, ${theme}`, () => {
@@ -102,9 +134,10 @@ describe('colour contrast', () => {
         card: t.card,
         muted: t.muted,
         hover: mix(t.foreground, 7, t.background),
-        selected: mix(t.primary, SELECTED_PCT, t.background),
+        selected: mix(BRAND[scheme].teal, SELECTED_PCT, t.background),
         field: mix(t.foreground, FIELD_FILL_PCT, t.background),
-        'selected under the mouse': mix(t.primary, 20, t.background),
+        'selected under the mouse': mix(BRAND[scheme].teal, SELECTED_HOVER_PCT, t.background),
+        sunken: mix(t.foreground, SUNKEN_PCT, t.background),
         'neutral callout': mix(t.foreground, 4, t.background)
       }
       for (const [status, colour] of Object.entries({ ...STATUS[scheme], danger: t.destructive })) surfaces[`${status} tint`] = mix(colour, STATUS_TINT_PCT, t.background)
@@ -118,7 +151,7 @@ describe('colour contrast', () => {
     test(`a tip's text, its Got it and its edge read on it, ${theme}`, () => {
       const t = ORCA[theme]
       const bg = mix(t.foreground, 3, t.background)
-      const tip = TIP[scheme]
+      const tip = BRAND[scheme]
       const failures: string[] = []
       for (const [what, colour, need] of [
         ['text', t.foreground, 4.5],

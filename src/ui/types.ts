@@ -93,7 +93,12 @@ export type ImageProps = Leaf & { src: string; alt: string; size?: 'xs' | 'sm' |
 
 // ---- Buttons and badges ----
 
-export type ButtonProps = WithChildren & { variant?: Variant; tone?: Tone; size?: Size; icon?: IconName; tooltip?: string; disabled?: boolean; onPress?: Press }
+/** `pressed` makes it a toggle: the chosen option of a Segmented. */
+export type ButtonProps = WithChildren & { variant?: Variant; tone?: Tone; size?: Size; icon?: IconName; tooltip?: string; disabled?: boolean; pressed?: boolean; onPress?: Press }
+/** One option of a Segmented. */
+export type Segment<T extends string = string> = { value: T; label: string; disabled?: boolean }
+/** `fill` stretches it across its row in equal parts; otherwise it is as wide as its labels. */
+export type SegmentedProps<T extends string = string> = { label: string; value: T; options: readonly Segment<T>[]; onChange: (value: T) => void; fill?: boolean }
 export type IconButtonProps = Leaf & {
   icon: IconName
   /** Accessible name, and the tooltip unless `tooltip` is given. */

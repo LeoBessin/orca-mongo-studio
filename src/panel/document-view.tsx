@@ -1,7 +1,7 @@
 // A document's own tab: the document read whole from the server, as a Tree, Extended JSON or
 // shell syntax, with its edit, clone and delete actions. Edit document turns the tab into the
 // document's editor until it is saved or cancelled.
-import { Badge, Box, Button, Callout, CodeView, EmptyState, Heading, IconButton, Row, Skeleton, Switch, Text, Toolbar, Tree, type UiNode, type TreeItem } from '../ui'
+import { Badge, Box, Button, Callout, CodeView, EmptyState, Heading, IconButton, Row, Segmented, Skeleton, Switch, Text, Toolbar, Tree, type UiNode, type TreeItem } from '../ui'
 import { BSON_TYPE_LABELS, bsonType, isContainer, toJsonText, toShell, toShellInline, valueText, type JsonObject, type JsonValue } from '../shared/ejson-view'
 import {
   addField,
@@ -136,13 +136,7 @@ export function DocumentView({ t }: { t: CollTab }): UiNode {
       ) : (
         <Box gap="sm">
           <Row gap="xs" align="center" justify="between" wrap>
-            <Toolbar label="Show the document as" gap="xs">
-              {VIEWS.map((v) => (
-                <Button key={v.value} size="sm" variant={f.view === v.value ? 'solid' : 'ghost'} tone={f.view === v.value ? 'accent' : 'neutral'} onPress={() => setDocView(t.id, v.value)}>
-                  {v.label}
-                </Button>
-              ))}
-            </Toolbar>
+            <Segmented label="Show the document as" value={f.view} options={VIEWS} onChange={(v) => setDocView(t.id, v)} />
             <Row gap="xs" align="center">
               {t.readOnly ? <Badge tone="warning">Read only</Badge> : null}
               {/* The open document was read whole, so it is copied as shown. */}

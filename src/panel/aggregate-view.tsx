@@ -13,6 +13,7 @@ import {
   Input,
   read,
   Row,
+  Segmented,
   Select,
   Separator,
   Skeleton,
@@ -132,14 +133,15 @@ function Preview({ t, a }: { t: CollTab; a: AggState }): UiNode {
   return (
     <Box gap={GAP.group}>
       <Row gap="xs" align="center" justify="between" wrap>
-        <Toolbar label="Preview" gap="xs">
-          {(['input', 'output'] as const).map((s) => (
-            <Button key={s} size="sm" disabled={s === 'output' && Boolean(r) && !r!.output} variant={side === s ? 'solid' : 'ghost'} tone={side === s ? 'accent' : 'neutral'} onPress={() => changeAgg(t.id, () => ({ previewSide: s }))}>
-              {s === 'input' ? 'Input' : 'Output'}
-            </Button>
-          ))}
+        <Row gap="xs" align="center">
+          <Segmented
+            label="Preview"
+            value={side}
+            options={[{ value: 'input', label: 'Input' }, { value: 'output', label: 'Output', disabled: Boolean(r) && !r!.output }]}
+            onChange={(previewSide) => changeAgg(t.id, () => ({ previewSide }))}
+          />
           <IconButton icon="refresh" label="Preview again" size="sm" variant="ghost" disabled={p.loading} onPress={guard(t.id, () => refreshPreview(t.id))} />
-        </Toolbar>
+        </Row>
         <Select label="Preview size" labelHidden value={String(a.previewSize)} options={PREVIEW_SIZES.map((n) => ({ value: String(n), label: `${n} documents` }))} onChange={(v) => void guard(t.id, () => setPreviewSize(t.id, Number(v)))()} />
       </Row>
       {p.note ? <Text size="xs" muted>{p.note}</Text> : null}

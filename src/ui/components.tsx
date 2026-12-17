@@ -9,7 +9,7 @@ import type {
   BadgeProps, BoxProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, CollapsibleProps, EmptyStateProps, FieldProps,
   GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
   MarkdownProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
-  SkeletonProps, SliderProps, SpinnerProps, StackProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
+  SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
   TextProps, TipProps, ToolbarProps, TreeItem, TreeProps
 } from './types'
 import { Icon } from './icons'
@@ -200,12 +200,30 @@ export function Button(props: ButtonProps & Kids) {
       data-variant={buttonVariant(props, 'outline')}
       data-size={props.size ?? 'sm'}
       disabled={props.disabled}
+      aria-pressed={props.pressed}
       title={props.tooltip}
       onClick={() => props.onPress?.()}
     >
       {props.icon ? <Icon name={props.icon} /> : null}
       {props.children}
     </button>
+  )
+}
+
+/** A choice between a few views of one thing (Table, Tree or JSON): the options side by side on a
+ *  sunken track, the chosen one raised. A Toolbar names it and moves between them with the arrow
+ *  keys; pressing the chosen one again does nothing. */
+export function Segmented<T extends string>({ label, value, options, onChange, fill }: SegmentedProps<T>) {
+  return (
+    <Toolbar label={label} gap="none">
+      <div class="ms-seg" data-fill={fill ?? false}>
+        {options.map((o) => (
+          <Button key={o.value} size="sm" variant="ghost" pressed={o.value === value} disabled={o.disabled} onPress={() => o.value !== value && onChange(o.value)}>
+            {o.label}
+          </Button>
+        ))}
+      </div>
+    </Toolbar>
   )
 }
 
