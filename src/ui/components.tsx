@@ -7,7 +7,7 @@ import { Component } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type {
   BadgeProps, BoxProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, CollapsibleProps, EmptyStateProps, FieldProps,
-  GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
+  GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyHintsProps, KeysProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
   MarkdownProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
   SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
   TextProps, TipProps, ToolbarProps, TreeItem, TreeProps
@@ -18,6 +18,9 @@ import { isMenuKey, openFromKey, openFromMouse, type Menu } from './menu'
 
 type Kids = { children?: ComponentChildren }
 const IS_MAC = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac')
+/** The key the panel's shortcuts are held with: ⌘ on a Mac, Ctrl elsewhere (CodeMirror's `Mod`,
+ *  and what the Table reads to add a row to a selection). */
+export const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl'
 
 const same = (a: unknown, b: unknown): boolean =>
   Object.is(a, b) || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => Object.is(x, b[i])))
@@ -331,7 +334,8 @@ const tipsShown = new Set<string>()
 export function Tip({ id, label, title, lines, onDismiss }: TipProps) {
   const fresh = useRef(!tipsShown.has(id))
   tipsShown.add(id)
-  let key = 0
+  // Each line's first key, counted across the lines: a fresh tip presses them one after the other.
+  const firsts = lines.map((_, i) => lines.slice(0, i).reduce((n, l) => n + l.keys.reduce((m, c) => m + c.length, 0), 0))
   return (
     <aside class="ms-tip" aria-label={label} data-fresh={fresh.current}>
       <div class="ms-tip-head">
@@ -342,24 +346,48 @@ export function Tip({ id, label, title, lines, onDismiss }: TipProps) {
       <dl class="ms-tip-lines">
         {lines.map((line, i) => (
           <div key={i} class="ms-tip-line">
-            <dt>
-              {line.keys.map((combo, a) => (
-                <span key={a} class="ms-tip-combo">
-                  {a ? <span class="ms-tip-or">or</span> : null}
-                  {combo.map((k, j) => (
-                    <span key={j} class="ms-tip-combo">
-                      {j ? <span class="ms-tip-plus">+</span> : null}
-                      <kbd class="ms-kbd" style={{ '--i': key++ }}>{k}</kbd>
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </dt>
+            <dt><Keys combos={line.keys} from={firsts[i]} /></dt>
             <dd>{line.does}</dd>
           </div>
         ))}
       </dl>
     </aside>
+  )
+}
+
+/** Keys as keycaps: the keys of a combination joined by +, alternatives by "or". */
+export function Keys({ combos, from }: KeysProps) {
+  let n = from ?? 0
+  return (
+    <span class="ms-keys">
+      {combos.map((combo, a) => (
+        <span key={a} class="ms-keys-combo">
+          {a ? <span class="ms-keys-sep">or</span> : null}
+          {combo.map((k, j) => (
+            <span key={j} class="ms-keys-combo">
+              {j ? <span class="ms-keys-sep">+</span> : null}
+              <kbd class="ms-kbd" style={from === undefined ? undefined : { '--i': n++ }}>{k}</kbd>
+            </span>
+          ))}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** A control's shortcuts as keycaps and a few words each, where a sentence spelled them out
+ *  ("Ctrl+Enter or Cmd+Enter runs it"). */
+export function KeyHints({ hints, note }: KeyHintsProps) {
+  return (
+    <div class="ms-hints">
+      {note ? <span>{note}</span> : null}
+      {hints.map((h, i) => (
+        <span key={i} class="ms-hint">
+          <Keys combos={h.keys} />
+          <span>{h.does}</span>
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -470,7 +498,7 @@ function Labelled({ id, label, hidden, children }: { id: string; label: string; 
   )
 }
 
-export function Field({ label, description, error, required, children }: FieldProps & Kids) {
+export function Field({ label, description, error, hints, required, children }: FieldProps & Kids) {
   const id = useId()
   return (
     <div class="ms-field" role="group" aria-labelledby={`${id}-l`} aria-invalid={error ? true : undefined}>
@@ -480,7 +508,7 @@ export function Field({ label, description, error, required, children }: FieldPr
       </span>
       {description ? <span class="ms-field-desc">{description}</span> : null}
       <div class="ms-field-body">{children}</div>
-      {error ? <span class="ms-field-error" role="alert">{error}</span> : null}
+      {error ? <span class="ms-field-error" role="alert">{error}</span> : hints?.length ? <KeyHints hints={hints} /> : null}
     </div>
   )
 }

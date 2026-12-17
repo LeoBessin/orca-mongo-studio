@@ -120,9 +120,16 @@ export type ListProps = WithChildren & { label?: string }
 /** With `onPress` the whole row is the press target, so it cannot contain other controls. */
 export type ListItemProps = WithChildren & { title?: string; description?: string; icon?: IconName; current?: boolean; disabled?: boolean; onPress?: Press }
 export type EmptyStateProps = WithChildren & { title: string; description?: string; icon?: IconName }
-/** One gesture of a Tip: its keys (each alternative a combination, `[['Ctrl', 'click'], ['Shift', 'click']]`)
- *  and what it does. */
-export type TipLine = { keys: readonly (readonly string[])[]; does: string }
+/** Keys to press: each alternative a combination, `[['Ctrl', 'click'], ['Shift', 'click']]`. */
+export type KeyCombos = readonly (readonly string[])[]
+/** A shortcut: its keys and what it does, in a few words. */
+export type KeyHint = { keys: KeyCombos; does: string }
+/** One gesture of a Tip. */
+export type TipLine = KeyHint
+/** `from` numbers the keys in the order a fresh Tip presses them; outside a Tip, leave it out. */
+export type KeysProps = Leaf & { combos: KeyCombos; from?: number }
+/** Shortcuts for the control above, in one quiet line; `note` leads it in plain words. */
+export type KeyHintsProps = Leaf & { hints: readonly KeyHint[]; note?: string }
 /** How to use what it sits under, as key chips and a few words each. `id` names it, so it
  *  animates only the first time it shows in a panel run; `onDismiss` adds Got it. */
 export type TipProps = Leaf & { id: string; label: string; title: string; lines: readonly TipLine[]; onDismiss?: Press }
@@ -205,7 +212,8 @@ export type SliderProps = Leaf & {
   onChange?: (value: number) => void
 }
 /** A label, description and error around any controls. */
-export type FieldProps = WithChildren & { label: string; description?: string; error?: string; required?: boolean }
+/** `hints` are the control's shortcuts, under it while there is no `error`. */
+export type FieldProps = WithChildren & { label: string; description?: string; error?: string; hints?: readonly KeyHint[]; required?: boolean }
 
 // ---- Tabs and Collapsible ----
 

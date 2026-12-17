@@ -1,7 +1,7 @@
 // How to use the tree, the results and a document, as a Tip under them: the keys and a few words
 // each, instead of a sentence nobody reads. Got it puts a tip away for good (kept in the
 // plugin's storage, so every panel follows); Settings brings them all back.
-import { atom, read, Tip, update, type TipLine, type UiNode } from '../ui'
+import { atom, MOD_KEY, read, Tip, update, type TipLine, type UiNode } from '../ui'
 
 export type TipId = 'connections' | 'table' | 'results-tree' | 'document'
 
@@ -21,11 +21,9 @@ export function showTipsAgain(): void {
   update(dismissedTips, () => [])
 }
 
-/** The key that adds a row to a selection, as the Table reads it. */
-const MOD = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl'
 const RIGHT_CLICK = [['Right-click']] as const
 const OPEN = [['Enter'], ['Double-click']] as const
-const SEVERAL: TipLine = { keys: [[MOD, 'click'], ['Shift', 'click']], does: 'Select several rows: the menu then acts on all of them.' }
+const SEVERAL: TipLine = { keys: [[MOD_KEY, 'click'], ['Shift', 'click']], does: 'Select several rows: the menu then acts on all of them.' }
 
 export function TipView({ id, title, lines }: { id: TipId; title: string; lines: readonly TipLine[] }): UiNode {
   if (dismissed().includes(id)) return null

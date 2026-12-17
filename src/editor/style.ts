@@ -113,6 +113,15 @@ pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
 .entry.info pre { color: var(--orca-muted-foreground); font-style: italic; }
 .runline { font-size: 12px; color: var(--orca-muted-foreground); padding-bottom: 4px; }
 .empty { color: var(--orca-muted-foreground); font-size: 12px; padding: 4px 0; }
+/* Shortcuts as keycaps and a few words, as the panel's KeyHints and Tip draw them. */
+.hints { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; align-items: center; margin: 0 0 10px; }
+.hints dd { margin: 0; color: var(--orca-foreground); }
+.keys { display: inline-flex; align-items: center; gap: 4px; }
+.keys .sep { font-size: 11px; }
+.kbd {
+  display: inline-block; font: 600 11px/16px var(--font-sans, system-ui, sans-serif); white-space: nowrap; padding: 0 6px; border-radius: 4px;
+  color: var(--orca-foreground); background: var(--orca-background); border: 1px solid var(--ms-field-border); border-bottom-width: 2px;
+}
 .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
 .callout { border: 1px solid var(--orca-border); border-radius: var(--orca-radius); padding: 6px 8px; margin-bottom: 8px; font-size: 12px; }
 .callout.error { border-color: var(--orca-destructive); color: var(--orca-destructive); }

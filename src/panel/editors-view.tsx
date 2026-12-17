@@ -1,7 +1,7 @@
 // The field editor (one value, with an input that fits its BSON type, and the type as its own
 // choice), the document editor (the whole document as shell syntax or Extended JSON, in the
 // document's tab or a new document's) and the confirmation before deleting documents.
-import { Box, Button, Callout, Card, CodeInput, IconButton, Input, RadioGroup, Row, Select, Text, Textarea, type UiNode } from '../ui'
+import { Box, Button, Callout, Card, CodeInput, IconButton, Input, KeyHints, MOD_KEY, RadioGroup, Row, Select, Text, Textarea, type UiNode } from '../ui'
 import { BSON_TYPE_LABELS, bsonType, pathText, toShellInline } from '../shared/ejson-view'
 import { changeType, draftHint, EDIT_TYPES, valueFromDraft, type EditType, type FieldDraft } from '../shared/field-edit'
 import { documentCompletions } from '../shared/query-completions'
@@ -160,7 +160,7 @@ export function DocEditorForm({ t, e }: { t: CollTab; e: DocEditor }): UiNode {
           onChange={(v) => setDocText(t.id, v)}
           onSubmit={() => void save()}
         />
-        {problem && shown ? <Text size="xs" tone="danger">{problem.message}</Text> : <Text size="xs" muted>Ctrl+Enter saves.</Text>}
+        {problem && shown ? <Text size="xs" tone="danger">{problem.message}</Text> : <KeyHints hints={[{ keys: [[MOD_KEY, 'Enter']], does: 'Save' }]} />}
       </Box>
       {e.error ? <Callout tone="danger" icon="error" title="Not saved">{e.error}</Callout> : null}
       <Row gap="xs">

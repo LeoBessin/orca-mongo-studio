@@ -11,6 +11,8 @@ import {
   Collapsible,
   IconButton,
   Input,
+  KeyHints,
+  MOD_KEY,
   read,
   Row,
   Segmented,
@@ -180,7 +182,7 @@ function StageEditor({ t, a }: { t: CollTab; a: AggState }): UiNode {
           error={error}
           box={{ label: 'Value', value: s.body, invalid: Boolean(error), placeholder: "{ field: 'value' }", onChange: (v) => setStageBody(t.id, s.id, v), onSubmit: () => void guard(t.id, () => refreshPreview(t.id))() }}
         />
-        {error ? <Text size="xs" tone="danger">{error}</Text> : <Text size="xs" muted>Shell syntax. Ctrl+Enter updates the preview.</Text>}
+        {error ? <Text size="xs" tone="danger">{error}</Text> : <KeyHints note="Shell syntax." hints={[{ keys: [[MOD_KEY, 'Enter']], does: 'Update the preview' }]} />}
         <Row gap="xs">
           <Button size="sm" icon="refresh" onPress={guard(t.id, () => refreshPreview(t.id))}>Update preview</Button>
         </Row>
@@ -202,7 +204,7 @@ function TextEditor({ t, a }: { t: CollTab; a: AggState }): UiNode {
           error={a.textError}
           box={{ label: 'Pipeline', value: a.text, invalid: Boolean(a.textError), onChange: (v) => setPipelineText(t.id, v), onSubmit: () => void guard(t.id, () => applyText(t.id))() }}
         />
-        {a.textError ? <Text size="xs" tone="danger">{a.textError}</Text> : <Text size="xs" muted>An array of stages in shell syntax, or a db.collection.aggregate([…]) statement. Ctrl+Enter applies it.</Text>}
+        {a.textError ? <Text size="xs" tone="danger">{a.textError}</Text> : <KeyHints note="An array of stages in shell syntax, or a db.collection.aggregate([…]) statement." hints={[{ keys: [[MOD_KEY, 'Enter']], does: 'Apply' }]} />}
         {off ? <Text size="xs" tone="warning">{`${off} stage${off === 1 ? ' is' : 's are'} off and left out of the text; applying it removes ${off === 1 ? 'it' : 'them'}.`}</Text> : null}
       </Box>
       <StatementOfferView t={t} />

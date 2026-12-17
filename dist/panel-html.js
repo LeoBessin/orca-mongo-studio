@@ -1599,6 +1599,7 @@ function Popup({ opened, close }) {
 
 // src/ui/components.tsx
 var IS_MAC = typeof navigator !== "undefined" && navigator.userAgent.includes("Mac");
+var MOD_KEY = IS_MAC ? "⌘" : "Ctrl";
 var same = (a3, b2) => Object.is(a3, b2) || Array.isArray(a3) && Array.isArray(b2) && a3.length === b2.length && a3.every((x2, i4) => Object.is(x2, b2[i4]));
 function useHostValue(value, defaultValue, fallback, onChange) {
   const ref2 = A2(null);
@@ -1825,7 +1826,7 @@ var tipsShown = /* @__PURE__ */ new Set();
 function Tip({ id: id2, label, title, lines, onDismiss }) {
   const fresh = A2(!tipsShown.has(id2));
   tipsShown.add(id2);
-  let key2 = 0;
+  const firsts = lines.map((_3, i4) => lines.slice(0, i4).reduce((n3, l3) => n3 + l3.keys.reduce((m4, c4) => m4 + c4.length, 0), 0));
   return /* @__PURE__ */ u3("aside", { class: "ms-tip", "aria-label": label, "data-fresh": fresh.current, children: [
     /* @__PURE__ */ u3("div", { class: "ms-tip-head", children: [
       /* @__PURE__ */ u3(Icon, { name: "lightbulb", class: "ms-tip-icon" }),
@@ -1833,15 +1834,28 @@ function Tip({ id: id2, label, title, lines, onDismiss }) {
       onDismiss ? /* @__PURE__ */ u3(Button, { size: "xs", variant: "outline", onPress: onDismiss, children: "Got it" }) : null
     ] }),
     /* @__PURE__ */ u3("dl", { class: "ms-tip-lines", children: lines.map((line, i4) => /* @__PURE__ */ u3("div", { class: "ms-tip-line", children: [
-      /* @__PURE__ */ u3("dt", { children: line.keys.map((combo, a3) => /* @__PURE__ */ u3("span", { class: "ms-tip-combo", children: [
-        a3 ? /* @__PURE__ */ u3("span", { class: "ms-tip-or", children: "or" }) : null,
-        combo.map((k3, j3) => /* @__PURE__ */ u3("span", { class: "ms-tip-combo", children: [
-          j3 ? /* @__PURE__ */ u3("span", { class: "ms-tip-plus", children: "+" }) : null,
-          /* @__PURE__ */ u3("kbd", { class: "ms-kbd", style: { "--i": key2++ }, children: k3 })
-        ] }, j3))
-      ] }, a3)) }),
+      /* @__PURE__ */ u3("dt", { children: /* @__PURE__ */ u3(Keys, { combos: line.keys, from: firsts[i4] }) }),
       /* @__PURE__ */ u3("dd", { children: line.does })
     ] }, i4)) })
+  ] });
+}
+function Keys({ combos, from }) {
+  let n3 = from ?? 0;
+  return /* @__PURE__ */ u3("span", { class: "ms-keys", children: combos.map((combo, a3) => /* @__PURE__ */ u3("span", { class: "ms-keys-combo", children: [
+    a3 ? /* @__PURE__ */ u3("span", { class: "ms-keys-sep", children: "or" }) : null,
+    combo.map((k3, j3) => /* @__PURE__ */ u3("span", { class: "ms-keys-combo", children: [
+      j3 ? /* @__PURE__ */ u3("span", { class: "ms-keys-sep", children: "+" }) : null,
+      /* @__PURE__ */ u3("kbd", { class: "ms-kbd", style: from === void 0 ? void 0 : { "--i": n3++ }, children: k3 })
+    ] }, j3))
+  ] }, a3)) });
+}
+function KeyHints({ hints, note: note2 }) {
+  return /* @__PURE__ */ u3("div", { class: "ms-hints", children: [
+    note2 ? /* @__PURE__ */ u3("span", { children: note2 }) : null,
+    hints.map((h3, i4) => /* @__PURE__ */ u3("span", { class: "ms-hint", children: [
+      /* @__PURE__ */ u3(Keys, { combos: h3.keys }),
+      /* @__PURE__ */ u3("span", { children: h3.does })
+    ] }, i4))
   ] });
 }
 function EmptyState({ title, description, icon, children: children2 }) {
@@ -1896,7 +1910,7 @@ function Labelled({ id: id2, label, hidden, children: children2 }) {
     children2
   ] });
 }
-function Field({ label, description, error, required, children: children2 }) {
+function Field({ label, description, error, hints, required, children: children2 }) {
   const id2 = g2();
   return /* @__PURE__ */ u3("div", { class: "ms-field", role: "group", "aria-labelledby": `${id2}-l`, "aria-invalid": error ? true : void 0, children: [
     /* @__PURE__ */ u3("span", { id: `${id2}-l`, class: "ms-label", children: [
@@ -1905,7 +1919,7 @@ function Field({ label, description, error, required, children: children2 }) {
     ] }),
     description ? /* @__PURE__ */ u3("span", { class: "ms-field-desc", children: description }) : null,
     /* @__PURE__ */ u3("div", { class: "ms-field-body", children: children2 }),
-    error ? /* @__PURE__ */ u3("span", { class: "ms-field-error", role: "alert", children: error }) : null
+    error ? /* @__PURE__ */ u3("span", { class: "ms-field-error", role: "alert", children: error }) : hints?.length ? /* @__PURE__ */ u3(KeyHints, { hints }) : null
   ] });
 }
 function Input(props) {
@@ -28303,6 +28317,15 @@ pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
 .entry.info pre { color: var(--orca-muted-foreground); font-style: italic; }
 .runline { font-size: 12px; color: var(--orca-muted-foreground); padding-bottom: 4px; }
 .empty { color: var(--orca-muted-foreground); font-size: 12px; padding: 4px 0; }
+/* Shortcuts as keycaps and a few words, as the panel's KeyHints and Tip draw them. */
+.hints { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; align-items: center; margin: 0 0 10px; }
+.hints dd { margin: 0; color: var(--orca-foreground); }
+.keys { display: inline-flex; align-items: center; gap: 4px; }
+.keys .sep { font-size: 11px; }
+.kbd {
+  display: inline-block; font: 600 11px/16px var(--font-sans, system-ui, sans-serif); white-space: nowrap; padding: 0 6px; border-radius: 4px;
+  color: var(--orca-foreground); background: var(--orca-background); border: 1px solid var(--ms-field-border); border-bottom-width: 2px;
+}
 .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
 .callout { border: 1px solid var(--orca-border); border-radius: var(--orca-radius); padding: 6px 8px; margin-bottom: 8px; font-size: 12px; }
 .callout.error { border-color: var(--orca-destructive); color: var(--orca-destructive); }
@@ -34209,7 +34232,7 @@ function Overview({ t: t4 }) {
         onRowAction: ({ key: key2 }) => void aguard(t4.id, () => openCollectionOf(t4.id, key2.slice(2)))()
       }
     ),
-    info.collections.length ? /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Enter or a double click opens a collection." }) : null
+    info.collections.length ? /* @__PURE__ */ u3(KeyHints, { hints: [{ keys: [["Enter"], ["Double-click"]], does: "Open a collection" }] }) : null
   ] }) : /* @__PURE__ */ u3(Skeleton, { lines: 4, label: "Loading the database" }) });
 }
 function CreateCollection({ t: t4 }) {
@@ -39224,10 +39247,9 @@ function dismissTip(id2) {
 function showTipsAgain() {
   update(dismissedTips, () => []);
 }
-var MOD = typeof navigator !== "undefined" && navigator.userAgent.includes("Mac") ? "⌘" : "Ctrl";
 var RIGHT_CLICK = [["Right-click"]];
 var OPEN2 = [["Enter"], ["Double-click"]];
-var SEVERAL = { keys: [[MOD, "click"], ["Shift", "click"]], does: "Select several rows: the menu then acts on all of them." };
+var SEVERAL = { keys: [[MOD_KEY, "click"], ["Shift", "click"]], does: "Select several rows: the menu then acts on all of them." };
 function TipView({ id: id2, title, lines }) {
   if (dismissed().includes(id2)) return null;
   return /* @__PURE__ */ u3(Tip, { id: id2, label: title, title, lines, onDismiss: () => dismissTip(id2) });
@@ -40862,7 +40884,7 @@ function StageEditor({ t: t4, a: a3 }) {
       },
       s3.id
     ),
-    error ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: error }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Shell syntax. Ctrl+Enter updates the preview." }),
+    error ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: error }) : /* @__PURE__ */ u3(KeyHints, { note: "Shell syntax.", hints: [{ keys: [[MOD_KEY, "Enter"]], does: "Update the preview" }] }),
     /* @__PURE__ */ u3(Row, { gap: "xs", children: /* @__PURE__ */ u3(Button, { size: "sm", icon: "refresh", onPress: guard(t4.id, () => refreshPreview(t4.id)), children: "Update preview" }) }),
     /* @__PURE__ */ u3(Preview2, { t: t4, a: a3 })
   ] }) });
@@ -40879,7 +40901,7 @@ function TextEditor({ t: t4, a: a3 }) {
           box: { label: "Pipeline", value: a3.text, invalid: Boolean(a3.textError), onChange: (v3) => setPipelineText(t4.id, v3), onSubmit: () => void guard(t4.id, () => applyText(t4.id))() }
         }
       ),
-      a3.textError ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: a3.textError }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "An array of stages in shell syntax, or a db.collection.aggregate([…]) statement. Ctrl+Enter applies it." }),
+      a3.textError ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: a3.textError }) : /* @__PURE__ */ u3(KeyHints, { note: "An array of stages in shell syntax, or a db.collection.aggregate([…]) statement.", hints: [{ keys: [[MOD_KEY, "Enter"]], does: "Apply" }] }),
       off ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "warning", children: `${off} stage${off === 1 ? " is" : "s are"} off and left out of the text; applying it removes ${off === 1 ? "it" : "them"}.` }) : null
     ] }),
     /* @__PURE__ */ u3(StatementOfferView, { t: t4 }),
@@ -41112,7 +41134,7 @@ function DocEditorForm({ t: t4, e: e3 }) {
           onSubmit: () => void save()
         }
       ),
-      problem && shown ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: problem.message }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Ctrl+Enter saves." })
+      problem && shown ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: problem.message }) : /* @__PURE__ */ u3(KeyHints, { hints: [{ keys: [[MOD_KEY, "Enter"]], does: "Save" }] })
     ] }),
     e3.error ? /* @__PURE__ */ u3(Callout, { tone: "danger", icon: "error", title: "Not saved", children: e3.error }) : null,
     /* @__PURE__ */ u3(Row, { gap: "xs", children: [
@@ -41348,7 +41370,7 @@ function UpdateMany({ t: t4 }) {
         onSubmit: () => void guard5(t4.id, () => previewUpdateMany(t4.id))()
       }
     ),
-    typed && plan.updateError ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: plan.updateError }) : /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Update operators, or an update pipeline in [ ]. Ctrl+Enter previews." }),
+    typed && plan.updateError ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: plan.updateError }) : /* @__PURE__ */ u3(KeyHints, { note: "Update operators, or an update pipeline in [ ].", hints: [{ keys: [[MOD_KEY, "Enter"]], does: "Preview" }] }),
     /* @__PURE__ */ u3(Row, { gap: "xs", children: [
       /* @__PURE__ */ u3(Button, { variant: p3 ? "ghost" : "solid", tone: "accent", icon: "search", disabled: !plan.basis || p3?.loading || b2.running, onPress: guard5(t4.id, () => previewUpdateMany(t4.id)), children: p3 ? "Preview again" : "Preview" }),
       /* @__PURE__ */ u3(Button, { variant: "ghost", disabled: b2.running, onPress: () => closeUpdateMany(t4.id), children: "Cancel" })
@@ -41360,6 +41382,7 @@ function UpdateMany({ t: t4 }) {
 }
 
 // src/panel/collection-view.tsx
+var RUN_HINTS = [{ keys: [[MOD_KEY, "Enter"]], does: "Run" }, { keys: [["Ctrl", "Space"]], does: "Suggestions" }];
 function QueryInput({ t: t4, field, label, placeholder: placeholder2 }) {
   const error = t4.fieldErrors[field];
   const value = t4.text[field];
@@ -41367,7 +41390,7 @@ function QueryInput({ t: t4, field, label, placeholder: placeholder2 }) {
   const kind = field === "skip" || field === "limit" ? void 0 : field;
   const input = kind ? /* @__PURE__ */ u3(QueryCodeInput, { box, kind, multi: true, fields: sampledFields(t4), error }) : /* @__PURE__ */ u3(Input, { ...box });
   const statement = field === "filter" && !t4.shell && isShellStatement(value);
-  const hint = statement ? { description: "A shell statement: Run reads it into the query bar, or opens it where it belongs." } : field === "filter" ? { description: "Ctrl+Enter or Cmd+Enter runs the query." } : {};
+  const hint = statement ? { description: "A shell statement: Run reads it into the query bar, or opens it where it belongs." } : field === "filter" ? { hints: RUN_HINTS } : {};
   return /* @__PURE__ */ u3(Field, { label, ...error ? { error } : hint, children: kind && settings2().formatButtons ? /* @__PURE__ */ u3(Box, { direction: "row", gap: "xs", align: "start", children: [
     /* @__PURE__ */ u3(Box, { grow: true, children: input }),
     /* @__PURE__ */ u3(IconButton, { icon: "code", label: `Format the ${label.toLowerCase()}`, variant: "ghost", size: "sm", disabled: !value.trim(), onPress: () => formatField(t4.id, field) })
@@ -41378,7 +41401,7 @@ var QUERY_MODES = [
   { value: "fields", label: "Filter, projection, sort" }
 ];
 function ShellInput({ t: t4 }) {
-  return /* @__PURE__ */ u3(Field, { label: "Statement", ...t4.shellError ? { error: t4.shellError } : { description: "find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct. Ctrl+Enter or Cmd+Enter runs it." }, children: /* @__PURE__ */ u3(
+  return /* @__PURE__ */ u3(Field, { label: "Statement", ...t4.shellError ? { error: t4.shellError } : { description: "find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct.", hints: RUN_HINTS }, children: /* @__PURE__ */ u3(
     QueryCodeInput,
     {
       box: {
@@ -43100,6 +43123,14 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-kv dt { color: var(--ms-muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .ms-kv dd[data-code=true] { font-family: var(--ms-mono); font-size: 12px; }
+/* Keys: keycaps, joined by + and "or"; and a control's shortcuts as a line of them, each with
+   a few words, under it. */
+.ms-keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ms-keys-combo { display: inline-flex; align-items: center; gap: 4px; }
+.ms-keys-sep { font-size: 11px; color: var(--ms-muted-text); }
+.ms-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; font-size: 12px; line-height: 18px; color: var(--ms-muted-text); }
+.ms-hint { display: inline-flex; align-items: center; gap: 6px; }
+.ms-hints .ms-kbd { padding: 0 5px; font-size: 10.5px; line-height: 15px; }
 /* Tip: how to use what it sits under, as keys and a few words. The first time it shows in a
    panel run it slides in, a light sweeps across it, and its keys press one after the other, so
    the eye goes to it once; after that it sits still until Got it puts it away. */
@@ -43116,10 +43147,8 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-brand-violet) 16%, var(--orca-background)); }
 .ms-tip-lines { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 8px 20px; align-items: baseline; }
 .ms-tip-line { display: contents; }
-.ms-tip-line dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ms-tip-line dt { display: flex; }
 .ms-tip-line dd { margin: 0; font-size: 12px; line-height: 18px; color: var(--orca-foreground); }
-.ms-tip-combo { display: inline-flex; align-items: center; gap: 6px; }
-.ms-tip-or, .ms-tip-plus { font-size: 11px; color: var(--ms-muted-text); }
 .ms-kbd {
   display: inline-block; font: 600 11px/16px var(--ms-sans); white-space: nowrap; padding: 0 8px; border-radius: 4px;
   color: var(--orca-foreground); background: var(--orca-background);

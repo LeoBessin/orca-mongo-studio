@@ -319,6 +319,14 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-kv dt { color: var(--ms-muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ms-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .ms-kv dd[data-code=true] { font-family: var(--ms-mono); font-size: 12px; }
+/* Keys: keycaps, joined by + and "or"; and a control's shortcuts as a line of them, each with
+   a few words, under it. */
+.ms-keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ms-keys-combo { display: inline-flex; align-items: center; gap: 4px; }
+.ms-keys-sep { font-size: 11px; color: var(--ms-muted-text); }
+.ms-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; font-size: 12px; line-height: 18px; color: var(--ms-muted-text); }
+.ms-hint { display: inline-flex; align-items: center; gap: 6px; }
+.ms-hints .ms-kbd { padding: 0 5px; font-size: 10.5px; line-height: 15px; }
 /* Tip: how to use what it sits under, as keys and a few words. The first time it shows in a
    panel run it slides in, a light sweeps across it, and its keys press one after the other, so
    the eye goes to it once; after that it sits still until Got it puts it away. */
@@ -335,10 +343,8 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-tip-head .ms-btn:hover { background: color-mix(in srgb, var(--ms-brand-violet) 16%, var(--orca-background)); }
 .ms-tip-lines { margin: 0; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 8px 20px; align-items: baseline; }
 .ms-tip-line { display: contents; }
-.ms-tip-line dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ms-tip-line dt { display: flex; }
 .ms-tip-line dd { margin: 0; font-size: 12px; line-height: 18px; color: var(--orca-foreground); }
-.ms-tip-combo { display: inline-flex; align-items: center; gap: 6px; }
-.ms-tip-or, .ms-tip-plus { font-size: 11px; color: var(--ms-muted-text); }
 .ms-kbd {
   display: inline-block; font: 600 11px/16px var(--ms-sans); white-space: nowrap; padding: 0 8px; border-radius: 4px;
   color: var(--orca-foreground); background: var(--orca-background);

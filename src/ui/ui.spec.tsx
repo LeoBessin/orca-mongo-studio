@@ -4,7 +4,7 @@
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
 import { acceptCompletion, currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
-import { Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
+import { Field, KeyHints, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
 
@@ -235,6 +235,31 @@ describe('Tip', () => {
     await view.settled()
     assert.equal(el().getAttribute('data-fresh'), 'false', 'coming back to it, it sits still')
     assert.equal(view.find({ type: 'Button', text: 'Got it' }), null, 'no Got it without onDismiss')
+  })
+})
+
+describe('Keys and KeyHints', () => {
+  test('shortcuts show as keycaps with a few words, under a field until it has an error', async () => {
+    const error = atom<string | undefined>(undefined)
+    const hints = [{ keys: [['Ctrl', 'Enter']], does: 'Run' }, { keys: [['Enter'], ['Double-click']], does: 'Open' }]
+    const view = await page(() => (
+      <>
+        <KeyHints note="Shell syntax." hints={hints} />
+        <Field label="Filter" hints={hints} {...(read(error) ? { error: read(error) } : {})}>
+          <span>field</span>
+        </Field>
+      </>
+    ))
+    const lines = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.ms-hints')]
+    const [loose] = lines()
+    assert.deepEqual([...loose!.querySelectorAll('kbd')].map((k) => k.textContent), ['Ctrl', 'Enter', 'Enter', 'Double-click'])
+    assert.match(loose!.textContent ?? '', /^Shell syntax\.Ctrl\+EnterRunEnteror\s*Double-clickOpen$/)
+    assert.ok(![...loose!.querySelectorAll<HTMLElement>('kbd')].some((k) => k.style.getPropertyValue('--i')), 'only a Tip numbers its keys')
+    assert.equal(lines().length, 2, 'the field shows its hints')
+    set(error, 'Not JSON.')
+    await view.settled()
+    assert.equal(lines().length, 1, 'an error takes their place')
+    assert.equal(document.querySelector('.ms-field-error')?.textContent, 'Not JSON.')
   })
 })
 

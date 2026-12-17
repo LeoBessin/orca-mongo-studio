@@ -9,6 +9,7 @@ import {
   Field,
   IconButton,
   Input,
+  MOD_KEY,
   read,
   Row,
   Segmented,
@@ -17,6 +18,7 @@ import {
   Table,
   Text,
   Toolbar,
+  type KeyHint,
   type Segment,
   type UiNode
 } from '../ui'
@@ -73,6 +75,10 @@ import { settings } from './settings-state'
 import { COLLECTION_PLACES, TabNoticeView } from './notice-view'
 import { GAP } from './layout'
 
+/** The query bar's shortcuts, under the statement and the filter. Ctrl+Space is CodeMirror's on
+ *  every platform, a Mac's too. */
+const RUN_HINTS: readonly KeyHint[] = [{ keys: [[MOD_KEY, 'Enter']], does: 'Run' }, { keys: [['Ctrl', 'Space']], does: 'Suggestions' }]
+
 function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: QueryField; label: string; placeholder: string }): UiNode {
   const error = t.fieldErrors[field]
   const value = t.text[field]
@@ -83,7 +89,7 @@ function QueryInput({ t, field, label, placeholder }: { t: CollTab; field: Query
   const input = kind ? <QueryCodeInput box={box} kind={kind} multi fields={sampledFields(t)} error={error} /> : <Input {...box} />
   const statement = field === 'filter' && !t.shell && isShellStatement(value)
   // Said once, under the first field, rather than under each box.
-  const hint = statement ? { description: 'A shell statement: Run reads it into the query bar, or opens it where it belongs.' } : field === 'filter' ? { description: 'Ctrl+Enter or Cmd+Enter runs the query.' } : {}
+  const hint = statement ? { description: 'A shell statement: Run reads it into the query bar, or opens it where it belongs.' } : field === 'filter' ? { hints: RUN_HINTS } : {}
   return (
     <Field label={label} {...(error ? { error } : hint)}>
       {kind && settings().formatButtons ? (
@@ -106,7 +112,7 @@ const QUERY_MODES: Segment<QueryMode>[] = [
 /** Shell mode: the query as one statement, `db.getCollection("orders").find({})` to start with. */
 function ShellInput({ t }: { t: CollTab }): UiNode {
   return (
-    <Field label="Statement" {...(t.shellError ? { error: t.shellError } : { description: 'find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct. Ctrl+Enter or Cmd+Enter runs it.' })}>
+    <Field label="Statement" {...(t.shellError ? { error: t.shellError } : { description: 'find, findOne, aggregate, countDocuments, count, estimatedDocumentCount or distinct.', hints: RUN_HINTS })}>
       <QueryCodeInput
         box={{
           label: 'Statement',

@@ -322,7 +322,8 @@ describe('collection tabs', () => {
     const view = await openOrders(host)
     assert.ok(view.find({ type: 'CodeInput', label: 'Filter' }))
     assert.ok(view.find({ type: 'CodeInput', label: 'Sort' }))
-    assert.ok(view.find({ text: 'Ctrl+Enter or Cmd+Enter runs the query.' }))
+    const hints = view.find({ type: 'KeyHints' })?.element?.textContent ?? ''
+    assert.match(hints, /Ctrl\+?Enter\s*Run/, 'the filter shows its shortcuts as keys')
     await view.type({ label: 'Filter' }, "{status:'shipped',total:{$gt:100}}")
     await view.press({ type: 'IconButton', label: 'Format the filter' })
     assert.equal(view.valueOf({ label: 'Filter' }), "{\n  status: 'shipped',\n  total: { $gt: 100 }\n}")

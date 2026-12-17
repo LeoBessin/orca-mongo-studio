@@ -8,6 +8,7 @@ import {
   Collapsible,
   IconButton,
   Input,
+  KeyHints,
   KeyValue,
   RadioGroup,
   read,
@@ -74,7 +75,7 @@ function Overview({ t }: { t: DatabaseTab }): UiNode {
             maxHeight="sm"
             onRowAction={({ key }) => void aguard(t.id, () => openCollectionOf(t.id, key.slice(2)))()}
           />
-          {info.collections.length ? <Text size="xs" muted>Enter or a double click opens a collection.</Text> : null}
+          {info.collections.length ? <KeyHints hints={[{ keys: [['Enter'], ['Double-click']], does: 'Open a collection' }]} /> : null}
         </Box>
       ) : (
         <Skeleton lines={4} label="Loading the database" />

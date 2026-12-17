@@ -1,7 +1,7 @@
 // Update many: the card under a collection's results. Choose the documents (the selected rows, the
 // query's matches, or the whole collection), write the update, preview it (how many documents, and
 // one before and after), confirm, and see what changed.
-import { Box, Button, Callout, Card, CodeView, Input, Progress, RadioGroup, Row, Skeleton, Table, Text, Textarea, type UiNode } from '../ui'
+import { Box, Button, Callout, Card, CodeView, Input, KeyHints, MOD_KEY, Progress, RadioGroup, Row, Skeleton, Table, Text, Textarea, type UiNode } from '../ui'
 import { toShell } from '../shared/ejson-view'
 import { scopeIsEverything } from '../shared/update-spec'
 import { numberText } from './admin-state'
@@ -139,7 +139,7 @@ export function UpdateMany({ t }: { t: CollTab }): UiNode {
           onChange={(text) => setBulk(t.id, { text })}
           onSubmit={() => void guard(t.id, () => previewUpdateMany(t.id))()}
         />
-        {typed && plan.updateError ? <Text size="xs" tone="danger">{plan.updateError}</Text> : <Text size="xs" muted>Update operators, or an update pipeline in [ ]. Ctrl+Enter previews.</Text>}
+        {typed && plan.updateError ? <Text size="xs" tone="danger">{plan.updateError}</Text> : <KeyHints note="Update operators, or an update pipeline in [ ]." hints={[{ keys: [[MOD_KEY, 'Enter']], does: 'Preview' }]} />}
         <Row gap="xs">
           <Button variant={p ? 'ghost' : 'solid'} tone="accent" icon="search" disabled={!plan.basis || p?.loading || b.running} onPress={guard(t.id, () => previewUpdateMany(t.id))}>
             {p ? 'Preview again' : 'Preview'}
