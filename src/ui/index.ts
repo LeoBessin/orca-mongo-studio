@@ -10,8 +10,8 @@
 //   testing.tsx     the panel tests' harness: the page in happy-dom over a mock `window.orca`
 export {
   Badge, Box, Button, ButtonGroup, Callout, Card, Checkbox, Code, Collapsible, DangerAction, DangerZone, EmptyState, Field, Grid, Heading, IconButton, Image, Input,
-  KeyHints, Keys, KeyValue, MOD_KEY, Link, List, ListItem, Markdown, Meter, PageHeader, Progress, RadioGroup, RelativeTime, Row, Section, Segmented, Select, Separator, Skeleton, Slider, Spinner,
-  Stack, StatGrid, StatusDot, Steps, Switch, Tab, Table, Tabs, Text, Textarea, Tip, Toolbar, Tree
+  KeyHints, Keys, KeyValue, MOD_KEY, Link, List, ListItem, Markdown, Meter, PageHeader, Progress, RadioGroup, RelativeTime, Row, Section, Segmented, Select, SettingsGroup, Separator, Skeleton, Slider, Spinner,
+  Stack, StatGrid, StatusDot, Steps, Switch, Tab, Table, Tabs, Text, Textarea, Tip, Toolbar, Tree, Waterfall
 } from './components'
 export { CodeInput, CodeView } from './code'
 export { enabled, itemNamed, tidy, type Menu, type MenuEntry, type MenuItem, type TableMenuTarget } from './menu'

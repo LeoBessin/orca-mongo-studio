@@ -39,7 +39,7 @@ export type IconName =
   | 'rocket' | 'star' | 'terminal' | 'wrench' | 'zap' | 'add' | 'remove' | 'delete' | 'edit' | 'refresh' | 'search'
   | 'settings' | 'check' | 'close' | 'info' | 'warning' | 'error' | 'open-external' | 'copy' | 'download' | 'upload' | 'play'
   | 'pause' | 'stop' | 'more' | 'expand' | 'collapse' | 'next' | 'filter' | 'branch' | 'file' | 'agent' | 'link'
-  | 'fullscreen' | 'braces' | 'server' | 'users' | 'eye' | 'compare'
+  | 'fullscreen' | 'braces' | 'server' | 'users' | 'eye' | 'compare' | 'key' | 'shield' | 'network' | 'sliders'
 
 export type WithChildren = { children?: ComponentChildren }
 export type Leaf = { children?: never }
@@ -172,6 +172,12 @@ export type StepsProps = WithChildren & {
   onSelect?: (key: string) => void
   onToggle?: (key: string, on: boolean) => void
 }
+/** Collapsibles with icons as the rows of one rounded list, as a settings page groups them. */
+export type SettingsGroupProps = WithChildren & { label: string }
+/** One step of a Waterfall: how it went and how long it took. A skipped step has no bar. */
+export type WaterfallStep = { key: string; title: string; detail?: string; status: 'ok' | 'warning' | 'failed' | 'skipped'; ms?: number }
+/** Steps run one after the other, each a bar on a shared timeline, so the slow one stands out. */
+export type WaterfallProps = Leaf & { label: string; steps: readonly WaterfallStep[] }
 /** A figure in a PageHeader: `20,000` `docs`; a label alone (`capped`) is a fact without one. */
 export type PageStat = { value?: string; label: string }
 /**
@@ -278,9 +284,12 @@ export type TabsProps = WithChildren & {
   menu?: (tab: { value: string }) => Menu
 }
 export type TabProps = WithChildren & { value: string; label: string; icon?: IconName; disabled?: boolean }
+/** With `icon`, it draws as a row (in a SettingsGroup): the icon in a tile, its title and
+ *  description, and the chevron at the end. */
 export type CollapsibleProps = WithChildren & {
   title: string
   description?: string
+  icon?: IconName
   open?: boolean
   defaultOpen?: boolean
   disabled?: boolean

@@ -940,6 +940,23 @@ var Info = [
   ["path", { d: "M12 8h.01" }]
 ];
 
+// node_modules/lucide/dist/esm/icons/key-round.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var KeyRound = [
+  [
+    "path",
+    {
+      d: "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"
+    }
+  ],
+  ["circle", { cx: "16.5", cy: "7.5", r: ".5", fill: "currentColor" }]
+];
+
 // node_modules/lucide/dist/esm/icons/layers.js
 /**
  * @license lucide v0.577.0 - ISC
@@ -1019,6 +1036,21 @@ var Maximize = [
  * See the LICENSE file in the root directory of this source tree.
  */
 var Minus = [["path", { d: "M5 12h14" }]];
+
+// node_modules/lucide/dist/esm/icons/network.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var Network = [
+  ["rect", { x: "16", y: "16", width: "6", height: "6", rx: "1" }],
+  ["rect", { x: "2", y: "16", width: "6", height: "6", rx: "1" }],
+  ["rect", { x: "9", y: "2", width: "6", height: "6", rx: "1" }],
+  ["path", { d: "M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" }],
+  ["path", { d: "M12 12V8" }]
+];
 
 // node_modules/lucide/dist/esm/icons/package.js
 /**
@@ -1203,6 +1235,41 @@ var Settings = [
     }
   ],
   ["circle", { cx: "12", cy: "12", r: "3" }]
+];
+
+// node_modules/lucide/dist/esm/icons/shield.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var Shield = [
+  [
+    "path",
+    {
+      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+    }
+  ]
+];
+
+// node_modules/lucide/dist/esm/icons/sliders-horizontal.js
+/**
+ * @license lucide v0.577.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+var SlidersHorizontal = [
+  ["path", { d: "M10 5H3" }],
+  ["path", { d: "M12 19H3" }],
+  ["path", { d: "M14 3v4" }],
+  ["path", { d: "M16 17v4" }],
+  ["path", { d: "M21 12h-9" }],
+  ["path", { d: "M21 19h-5" }],
+  ["path", { d: "M21 5h-7" }],
+  ["path", { d: "M8 10v4" }],
+  ["path", { d: "M8 12H3" }]
 ];
 
 // node_modules/lucide/dist/esm/icons/square.js
@@ -1424,6 +1491,10 @@ var GLYPHS = {
   users: Users,
   eye: Eye,
   compare: ArrowLeftRight,
+  key: KeyRound,
+  shield: Shield,
+  network: Network,
+  sliders: SlidersHorizontal,
   "ms-chevron": ChevronRight,
   "ms-sort": ArrowUpDown,
   "ms-sort-asc": ArrowUp,
@@ -1976,6 +2047,28 @@ function Steps({ label, items: items2, selected: selected2, emptyText: emptyText
     ] }) : null
   ] });
 }
+function SettingsGroup({ label, children: children2 }) {
+  return /* @__PURE__ */ u3("div", { class: "ms-settings", role: "group", "aria-label": label, children: children2 });
+}
+var STEP_ICONS = { ok: "check", warning: "warning", failed: "error", skipped: "remove" };
+function Waterfall({ label, steps }) {
+  const total = Math.max(1, steps.reduce((n3, s3) => n3 + (s3.status === "skipped" ? 0 : s3.ms ?? 0), 0));
+  let at = 0;
+  return /* @__PURE__ */ u3("ol", { class: "ms-waterfall", "aria-label": label, children: steps.map((s3) => {
+    const ms = s3.status === "skipped" ? 0 : s3.ms ?? 0;
+    const left = at / total * 100;
+    at += ms;
+    return /* @__PURE__ */ u3("li", { class: "ms-wf-step", "data-status": s3.status, children: [
+      /* @__PURE__ */ u3(Icon, { name: STEP_ICONS[s3.status], class: "ms-wf-icon" }),
+      /* @__PURE__ */ u3("span", { class: "ms-wf-text", children: [
+        /* @__PURE__ */ u3("span", { class: "ms-wf-title", children: s3.title }),
+        s3.detail ? /* @__PURE__ */ u3("span", { class: "ms-wf-detail", children: s3.detail }) : null
+      ] }),
+      /* @__PURE__ */ u3("span", { class: "ms-wf-track", "aria-hidden": "true", children: s3.status === "skipped" ? null : /* @__PURE__ */ u3("i", { style: { left: `${left}%`, width: `${Math.max(ms / total * 100, 1.5)}%` } }) }),
+      /* @__PURE__ */ u3("span", { class: "ms-wf-ms", children: s3.status === "skipped" ? "skipped" : `${ms} ms` })
+    ] }, s3.key);
+  }) });
+}
 function StatusDot({ on, label }) {
   return /* @__PURE__ */ u3("span", { class: "ms-status-dot", "data-on": on, role: "img", "aria-label": label, title: label });
 }
@@ -1999,20 +2092,6 @@ function Callout({ tone, title, icon, children: children2 }) {
     ] }),
     /* @__PURE__ */ u3("div", { class: "ms-callout-body", children: children2 })
   ] });
-}
-function List({ label, children: children2 }) {
-  return /* @__PURE__ */ u3("ul", { class: "ms-list", "aria-label": label, children: children2 });
-}
-function ListItem(props) {
-  const content2 = /* @__PURE__ */ u3(S, { children: [
-    props.icon ? /* @__PURE__ */ u3(Icon, { name: props.icon, class: "ms-muted" }) : null,
-    /* @__PURE__ */ u3("span", { class: "ms-stack", style: { flex: 1, gap: "2px" }, children: [
-      props.title ? /* @__PURE__ */ u3("span", { class: "ms-truncate", children: props.title }) : null,
-      props.description ? /* @__PURE__ */ u3("span", { class: "ms-truncate ms-xs ms-muted", children: props.description }) : null,
-      props.children
-    ] })
-  ] });
-  return /* @__PURE__ */ u3("li", { style: { minWidth: 0 }, children: props.onPress ? /* @__PURE__ */ u3("button", { type: "button", class: "ms-listitem ms-focus", "data-current": props.current ?? false, disabled: props.disabled, onClick: () => props.onPress?.(), children: content2 }) : /* @__PURE__ */ u3("div", { class: "ms-listitem", "data-current": props.current ?? false, children: content2 }) });
 }
 var tipsShown = /* @__PURE__ */ new Set();
 function Tip({ id: id2, label, title, lines, onDismiss }) {
@@ -2278,13 +2357,17 @@ function flatten(children2) {
 function Collapsible(props) {
   const { value, change: change4, readOnly: readOnly2 } = useHostValue(props.open, props.defaultOpen, false, props.onChange);
   return /* @__PURE__ */ u3("div", { class: "ms-stack", "data-gap": "none", children: [
-    /* @__PURE__ */ u3("button", { type: "button", class: "ms-coll-trigger ms-focus", "aria-expanded": value, disabled: props.disabled || readOnly2, onClick: () => change4(!value), children: /* @__PURE__ */ u3("span", { class: "ms-stack", style: { gap: "2px", minWidth: 0 }, children: [
-      /* @__PURE__ */ u3("span", { class: "ms-row", "data-gap": "xs", "data-align": "center", style: { gap: "6px" }, children: [
-        /* @__PURE__ */ u3("span", { class: "ms-truncate", children: props.title }),
-        /* @__PURE__ */ u3(Icon, { name: "ms-chevron", class: "ms-chev" })
+    /* @__PURE__ */ u3("button", { type: "button", class: "ms-coll-trigger ms-focus", "aria-expanded": value, "data-row": props.icon ? true : void 0, disabled: props.disabled || readOnly2, onClick: () => change4(!value), children: [
+      props.icon ? /* @__PURE__ */ u3("span", { class: "ms-coll-tile", children: /* @__PURE__ */ u3(Icon, { name: props.icon }) }) : null,
+      /* @__PURE__ */ u3("span", { class: "ms-stack", style: { gap: "2px", minWidth: 0 }, children: [
+        /* @__PURE__ */ u3("span", { class: "ms-row", "data-gap": "xs", "data-align": "center", style: { gap: "6px" }, children: [
+          /* @__PURE__ */ u3("span", { class: "ms-truncate", children: props.title }),
+          props.icon ? null : /* @__PURE__ */ u3(Icon, { name: "ms-chevron", class: "ms-chev" })
+        ] }),
+        props.description ? /* @__PURE__ */ u3("span", { class: "ms-truncate ms-xs ms-muted", style: { fontWeight: 400 }, children: props.description }) : null
       ] }),
-      props.description ? /* @__PURE__ */ u3("span", { class: "ms-truncate ms-xs ms-muted", style: { fontWeight: 400 }, children: props.description }) : null
-    ] }) }),
+      props.icon ? /* @__PURE__ */ u3(Icon, { name: "ms-chevron", class: "ms-chev" }) : null
+    ] }),
     value ? /* @__PURE__ */ u3("div", { class: "ms-coll-content", children: props.children }) : null
   ] });
 }
@@ -42152,7 +42235,7 @@ function parseHosts(text) {
 function serverSection(def) {
   const t4 = def.topology;
   const first = def.hosts[0] ?? { host: "" };
-  return /* @__PURE__ */ u3(Collapsible, { title: "Server", description: `${TOPOLOGY_LABELS[t4]} · ${def.hosts.map(hostLabel).join(", ")}`, defaultOpen: true, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+  return /* @__PURE__ */ u3(Collapsible, { icon: "server", title: "Server", description: `${TOPOLOGY_LABELS[t4]} · ${def.hosts.map(hostLabel).join(", ")}`, defaultOpen: true, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(
       Select,
       {
@@ -42187,7 +42270,7 @@ function serverSection(def) {
 function authSection(def) {
   const a3 = def.auth;
   const m4 = a3.mechanism;
-  return /* @__PURE__ */ u3(Collapsible, { title: "Authentication", description: AUTH_LABELS[m4], defaultOpen: m4 !== "none", children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+  return /* @__PURE__ */ u3(Collapsible, { icon: "key", title: "Authentication", description: AUTH_LABELS[m4], defaultOpen: m4 !== "none", children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(
       Select,
       {
@@ -42274,7 +42357,7 @@ function authSection(def) {
 }
 function tlsSection(def) {
   const tls = def.tls;
-  return /* @__PURE__ */ u3(Collapsible, { title: "TLS", description: tls.enabled ? "On" : "Off", defaultOpen: tls.enabled, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+  return /* @__PURE__ */ u3(Collapsible, { icon: "shield", title: "TLS", description: tls.enabled ? "On" : "Off", defaultOpen: tls.enabled, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(Switch, { label: "Use TLS", checked: tls.enabled, onChange: (v3) => edit((d3) => d3.tls.enabled = v3) }),
     errorFor("tls.enabled") ? /* @__PURE__ */ u3(Text, { tone: "danger", size: "xs", children: errorFor("tls.enabled") }) : null,
     tls.enabled ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
@@ -42288,7 +42371,7 @@ function tlsSection(def) {
 }
 function sshSection(def) {
   const s3 = def.ssh;
-  return /* @__PURE__ */ u3(Collapsible, { title: "SSH tunnel", description: s3.enabled ? `${s3.username}@${s3.host}` : "None", defaultOpen: s3.enabled, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+  return /* @__PURE__ */ u3(Collapsible, { icon: "network", title: "SSH tunnel", description: s3.enabled ? `${s3.username}@${s3.host}` : "None", defaultOpen: s3.enabled, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(Switch, { label: "Connect through an SSH server", checked: s3.enabled, onChange: (v3) => edit((d3) => d3.ssh.enabled = v3) }),
     s3.enabled ? /* @__PURE__ */ u3(Box, { gap: "sm", children: [
       /* @__PURE__ */ u3(Row, { gap: "sm", align: "start", children: [
@@ -42320,7 +42403,7 @@ function sshSection(def) {
 }
 function advancedSection(def) {
   const o3 = def.options;
-  return /* @__PURE__ */ u3(Collapsible, { title: "Advanced", description: `Read preference: ${o3.readPreference}`, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
+  return /* @__PURE__ */ u3(Collapsible, { icon: "sliders", title: "Advanced", description: `Read preference: ${o3.readPreference}`, children: /* @__PURE__ */ u3(Box, { gap: "sm", children: [
     /* @__PURE__ */ u3(Select, { label: "Read preference", value: o3.readPreference, options: READ_PREFS.map((r3) => ({ value: r3, label: r3 })), onChange: (v3) => edit((d3) => d3.options.readPreference = v3) }),
     textInput("Default database", o3.defaultDatabase, (v3) => edit((d3) => d3.options.defaultDatabase = v3), { placeholder: "None" }),
     textInput("App name", o3.appName, (v3) => edit((d3) => d3.options.appName = v3), { placeholder: "Shown in the server logs and currentOp" }),
@@ -42332,7 +42415,6 @@ function advancedSection(def) {
     textInput("More options", o3.extra, (v3) => edit((d3) => d3.options.extra = v3), { placeholder: "w=majority&retryWrites=false" })
   ] }) });
 }
-var STEP_ICON = { ok: "check", warning: "warning", failed: "error", skipped: "remove" };
 function testResult() {
   if (read(testing)) {
     return /* @__PURE__ */ u3(Callout, { tone: "neutral", icon: "activity", children: "Testing… DNS, network, TLS and sign-in are checked in turn." });
@@ -42342,7 +42424,8 @@ function testResult() {
   const failed = report2.steps.find((s3) => s3.status === "failed");
   const warned3 = report2.steps.some((s3) => s3.status === "warning");
   const tone = failed ? "danger" : warned3 ? "warning" : "success";
-  const title = failed ? `Failed at "${failed.title}"` : warned3 ? "Connected, with warnings" : "Connected";
+  const total = report2.steps.reduce((n3, s3) => n3 + (s3.status === "skipped" ? 0 : s3.ms), 0);
+  const title = failed ? `Failed at "${failed.title}"` : warned3 ? `Connected in ${total} ms, with warnings` : `Connected in ${total} ms`;
   return /* @__PURE__ */ u3(Callout, { tone, icon: failed ? "error" : warned3 ? "warning" : "check", title, children: /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
     report2.server ? /* @__PURE__ */ u3(Text, { size: "sm", children: [
       "MongoDB ",
@@ -42351,7 +42434,13 @@ function testResult() {
       report2.server.topology,
       "."
     ] }) : null,
-    /* @__PURE__ */ u3(List, { label: "Test steps", children: report2.steps.map((s3) => /* @__PURE__ */ u3(ListItem, { icon: STEP_ICON[s3.status], title: `${s3.title}${s3.status === "skipped" ? "" : ` · ${s3.ms} ms`}`, description: s3.hint ? `${s3.detail} ${s3.hint}` : s3.detail }, s3.id)) })
+    /* @__PURE__ */ u3(
+      Waterfall,
+      {
+        label: "Test steps",
+        steps: report2.steps.map((s3) => ({ key: s3.id, title: s3.title, status: s3.status, ms: s3.ms, detail: s3.hint ? `${s3.detail} ${s3.hint}` : s3.detail }))
+      }
+    )
   ] }) });
 }
 function groupField(def) {
@@ -42392,12 +42481,12 @@ function ConnectionForm() {
       ] }),
       /* @__PURE__ */ u3(Field, { label: "Environment", description: "A tag on the connection in the tree: production in red, staging in amber, development in green.", children: /* @__PURE__ */ u3(Segmented, { label: "Environment", value: def.environment, options: ENVIRONMENT_OPTIONS, fill: true, onChange: (v3) => editMeta((d3) => d3.environment = v3) }) }),
       /* @__PURE__ */ u3(
-        RadioGroup,
+        Segmented,
         {
           label: "Edit as",
-          orientation: "horizontal",
           value: mode,
           options: [{ value: "form", label: "Form" }, { value: "uri", label: "Connection string" }],
+          fill: true,
           onChange: (v3) => set(formMode, v3 === "uri" ? "uri" : "form")
         }
       )
@@ -42406,7 +42495,7 @@ function ConnectionForm() {
       /* @__PURE__ */ u3(Field, { label: "Connection string", description: "mongodb:// or mongodb+srv://. A password in it is saved encrypted, apart from the string.", ...problem.error ? { error: problem.error } : {}, children: /* @__PURE__ */ u3(Textarea, { label: "Connection string", labelHidden: true, rows: 4, value: read(uriText), onChange: editUri, invalid: Boolean(problem.error) }) }),
       problem.warnings.map((w3) => /* @__PURE__ */ u3(Text, { tone: "warning", size: "sm", children: w3 }, w3)),
       /* @__PURE__ */ u3(Text, { muted: true, size: "sm", children: "Set the SSH tunnel, pasted certificates and AWS keys in Form mode." })
-    ] }) : /* @__PURE__ */ u3(Box, { gap: GAP.group, children: [
+    ] }) : /* @__PURE__ */ u3(SettingsGroup, { label: "Connection settings", children: [
       serverSection(def),
       authSection(def),
       tlsSection(def),
@@ -43531,6 +43620,38 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-coll-trigger .ms-chev { transition: transform .15s; color: var(--orca-muted-foreground); }
 .ms-coll-trigger[aria-expanded=true] .ms-chev { transform: rotate(90deg); }
 .ms-coll-content { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; min-width: 0; }
+/* A collapsible with an icon: a row with the icon in a tile, the chevron at its end. */
+.ms-coll-trigger[data-row] { gap: 10px; }
+.ms-coll-trigger[data-row] > .ms-stack { flex: 1; }
+.ms-coll-trigger[data-row] > .ms-chev { flex: none; }
+.ms-coll-tile { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--ms-radius); color: var(--ms-muted-text); background: var(--ms-sunken); transition: color .15s; }
+.ms-coll-tile .ms-icon { width: 15px; height: 15px; }
+.ms-coll-trigger[aria-expanded=true] .ms-coll-tile { color: var(--ms-brand); }
+/* A settings group: its collapsibles as the rows of one rounded list on the card surface. */
+.ms-settings { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--ms-surface); }
+.ms-settings > * + * { border-top: 1px solid var(--orca-border); }
+.ms-settings .ms-coll-trigger { padding: 8px 12px; border-radius: 0; }
+.ms-settings .ms-coll-trigger:hover:not(:disabled) { background: var(--ms-hover); }
+.ms-settings .ms-coll-trigger:focus-visible { outline-offset: -2px; }
+.ms-settings .ms-coll-content { padding: 4px 12px 14px; }
+
+/* Waterfall: one row per step, its time a bar on the shared timeline, the time on the right. */
+.ms-waterfall { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ms-wf-step { display: grid; grid-template-columns: 16px minmax(0, 1fr) minmax(48px, 28%) auto; align-items: center; column-gap: 8px; min-height: 26px; }
+.ms-wf-icon { width: 14px; height: 14px; }
+.ms-wf-step[data-status=ok] .ms-wf-icon { color: var(--ms-success); }
+.ms-wf-step[data-status=warning] .ms-wf-icon { color: var(--ms-warning); }
+.ms-wf-step[data-status=failed] .ms-wf-icon { color: var(--ms-danger); }
+.ms-wf-step[data-status=skipped] .ms-wf-icon, .ms-wf-step[data-status=skipped] .ms-wf-title { color: var(--ms-muted-text); }
+.ms-wf-text { display: flex; flex-direction: column; min-width: 0; padding: 3px 0; }
+.ms-wf-title { font-size: 13px; line-height: 18px; }
+.ms-wf-detail { font-size: 12px; line-height: 16px; color: var(--ms-muted-text); overflow-wrap: anywhere; }
+.ms-wf-track { position: relative; height: 8px; border-radius: 3px; background: var(--ms-sunken); }
+.ms-wf-step[data-status=skipped] .ms-wf-track { background: none; }
+.ms-wf-track > i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--ms-brand), var(--ms-info)); }
+.ms-wf-step[data-status=warning] .ms-wf-track > i { background: var(--ms-warning); }
+.ms-wf-step[data-status=failed] .ms-wf-track > i { background: var(--ms-danger); }
+.ms-wf-ms { font-size: 12px; color: var(--ms-muted-text); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 
 /* A tab's header: its icon in a tile with the accent's edge, where it works above its title, its
    figures as chips under it, and its own actions on the right. */

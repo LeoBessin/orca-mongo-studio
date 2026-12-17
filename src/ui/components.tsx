@@ -9,8 +9,8 @@ import type {
   BadgeProps, BoxProps, ButtonGroupProps, ButtonProps, CalloutProps, CardProps, CheckboxProps, CodeProps, DangerActionProps, DangerZoneProps, CollapsibleProps, EmptyStateProps, FieldProps,
   GridProps, HeadingProps, IconButtonProps, ImageProps, InputProps, KeyHintsProps, KeysProps, KeyValueProps, LinkProps, ListItemProps, ListProps,
   MarkdownProps, MeterProps, PageHeaderProps, ProgressProps, RadioGroupProps, RelativeTimeFormat, RelativeTimeProps, RowProps, SelectProps, SeparatorProps,
-  SectionProps, SegmentedProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatGridProps, StatusDotProps, StepsProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
-  TextProps, TipProps, ToolbarProps, TreeItem, TreeProps, ValueCell
+  SectionProps, SegmentedProps, SettingsGroupProps, SkeletonProps, SliderProps, SpinnerProps, StackProps, StatGridProps, StatusDotProps, StepsProps, SwitchProps, TableCell, TableColumn, TableProps, TabProps, TabsProps, TextareaProps,
+  TextProps, TipProps, ToolbarProps, TreeItem, TreeProps, ValueCell, WaterfallProps
 } from './types'
 import { Icon } from './icons'
 import { openExternal } from './services'
@@ -428,6 +428,39 @@ export function Steps({ label, items, selected, emptyText, footer, onSelect, onT
           <div class="ms-step-card">{footer}</div>
         </li>
       ) : null}
+    </ol>
+  )
+}
+
+export function SettingsGroup({ label, children }: SettingsGroupProps & Kids) {
+  return <div class="ms-settings" role="group" aria-label={label}>{children}</div>
+}
+
+const STEP_ICONS = { ok: 'check', warning: 'warning', failed: 'error', skipped: 'remove' } as const
+
+export function Waterfall({ label, steps }: WaterfallProps) {
+  const total = Math.max(1, steps.reduce((n, s) => n + (s.status === 'skipped' ? 0 : s.ms ?? 0), 0))
+  let at = 0
+  return (
+    <ol class="ms-waterfall" aria-label={label}>
+      {steps.map((s) => {
+        const ms = s.status === 'skipped' ? 0 : s.ms ?? 0
+        const left = (at / total) * 100
+        at += ms
+        return (
+          <li key={s.key} class="ms-wf-step" data-status={s.status}>
+            <Icon name={STEP_ICONS[s.status]} class="ms-wf-icon" />
+            <span class="ms-wf-text">
+              <span class="ms-wf-title">{s.title}</span>
+              {s.detail ? <span class="ms-wf-detail">{s.detail}</span> : null}
+            </span>
+            <span class="ms-wf-track" aria-hidden="true">
+              {s.status === 'skipped' ? null : <i style={{ left: `${left}%`, width: `${Math.max((ms / total) * 100, 1.5)}%` }} />}
+            </span>
+            <span class="ms-wf-ms">{s.status === 'skipped' ? 'skipped' : `${ms} ms`}</span>
+          </li>
+        )
+      })}
     </ol>
   )
 }
@@ -903,14 +936,16 @@ export function Collapsible(props: CollapsibleProps & Kids) {
   const { value, change, readOnly } = useHostValue(props.open, props.defaultOpen, false, props.onChange)
   return (
     <div class="ms-stack" data-gap="none">
-      <button type="button" class="ms-coll-trigger ms-focus" aria-expanded={value} disabled={props.disabled || readOnly} onClick={() => change(!value)}>
+      <button type="button" class="ms-coll-trigger ms-focus" aria-expanded={value} data-row={props.icon ? true : undefined} disabled={props.disabled || readOnly} onClick={() => change(!value)}>
+        {props.icon ? <span class="ms-coll-tile"><Icon name={props.icon} /></span> : null}
         <span class="ms-stack" style={{ gap: '2px', minWidth: 0 }}>
           <span class="ms-row" data-gap="xs" data-align="center" style={{ gap: '6px' }}>
             <span class="ms-truncate">{props.title}</span>
-            <Icon name="ms-chevron" class="ms-chev" />
+            {props.icon ? null : <Icon name="ms-chevron" class="ms-chev" />}
           </span>
           {props.description ? <span class="ms-truncate ms-xs ms-muted" style={{ fontWeight: 400 }}>{props.description}</span> : null}
         </span>
+        {props.icon ? <Icon name="ms-chevron" class="ms-chev" /> : null}
       </button>
       {value ? <div class="ms-coll-content">{props.children}</div> : null}
     </div>

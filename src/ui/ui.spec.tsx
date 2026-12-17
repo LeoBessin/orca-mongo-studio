@@ -4,7 +4,7 @@
 import { atom, read, set, type Menu } from '.'
 import { CodeInput, CodeView } from './code'
 import { acceptCompletion, currentCompletions, foldedRanges, forEachDiagnostic, type EditorView } from './codemirror'
-import { ButtonGroup, DangerAction, DangerZone, Field, Meter, StatGrid, Steps, KeyHints, PageHeader, Section, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
+import { ButtonGroup, Collapsible, DangerAction, DangerZone, Field, Meter, SettingsGroup, StatGrid, Steps, Waterfall, KeyHints, PageHeader, Section, Segmented, Tabs, Tab, Tip, Tree, Table } from './components'
 import { assert, describe, mount, test, type TestPanel } from './testing'
 import type { CodeInputProps, UiNode } from './types'
 
@@ -262,6 +262,27 @@ describe('values coloured by kind', () => {
     )
     assert.equal(field.querySelector('.ms-type-tag')?.getAttribute('data-kind'), 'string')
     assert.ok(view.find({ type: 'Table', text: /6542f1a2b3c4d5e6f7a8b900/ }), 'found by its text')
+  })
+})
+
+describe('SettingsGroup and Waterfall', () => {
+  test('collapsibles with icons are rows of one list; a waterfall puts each step on one timeline, a skipped one without a bar', async () => {
+    const view = await page(() => (
+      <>
+        <SettingsGroup label="Settings">
+          <Collapsible icon="server" title="Server" description="Replica set · localhost" defaultOpen><span>hosts</span></Collapsible>
+          <Collapsible icon="key" title="Authentication" description="None"><span>method</span></Collapsible>
+        </SettingsGroup>
+        <Waterfall label="Steps" steps={[{ key: 'dns', title: 'DNS', status: 'ok', ms: 1 }, { key: 'ssh', title: 'SSH', status: 'skipped' }, { key: 'hs', title: 'Handshake', status: 'ok', ms: 3 }]} />
+      </>
+    ))
+    const rows = [...document.querySelectorAll<HTMLElement>('.ms-settings > * > .ms-coll-trigger')]
+    assert.deepEqual(rows.map((r) => [r.hasAttribute('data-row'), Boolean(r.querySelector('.ms-coll-tile svg')), r.getAttribute('aria-expanded')]), [[true, true, 'true'], [true, true, 'false']])
+    assert.ok(rows[0]!.lastElementChild!.classList.contains('ms-chev'), 'the chevron at the end of the row')
+    await view.toggle({ type: 'Collapsible', label: 'Authentication' })
+    assert.ok([...document.querySelectorAll('.ms-settings .ms-coll-content')].some((c) => c.textContent === 'method'), 'it opens in place')
+    const steps = [...document.querySelectorAll<HTMLElement>('.ms-wf-step')]
+    assert.deepEqual(steps.map((s) => [s.getAttribute('data-status'), s.querySelector('.ms-wf-ms')?.textContent, s.querySelector<HTMLElement>('.ms-wf-track > i')?.style.left ?? null]), [['ok', '1 ms', '0%'], ['skipped', 'skipped', null], ['ok', '3 ms', '25%']])
   })
 })
 

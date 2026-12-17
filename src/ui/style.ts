@@ -292,6 +292,38 @@ textarea.ms-input { height: auto; resize: vertical; line-height: 20px; padding: 
 .ms-coll-trigger .ms-chev { transition: transform .15s; color: var(--orca-muted-foreground); }
 .ms-coll-trigger[aria-expanded=true] .ms-chev { transform: rotate(90deg); }
 .ms-coll-content { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; min-width: 0; }
+/* A collapsible with an icon: a row with the icon in a tile, the chevron at its end. */
+.ms-coll-trigger[data-row] { gap: 10px; }
+.ms-coll-trigger[data-row] > .ms-stack { flex: 1; }
+.ms-coll-trigger[data-row] > .ms-chev { flex: none; }
+.ms-coll-tile { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--ms-radius); color: var(--ms-muted-text); background: var(--ms-sunken); transition: color .15s; }
+.ms-coll-tile .ms-icon { width: 15px; height: 15px; }
+.ms-coll-trigger[aria-expanded=true] .ms-coll-tile { color: var(--ms-brand); }
+/* A settings group: its collapsibles as the rows of one rounded list on the card surface. */
+.ms-settings { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--orca-border); border-radius: calc(var(--ms-radius) + 4px); background: var(--ms-surface); }
+.ms-settings > * + * { border-top: 1px solid var(--orca-border); }
+.ms-settings .ms-coll-trigger { padding: 8px 12px; border-radius: 0; }
+.ms-settings .ms-coll-trigger:hover:not(:disabled) { background: var(--ms-hover); }
+.ms-settings .ms-coll-trigger:focus-visible { outline-offset: -2px; }
+.ms-settings .ms-coll-content { padding: 4px 12px 14px; }
+
+/* Waterfall: one row per step, its time a bar on the shared timeline, the time on the right. */
+.ms-waterfall { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ms-wf-step { display: grid; grid-template-columns: 16px minmax(0, 1fr) minmax(48px, 28%) auto; align-items: center; column-gap: 8px; min-height: 26px; }
+.ms-wf-icon { width: 14px; height: 14px; }
+.ms-wf-step[data-status=ok] .ms-wf-icon { color: var(--ms-success); }
+.ms-wf-step[data-status=warning] .ms-wf-icon { color: var(--ms-warning); }
+.ms-wf-step[data-status=failed] .ms-wf-icon { color: var(--ms-danger); }
+.ms-wf-step[data-status=skipped] .ms-wf-icon, .ms-wf-step[data-status=skipped] .ms-wf-title { color: var(--ms-muted-text); }
+.ms-wf-text { display: flex; flex-direction: column; min-width: 0; padding: 3px 0; }
+.ms-wf-title { font-size: 13px; line-height: 18px; }
+.ms-wf-detail { font-size: 12px; line-height: 16px; color: var(--ms-muted-text); overflow-wrap: anywhere; }
+.ms-wf-track { position: relative; height: 8px; border-radius: 3px; background: var(--ms-sunken); }
+.ms-wf-step[data-status=skipped] .ms-wf-track { background: none; }
+.ms-wf-track > i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--ms-brand), var(--ms-info)); }
+.ms-wf-step[data-status=warning] .ms-wf-track > i { background: var(--ms-warning); }
+.ms-wf-step[data-status=failed] .ms-wf-track > i { background: var(--ms-danger); }
+.ms-wf-ms { font-size: 12px; color: var(--ms-muted-text); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 
 /* A tab's header: its icon in a tile with the accent's edge, where it works above its title, its
    figures as chips under it, and its own actions on the right. */

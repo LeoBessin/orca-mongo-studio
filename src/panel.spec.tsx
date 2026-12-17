@@ -48,6 +48,11 @@ describe('connection form', () => {
     assert.ok(view.find({ text: 'Give the connection a name.' }))
 
     await view.type({ label: 'Name' }, 'Prod')
+    assert.deepEqual(
+      [...document.querySelectorAll('.ms-settings[aria-label="Connection settings"] .ms-coll-trigger[data-row] > .ms-stack > .ms-row > .ms-truncate')].map((t) => t.textContent),
+      ['Server', 'Authentication', 'TLS', 'SSH tunnel', 'Advanced'],
+      'the sections are rows of one list'
+    )
     await view.press({ type: 'Button', text: 'Production' })
     // Authentication starts closed while the method is None.
     await view.toggle({ type: 'Collapsible', label: 'Authentication' })
@@ -130,7 +135,7 @@ describe('connection form', () => {
   test('picking a group in Connection string mode keeps a half-typed string', async () => {
     const view = await mount(panel, { host: mockHost({ requests: { 'connections.state': { ...oneConn, connections: [grouped('a', 'Clients')] } } }) })
     await view.post('ui.navigate', { view: 'new' })
-    await view.select({ label: 'Edit as' }, 'uri')
+    await view.press({ type: 'Button', text: 'Connection string' })
     await view.type({ label: 'Connection string' }, 'mongodb://db1:27017/?replicaSet=', { replace: true })
     const typed = view.valueOf({ label: 'Connection string' })
     await view.press({ type: 'Button', text: 'Clients' })
@@ -153,9 +158,9 @@ describe('connection form', () => {
     const view = await mount(panel, { host })
     await view.press({ text: 'New connection' })
     await view.type({ label: 'Name' }, 'Cluster')
-    await view.select({ label: 'Edit as' }, 'uri')
+    await view.press({ type: 'Button', text: 'Connection string' })
     await view.type({ label: 'Connection string' }, 'mongodb://bob:pa%24s@a:1,b:2/shop?replicaSet=rs9&tls=true', { replace: true })
-    await view.select({ label: 'Edit as' }, 'form')
+    await view.press({ type: 'Button', text: 'Form' })
     assert.equal(view.valueOf({ label: 'Replica set name' }), 'rs9')
     assert.equal(view.valueOf({ label: 'Use TLS' }), true)
     await view.press({ text: 'Save' })
@@ -168,7 +173,7 @@ describe('connection form', () => {
   test('a bad connection string says why', async () => {
     const view = await mount(panel, { host: mockHost({ requests: { 'connections.state': emptyState } }) })
     await view.press({ text: 'New connection' })
-    await view.select({ label: 'Edit as' }, 'uri')
+    await view.press({ type: 'Button', text: 'Connection string' })
     await view.type({ label: 'Connection string' }, 'mysql://nope', { replace: true })
     assert.ok(view.find({ text: /starts with mongodb:\/\// }))
   })
@@ -186,7 +191,11 @@ describe('connection form', () => {
     await view.press({ text: 'New connection' })
     await view.press({ text: 'Test connection' })
     assert.ok(view.find({ type: 'Callout', label: 'Failed at "Reach each host"' }))
-    assert.ok(view.find({ text: /Nothing is listening there/ }))
+    const steps = view.find({ type: 'Waterfall', label: 'Test steps' })!.props.steps as { title: string; status: string; ms: number; detail: string }[]
+    assert.deepEqual(steps.map((s) => [s.title, s.status, s.ms]), [['Resolve host names', 'ok', 2], ['Reach each host', 'failed', 1]])
+    assert.match(steps[1]!.detail, /connect ECONNREFUSED Nothing is listening there\./, 'the hint follows the detail')
+    const bars = [...document.querySelectorAll<HTMLElement>('.ms-wf-track > i')].map((b) => [b.style.left, b.style.width])
+    assert.deepEqual(bars, [['0%', '66.66666666666666%'], ['66.66666666666666%', '33.33333333333333%']], 'each step on one timeline')
   })
 
   test('saved secrets are write-only and can be forgotten', async () => {
