@@ -43922,7 +43922,7 @@ button.ms-listitem[data-current=true]:hover { background: var(--ms-selected-hove
 .ms-tree[data-max-height=sm] { max-height: 16rem; } .ms-tree[data-max-height=md] { max-height: 24rem; } .ms-tree[data-max-height=lg] { max-height: 32rem; }
 .ms-treeitem { display: flex; align-items: center; gap: 4px; height: 28px; min-width: 0; padding-right: 8px; border-radius: var(--ms-radius); cursor: pointer; outline: none; flex: none; }
 .ms-treeitem:hover { background: var(--ms-hover); }
-.ms-treeitem[data-current=true] { background: var(--ms-selected); box-shadow: inset 2px 0 0 var(--ms-brand); }
+.ms-treeitem[data-current=true] { background: var(--ms-selected); }
 .ms-treeitem[data-current=true]:hover { background: var(--ms-selected-hover); }
 .ms-treeitem:focus-visible { box-shadow: inset 0 0 0 2px var(--ms-focus); }
 .ms-treeitem[aria-disabled=true] { cursor: not-allowed; color: var(--orca-muted-foreground); }
